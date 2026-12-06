@@ -82,3 +82,18 @@
 .right {
   right: 0;
 }
+
+/* Narrow tablet edges (3 % of 768 px ≈ 23 px): the toggle fits the rail and
+   gains height instead, so it never pushes the page sideways. */
+.rail {
+  overflow: hidden;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.rail .toggle {
+  width: 100%;
+  max-width: 28px;
+  min-height: 44px;
+  padding: 0;
+}
