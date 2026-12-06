@@ -82,6 +82,23 @@ describe('source text', () => {
   });
 });
 
+describe('storyboard', () => {
+  const storyboard = {
+    scenes: [{ id: 's1', heading: 'INT. CASA - DÍA', shots: [] }],
+  };
+
+  it('is undefined until generated, then saved and deleted with the project', async () => {
+    const p = await repo.create({ name: 'Corto', discipline: 'storyboard' });
+    expect(await repo.getStoryboard(p.id)).toBeUndefined();
+    clock = 7_000;
+    await repo.saveStoryboard(p.id, storyboard);
+    expect(await repo.getStoryboard(p.id)).toEqual(storyboard);
+    expect((await repo.get(p.id))?.updatedAt).toBe(7_000);
+    await repo.remove(p.id);
+    expect(await db.storyboards.count()).toBe(0);
+  });
+});
+
 describe('schema upgrade', () => {
   it('keeps v1 projects when opening the v2 database', async () => {
     const name = `upgrade-${++counter}`;

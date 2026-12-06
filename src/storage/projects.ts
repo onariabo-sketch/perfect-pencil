@@ -1,5 +1,6 @@
 import { newId } from '../core/id';
 import { normalizeProjectName, type Discipline, type Project } from '../core/project';
+import type { Storyboard } from '../core/storyboard/types';
 import { db as defaultDb, type PerfectPencilDB } from './db';
 
 export class InvalidProjectNameError extends Error {
@@ -46,9 +47,10 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
     },
 
     async remove(id: string): Promise<void> {
-      await db.transaction('rw', db.projects, db.sources, async () => {
+      await db.transaction('rw', db.projects, db.sources, db.storyboards, async () => {
         await db.projects.delete(id);
         await db.sources.delete(id);
+        await db.storyboards.delete(id);
       });
     },
 
@@ -62,6 +64,19 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
       const time = now();
       await db.transaction('rw', db.projects, db.sources, async () => {
         await db.sources.put({ projectId, text, updatedAt: time });
+        await db.projects.update(projectId, { updatedAt: time });
+      });
+    },
+
+    /** Saved storyboard, or undefined when shots were never generated. */
+    async getStoryboard(projectId: string): Promise<Storyboard | undefined> {
+      return (await db.storyboards.get(projectId))?.storyboard;
+    },
+
+    async saveStoryboard(projectId: string, storyboard: Storyboard): Promise<void> {
+      const time = now();
+      await db.transaction('rw', db.projects, db.storyboards, async () => {
+        await db.storyboards.put({ projectId, storyboard, updatedAt: time });
         await db.projects.update(projectId, { updatedAt: time });
       });
     },
