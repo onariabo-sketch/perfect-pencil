@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeWithRules } from './copilot/rulesCopilot';
+import { assignBeat, updateScene } from './narrative/edit';
+import { updateShot } from './storyboard/edit';
 import { buildSamples, SAMPLE_TENSIONS } from './samples';
 
 const [manga, storyboard] = buildSamples({ storyboard: 'SB', manga: 'MG' });
@@ -35,5 +37,17 @@ describe('sample projects', () => {
       ['flatTension', { from: 3, to: 5, min: 5, max: 6 }],
       ['missingBeats', { template: 'threeAct', beats: 'midpoint', count: 1 }],
     ]);
+  });
+
+  it('keeps the demo script steps true (docs/DEMO_60S.md)', () => {
+    const sb = storyboard!.storyboard!;
+    const shot = sb.scenes[1]!.shots[3]!;
+    const [overflow] = analyzeWithRules({ discipline: 'storyboard', storyboard: updateShot(sb, shot.id, { duration: 2 }) });
+    expect(overflow?.params).toEqual({ shot: '2.4', duration: 2, needed: 4 });
+
+    const n = manga!.narrative!;
+    const five = n.scenes[4]!.id;
+    const fixed = assignBeat(updateScene(n, five, { tension: 3 }), five, 'midpoint');
+    expect(analyzeWithRules({ discipline: 'manga', narrative: fixed })).toEqual([]);
   });
 });
