@@ -46,7 +46,24 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
     },
 
     async remove(id: string): Promise<void> {
-      await db.projects.delete(id);
+      await db.transaction('rw', db.projects, db.sources, async () => {
+        await db.projects.delete(id);
+        await db.sources.delete(id);
+      });
+    },
+
+    /** Source text of a project; empty string when nothing was ingested yet. */
+    async getSourceText(projectId: string): Promise<string> {
+      return (await db.sources.get(projectId))?.text ?? '';
+    },
+
+    /** Saves the source text and marks the project as modified. */
+    async saveSourceText(projectId: string, text: string): Promise<void> {
+      const time = now();
+      await db.transaction('rw', db.projects, db.sources, async () => {
+        await db.sources.put({ projectId, text, updatedAt: time });
+        await db.projects.update(projectId, { updatedAt: time });
+      });
     },
   };
 }

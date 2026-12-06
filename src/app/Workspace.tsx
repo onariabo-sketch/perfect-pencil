@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { computeColumns, usesDrawers, type LayoutMode, type PanelsOpen, type SideColumn } from '../core/layout';
 import { t } from '../i18n';
 import { SidePanel } from './SidePanel';
@@ -7,11 +8,13 @@ interface Props {
   mode: LayoutMode;
   panels: PanelsOpen;
   onTogglePanel: (side: keyof PanelsOpen) => void;
+  /** Canvas content. */
+  children?: ReactNode;
 }
 
 const track = (c: SideColumn) => (c.kind === 'percent' ? `${c.value}%` : 'var(--rail-width)');
 
-export function Workspace({ mode, panels, onTogglePanel }: Props) {
+export function Workspace({ mode, panels, onTogglePanel, children }: Props) {
   const cols = computeColumns(mode, panels);
   const drawer = usesDrawers(mode);
 
@@ -31,7 +34,7 @@ export function Workspace({ mode, panels, onTogglePanel }: Props) {
         {t.panels.emptyLeft}
       </SidePanel>
       <div className={styles.canvas} data-canvas>
-        <span className={styles.canvasLabel}>{t.canvas.empty}</span>
+        {children ?? <span className={styles.canvasLabel}>{t.canvas.empty}</span>}
       </div>
       <SidePanel
         side="right"

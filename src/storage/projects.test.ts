@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PerfectPencilDB } from './db';
 import { InvalidProjectNameError, createProjectRepo, type ProjectRepo } from './projects';
@@ -56,5 +57,43 @@ describe('project repository', () => {
     const names = (await createProjectRepo(reopened).list()).map((p) => p.name);
     expect(names).toEqual(['Persistente']);
     db = reopened;
+  });
+});
+
+describe('source text', () => {
+  it('is empty for a new project', async () => {
+    const p = await repo.create({ name: 'Guion', discipline: 'storyboard' });
+    expect(await repo.getSourceText(p.id)).toBe('');
+  });
+
+  it('saves text and bumps the project modification time', async () => {
+    const p = await repo.create({ name: 'Guion', discipline: 'storyboard' });
+    clock = 5_000;
+    await repo.saveSourceText(p.id, 'INT. CASA - NOCHE');
+    expect(await repo.getSourceText(p.id)).toBe('INT. CASA - NOCHE');
+    expect((await repo.get(p.id))?.updatedAt).toBe(5_000);
+  });
+
+  it('is deleted together with its project', async () => {
+    const p = await repo.create({ name: 'Guion', discipline: 'manga' });
+    await repo.saveSourceText(p.id, 'notas');
+    await repo.remove(p.id);
+    expect(await db.sources.count()).toBe(0);
+  });
+});
+
+describe('schema upgrade', () => {
+  it('keeps v1 projects when opening the v2 database', async () => {
+    const name = `upgrade-${++counter}`;
+    const v1 = new Dexie(name);
+    v1.version(1).stores({ projects: 'id, updatedAt' });
+    await v1.table('projects').add({ id: 'old', name: 'Antiguo', discipline: 'comic', createdAt: 1, updatedAt: 1 });
+    v1.close();
+
+    const v2 = new PerfectPencilDB(name);
+    const upgraded = createProjectRepo(v2);
+    expect((await upgraded.list()).map((p) => p.name)).toEqual(['Antiguo']);
+    expect(await upgraded.getSourceText('old')).toBe('');
+    await v2.delete();
   });
 });

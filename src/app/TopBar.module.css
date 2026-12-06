@@ -47,3 +47,10 @@
 .spacer {
   flex: 1;
 }
+
+/* Keep the bar on one line on narrow tablets. */
+@media (max-width: 1100px) {
+  .screen {
+    display: none;
+  }
+}

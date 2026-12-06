@@ -35,6 +35,32 @@ export const esCL = {
     loadError: 'No se pudo acceder al almacenamiento local del navegador.',
     projectActions: 'Acciones de {name}',
   },
+  source: {
+    label: 'Texto fuente',
+    engineLabel: 'Motor',
+    engines: {
+      cinematic: 'Cinematográfico',
+      dramaticCurve: 'Curva Dramática',
+    },
+    placeholder: {
+      cinematic:
+        'Pega o escribe aquí tu guion.\n\nINT. ESTACIÓN DE METRO - NOCHE\n\nUn tren se detiene. MARA baja sola.\n\nMARA\n¿Hay alguien?',
+      dramaticCurve:
+        'Pega o escribe aquí tu guion o tus notas, aunque estén desordenadas.\n\nCada idea, escena o momento importante puede ir en su propio párrafo.',
+    },
+    importTxt: 'Importar .txt',
+    saving: 'Guardando…',
+    saved: 'Guardado',
+    saveError: 'No se pudo guardar',
+    replacePrompt: 'Este proyecto ya tiene texto. ¿Reemplazarlo por «{file}»?',
+    replace: 'Reemplazar',
+    cancel: 'Cancelar',
+    errors: {
+      notText: 'Solo se pueden importar archivos .txt.',
+      tooLarge: 'El archivo supera 1 MB.',
+      readFailed: 'No se pudo leer el archivo.',
+    },
+  },
   layout: {
     selectorLabel: 'Modo de trabajo',
     modes: {

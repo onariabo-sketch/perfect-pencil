@@ -4,6 +4,7 @@ import type { Project } from '../core/project';
 import { isSupportedWidth } from '../core/viewport';
 import { useViewportWidth } from '../core/useViewportWidth';
 import { Library } from '../features/library/Library';
+import { SourceEditor } from '../features/vault/SourceEditor';
 import { loadLayoutMode, saveLayoutMode } from '../storage/preferences';
 import { TopBar } from './TopBar';
 import { UnsupportedDevice } from './UnsupportedDevice';
@@ -33,7 +34,9 @@ export function App() {
     <div className={styles.shell}>
       <TopBar project={project} onBack={() => setProject(null)} mode={mode} onModeChange={changeMode} />
       {project ? (
-        <Workspace mode={mode} panels={panels} onTogglePanel={togglePanel} />
+        <Workspace mode={mode} panels={panels} onTogglePanel={togglePanel}>
+          <SourceEditor key={project.id} project={project} />
+        </Workspace>
       ) : (
         <Library onOpen={setProject} />
       )}
