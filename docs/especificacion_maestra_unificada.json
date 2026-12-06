@@ -1,0 +1,291 @@
+{
+  "master_project_specification": {
+    "spec_version": "1.1-unified (2026-12-05)",
+    "status_legend": {
+      "decided": "Decided by Omar (A) or proposal accepted by Omar (B). Build as a requirement.",
+      "optional_unconfirmed": "Proposal not confirmed by Omar (C). Do NOT build as a requirement; treat as optional / post-MVP until confirmed.",
+      "proposed_technical": "Technical implementation suggestion (C). May be replaced by an equivalent approach."
+    },
+    "meta": {
+      "project_type": "High-Performance Progressive Web App (PWA) & Creative Operating System",
+      "commercial_name": "Perfect Pencil (covers the full range of graphic disciplines: manga, webtoon, comic, manhua, storyboard)",
+      "target_users": [
+        "Professional & Semi-Pro Mangakas",
+        "Webtoon & Manhua Creators",
+        "Comic & Graphic Novel Artists",
+        "Film, Animation & Advertising Storyboard Artists (special emphasis in the script engine, Screen 1)"
+      ],
+      "strictly_excluded_devices": [
+        "Smartphones / Mobile phones (excluded by design: small screens prevent professional technical drawing and distract the artist)"
+      ],
+      "supported_devices": [
+        "Tablets ONLY when referring to Android/iOS: iPadOS, Android tablets, HarmonyOS/Huawei tablets, with Stylus/Touch",
+        "Desktop PCs & Laptops (Windows, macOS, Linux)",
+        "Dual-Screen Setups (PC + Interactive Pen Displays like Wacom Cintiq, Huion Kamvas, XP-Pen, Sidecar)"
+      ],
+      "copyright_and_legal_doctrine": "100% Human Authorship & IP Ownership. Zero scraping or training on external copyrighted art. All AI style/color/typography assistance learns exclusively from the individual user's own uploaded historical work. All drawing tools and brush engines use original proprietary implementations to avoid third-party software copyright infringement.",
+      "separate_projects_rule": "This app is 100% separate from Omar's book 'Las Casas: La Casa Cero'. The book is not content or a module of the app; it only served as the 'User Zero' validation case."
+    },
+    "core_philosophy_and_ux": {
+      "central_metaphor": "Transmutation Exoskeleton & Transparent Vanguard",
+      "purpose": "Capture chaotic creative epiphanies, scattered notes, and raw artistic energy, transmuting them into structured, production-ready visual narratives without cognitive overload. The AI never generates artwork from scratch.",
+      "os_like_modular_architecture": {
+        "description": "The PWA behaves like a lightweight Creative OS composed of isolated, specialized sub-apps/workspaces that share a unified project state.",
+        "adaptive_studio_layout": {
+          "mode_1a_pc_only": {
+            "status": "decided",
+            "hardware": "PC with a single monitor and mouse/keyboard, no graphic tablet.",
+            "layout": "Full 3-column workstation: Center Canvas 50-55%. Left Tree/Layers and Right Inspector/Copilot share the remaining 45-50% and are collapsible.",
+            "best_for": "Scriptwriting, narrative timeline auditing, editorial layout."
+          },
+          "mode_1b_pc_with_screenless_graphic_tablet": {
+            "status": "decided",
+            "hardware": "PC with a single monitor + graphic tablet WITHOUT screen (e.g., Wacom Intuos type).",
+            "layout": "Center Canvas 75%. Remaining 25% for side tools/panels, collapsible.",
+            "best_for": "Drawing on PC when the artist looks at the monitor while drawing on the tablet."
+          },
+          "mode_2_tablet_pure_canvas": {
+            "status": "decided",
+            "layout": "Zero-distraction canvas occupying 92-95% of the screen.",
+            "controls": "All side panels collapse into swipeable drawers and on-demand radial menus. Includes a single repositionable minimalist floating pill (left/right-handed toggle) containing only 5 core tools (Brush, Eraser, Lasso, Perspective Toggle, Undo/Redo) plus native multi-touch gestures (2-finger undo, 3-finger redo).",
+            "copilot_ui": "Never pops up over the canvas; signals insights via a subtle, non-intrusive status indicator on the top bezel."
+          },
+          "mode_3_dual_screen_split": {
+            "status": "decided",
+            "layout": "Two windows synchronized in real time.",
+            "sync_mechanism": {
+              "status": "proposed_technical",
+              "value": "BroadcastChannel + IndexedDB / SharedWorker"
+            },
+            "hardware": "PC monitor + graphic tablet WITH screen (pen display).",
+            "pc_screen": "Canvas 55% (synchronized view of the same canvas) + remaining 45% for the full option set: Script/Storyboard breakdown, Dramatic Curve, Full Layer Tree, 3D Camera/Lighting controls, Reference Library, and Copilot Audit Console. The PC screen carries the most options.",
+            "pen_display_screen": "Drawing surface showing the active canvas with only simple, essential options: Layer 0 panel grids, perspective guides, and minimal brush controls."
+          }
+        }
+      },
+      "didactic_onboarding_and_localization": {
+        "onboarding": {
+          "status": "decided",
+          "mandatory_tutorial_window": "Non-optional tutorial window shown to EVERY new user on first launch. Cannot be skipped. Interactive and ultra-didactic, tailored to the user's discipline.",
+          "setup_questionnaire": "Short, simple questionnaire inside the tutorial (e.g., discipline: Manga / Webtoon / Comic / Manhua / Storyboard; hardware: PC single monitor / tablet / PC + pen display; experience level; preferred working style; Tantō register (Formal / Intermediate / Informal-Local) and regional dialect; Tamagotchi companion on/off; whether they have previous works to upload for Author DNA).",
+          "ai_generated_config_prototype": "From the questionnaire answers, the app's AI generates a recommended configuration profile (a 'specification prototype'): default canvas presets and sizes, adaptive layout mode, panel arrangement, perspective defaults, Floor-to-Ceiling starting level, copilot tone and intervention level. The user reviews it and accepts it to start.",
+          "manual_override": "Every value of the generated profile can later be changed manually in Settings, including Tantō register, regional dialect, Tamagotchi mode and intervention level. The user can also re-run the questionnaire from Settings."
+        },
+        "linguistic_adaptation": {
+          "tones": ["Formal / Editorial", "Intermediate / Neutral", "Informal / Local"],
+          "regional_dialects": "Selectable regional localization based on user's country and region (e.g., Chilean Spanish, Mexican Spanish, Rioplatense, Peninsular, Neutral, English, Japanese). Applies to UI microcopy, onboarding AND the Tantō copilot's own voice."
+        }
+      }
+    },
+    "ai_copilot_specification": {
+      "system_identity": "Tantō / Non-Submissive Creative Copilot (inspired by the Japanese manga editor)",
+      "personality_and_voice": {
+        "status": "decided",
+        "own_personality": "Tantō has its own consistent personality: a demanding, perceptive studio colleague whose goal is to be the perfect tool for this specific author.",
+        "three_registers": {
+          "formal": "Editorial, precise, like a publishing-house editor.",
+          "intermediate": "Neutral, clear, friendly-professional.",
+          "informal_local": "Speaks in the user's regional dialect and slang (e.g., Chilean, Mexican, Rioplatense), like a 'tocayo' / neighbor from the same area who knows the craft and helps you out. Same critical standards, just in local street language."
+        },
+        "adaptive_language_model": "Learns over time how the user works and communicates (preferred feedback length, directness, when they accept or reject suggestions, vocabulary) and adapts its phrasing and timing to them. Learning is per-user and stays bound to that user's profile.",
+        "playful_teasing": "Only when Tamagotchi mode AND the Informal/Local register are both on: Tantō may occasionally tease or joke with the user, always about the work and the studio routine (e.g., a 40th undo on the same hand), never about the user's personal life. Teasing also yields to Stealth Mode: no jokes when fatigue or deep flow is detected."
+      },
+      "optional_companion_mode": "Optional 'Tamagotchi' Workshop Companion widget (can be toggled off for pure minimalist UI) that reacts visually to studio milestones without ever being childish or distracting. Combined with the Informal/Local register it enables playful teasing.",
+      "core_behavioral_laws": [
+        {
+          "law": "Non-Submissive Critical Will",
+          "rule": "Strictly forbidden from empty flattery or blind agreement. Must hold high technical and narrative standards, objectively pointing out pacing drops, weak panel flow, anatomical tangents, or world-building contradictions."
+        },
+        {
+          "law": "Silent Rhythm & Intent Reading (Passive Telemetry)",
+          "rule": "Monitors user behavior locally and silently (undo spikes in a specific region, prolonged pauses, layer locks, erratic tool switching) to infer artistic friction before intervening."
+        },
+        {
+          "law": "Surgical Economy of Language",
+          "rule": "No verbose sermons or artificial enthusiasm. Delivers only the exact technical diagnosis or visual substitute needed at that precise second."
+        },
+        {
+          "law": "Fatigue Detection & Silent Yield (Stealth Mode)",
+          "rule": "If telemetry indicates a sharp drop in cadence, consecutive rejection of suggestions, cognitive fatigue, or deep autonomous flow, the Copilot silences all proactive alerts and enters passive standby until manually summoned, without farewell messages or condescending advice. When the user is receptive, it may intervene more."
+        },
+        {
+          "law": "Intact Human Boundary",
+          "rule": "Never simulates personal affection, friendship, or emotional dependency, and never intrudes into the user's personal life. Loyalty is 100% bound to the quality of the artwork and the creator's lucidity."
+        },
+        {
+          "law": "Advanced Narrative Auditing",
+          "rule": "Audits balance between protagonists and secondary/tertiary characters, enforces rigid internal universe rules (chess-like logic), and tracks both what characters do and what they deliberately choose NOT to do."
+        }
+      ],
+      "memory_and_voice": {
+        "long_term_memory": "Persistent RAG architecture (PostgreSQL + pgvector) storing story arcs, character sheets, world rules, and historical stylistic decisions across chapters.",
+        "optional_tts": {
+          "status": "optional_unconfirmed",
+          "value": "Low-latency neural voice output toggle so creators can listen to scene critiques hands-free while drawing."
+        }
+      }
+    },
+    "functional_modules_end_to_end": {
+      "module_1_project_library_and_formats": {
+        "library_structure": "Organized by work, chapters/episodes, and the author's personal historical repository (source for color palette and typography learning).",
+        "library_folder_details_and_storage_quotas": {
+          "status": "optional_unconfirmed",
+          "value": "Exact internal folder structure and storage quotas per plan not yet defined."
+        },
+        "native_presets": [
+          "Manga (Right-to-Left, B&W / Screentone / Color cover, standard tankōbon trim & bleed)",
+          "Webtoon (Vertical infinite scroll canvas with automatic episode slicing)",
+          "Comic & Graphic Novel (Left-to-Right, standard American/European page ratios)",
+          "Manhua (Full-color vertical or paginated presets)",
+          "Storyboard (16:9, 2.39:1, 4:3 widescreen frames with animatic timing & camera metadata)"
+        ],
+        "physical_editorial_layout_tool": {
+          "status": "decided",
+          "value": "Dedicated cover, spine, and back-cover designer with physical book mockup preview."
+        },
+        "auto_spine_width_calculation": {
+          "status": "optional_unconfirmed",
+          "value": "Spine width auto-calculated from page count and paper gsm."
+        }
+      },
+      "module_2_transmutation_vault_screen_1": {
+        "purpose": "Convert raw brain-dumps and scripts into structured visual sequences audited by the Copilot. Two narrative engines coexist; the Storyboard engine receives special emphasis.",
+        "branch_a_storyboard_cinematic_engine": {
+          "shot_by_shot_parser": "Ingests raw screenplay text and automatically segments it into individual camera shots (Wide, Medium, Close-Up, Extreme Close-Up, Over-the-Shoulder).",
+          "granular_dialogue_control": "Allows the artist/director to put more or less dialogue per shot: stretch a single dialogue block across multiple reaction shots or compress multiple lines into one sustained static shot.",
+          "native_cinematic_nodes": [
+            "[SILENT SHOT / BEAT]: Reserves visual breathing room with zero dialogue for pure acting or tension.",
+            "[CUTAWAY / INSERT]: Inserts detail shots or parallel action to control editing rhythm.",
+            "Camera & Timing Metadata: Pan, Tilt, Dolly, Zoom, Static tags + estimated duration in seconds."
+          ]
+        },
+        "branch_b_serialized_narrative_engine": {
+          "dramatic_timeline_visualizer": "Interactive timeline/tension curve overlaid on scene cards showing arcs, conflict escalation, pacing valleys, and exact plot points.",
+          "built_in_narrative_frameworks": [
+            "Classic 3-Act Structure / Hollywood Paradigm (Inciting Incident, Plot Point 1, Midpoint, All Is Lost, Climax)",
+            "Kishōtenketsu (4-act Eastern structure: Ki, Shō, Ten [twist without direct conflict], Ketsu)",
+            "The Hero's Journey (Campbell)",
+            "The Villain's Path / Tragic Descent (corruption and downfall arc)",
+            "The Hermit's Path (introspective, isolation, or training arcs)"
+          ],
+          "copilot_intervention": "Cross-checks the draft against the chosen framework and alerts the author if tension flattens or a structural beat is missed."
+        }
+      },
+      "module_3_scene_studio_screen_2": {
+        "purpose": "High-speed visual blocking, perspective accuracy, and multi-character 3D staging.",
+        "layer_0_gestural_paneling": {
+          "mechanism": "Base structural layer (`Layer 0`). The artist sketches rough straight lines, dynamic diagonals, arcs, or semicircles freehand. Geometric recognition instantly converts those strokes into live vector panel containers with editable gutter widths and reading order.",
+          "isolation": "Each panel container functions as an independent clipping mask and spatial scope."
+        },
+        "per_panel_perspective_engine": {
+          "scope": "Configured individually per panel container (never forced globally across the whole page).",
+          "vanishing_point_states": [
+            "0P (Free / Close-Up): Disables spatial grid completely for portraits, psychological close-ups, or abstract backgrounds.",
+            "1P (Frontal / Depth): Single vanishing point.",
+            "2P (Architectural): Two vanishing points on an adjustable horizon line.",
+            "3P (Dynamic / Vertigo): Three vanishing points with tilted vertical axis for extreme low/high angles."
+          ],
+          "dual_operation_modes": [
+            "Snap-to-Grid Mode (Mechanical Magnet): Stylus strokes lock onto active vanishing axes for rapid architectural/vehicle drawing.",
+            "Organic Overlay Mode (Tracing Paper): Disables snapping; projects the perspective grid at low customizable opacity underneath so the artist can draw organic landscapes, trees, or ruins freehand using the grid purely as visual reference."
+          ]
+        },
+        "3d_mannequin_staging_system": {
+          "capacity": "Supports 3 to 12 simultaneous articulated 3D mannequins inside a single panel.",
+          "color_coded_gestural_posing": "Artist draws quick color-coded stick/gesture lines (e.g., Red = Character A, Blue = Character B) on a dedicated guide layer; 3D mannequins snap to approximate poses, after which the artist MUST manually adjust Z-axis depth, camera, and lighting direction.",
+          "focal_length_controls": {
+            "status": "optional_unconfirmed",
+            "value": "Focal length presets in the inspector (e.g., 24mm vs 85mm)."
+          },
+          "perspective_sync": "Automatically synchronizes mannequin horizon and focal distortion with the active 1P/2P/3P perspective grid of that specific panel."
+        },
+        "drawing_and_brush_engine": "Low-latency WebGL/Canvas 2D layered brush engine with original proprietary brushes and direct import of the user's own `.abr` (Photoshop brush) files."
+      },
+      "module_4_editorial_finishing_and_export_screen_3": {
+        "purpose": "Author-DNA color/lighting assistance, frame-breaking typography, smart compression, and IP certification.",
+        "adaptive_color_and_lighting_spectrum": {
+          "ink_region_segmentation": "Detects closed and semi-closed regions inside the artist's inked lineart layer for one-tap object selection (hair, coat, skin, background).",
+          "author_color_dna": "Extracts color palettes, temperature preferences, and contrast ratios exclusively from the artist's own past works stored in their vault.",
+          "author_dna_cold_start_rule": {
+            "status": "decided",
+            "value": "The Ceiling level stays locked until the author has uploaded a minimum number of their own works. Until then, the user works at Floor or Mid using palettes they build manually. Exact minimum number: PENDING."
+          },
+          "floor_to_ceiling_control_slider": [
+            "Floor (100% Manual): Pure manual painting with zero AI fills.",
+            "Mid (Smart Flats): One-tap base color fill per inked object using the author's personal palette.",
+            "Ceiling (Maximum Efficiency): Auto base color flats + non-destructive shadow and light layer projection calculated from the 3D light source set in Screen 2."
+          ],
+          "non_destructive_layer_stack": "All assisted base colors, shadows (`Multiply`), and highlights (`Screen`/`Add`) are output onto separate, fully editable layers."
+        },
+        "top_layer_editorial_breakout": {
+          "mechanism": "Highest layer in the stack (`Top Layer`), sitting above both finished artwork and `Layer 0` panel borders.",
+          "function": "Allows speech bubbles, thought balloons, and SFX typography to overlap and break across panel borders and gutters. Typography/SFX style learning comes only from the author's previous works. Copilot warns if a bubble obscures a critical anatomical focal point or eye-line."
+        },
+        "intelligent_export_and_compression": {
+          "editable_formats": [
+            ".psd (full layer hierarchy preserved; also serves as the bridge format for Clip Studio Paint, which opens .psd natively)",
+            ".pdf (print-ready with crop/bleed marks)",
+            ".png",
+            ".webp"
+          ],
+          "excluded_from_mvp": [
+            ".clip native export: closed proprietary format without a public specification. Removed from MVP due to legal and technical risk; .psd covers Clip Studio compatibility."
+          ],
+          "surgical_compression_controls": [
+            "Max File Size Cap: User sets an exact ceiling in KB or MB (e.g., <2MB for web platforms); engine optimizes compression while preserving crisp ink edges and text legibility.",
+            "Maximum Quality Mode: Export at the highest possible quality as the counterpart to the size cap.",
+            "Explicit Bit-Depth Control: 1-bit pure monochrome (ultra-sharp manga screentones/ink), 8-bit web standard, or 16-bit lossless color.",
+            "Smart Webtoon Vertical Slicer: Splits long vertical strips into numbered sequential files under the target KB limit without ever slicing through a speech bubble."
+          ],
+          "human_authorship_seal": "Metadata provenance log certifying manual drawing time, layer construction history, and strictly assistive tool usage. NOTE: formal evidentiary validity before IP registries (INAPI / Chilean Copyright Registry, US Copyright Office) is NOT verified."
+        }
+      },
+      "module_5_multi_user_collaboration": {
+        "roles": ["Scriptwriter", "Penciler / Layout Artist", "Inker / Colorist", "Letterer / Translator"],
+        "features": "Role-based permissions.",
+        "pin_comments_and_version_snapshots": {
+          "status": "optional_unconfirmed",
+          "value": "Threaded pin comments on exact canvas coordinates and version snapshots."
+        }
+      },
+      "module_6_phase_2_roadmap": {
+        "self_publishing_reader": "PARKED for Phase 2 (post-MVP): native web reader and direct publishing portal."
+      }
+    },
+    "technical_architecture_and_cost_optimization": {
+      "frontend": "React / Next.js or Vite + TypeScript PWA (built with Claude Code); WebGL / Three.js for 3D mannequin viewport; HTML5 Canvas / WebGL for low-latency brush engine; IndexedDB for offline cache.",
+      "backend_and_database": "Supabase (Auth, PostgreSQL, pgvector for RAG narrative memory, Object Storage for `.abr` brushes, historical author works, and project assets) to minimize infrastructure overhead. Heavy high-fixed-cost cloud architectures: DISCARDED.",
+      "compute_strategy": {
+        "client_side": "2D drawing, Layer 0 panel recognition, per-panel perspective math (0P-3P), silent telemetry, offline cache.",
+        "serverless": "Script/storyboard NLP breakdown, narrative auditing against vector memory, palette/style extraction from the author's repository, on-demand heavy 3D rendering."
+      }
+    },
+    "business_and_funding_strategy": {
+      "budget_rule": "$0 budget until the 25th: no spending on servers, databases, APIs, subscriptions or development credits. From the 25th, own cash funds the MVP build.",
+      "minimum_investment_package": [
+        "Navigable functional prototype",
+        "60-second demo video",
+        "Executive One-Pager (Problem, Solution, Business Model, Traction)"
+      ],
+      "execution_roadmap": [
+        "Phase 0 ($0 Budget - Current, until the 25th): 3-screen wireframes (DONE), 60-second demo video script (PENDING), Executive One-Pager (PENDING).",
+        "Phase 1 (MVP Build, from the 25th): Claude Code + Supabase, in order: Screen 1 Transmutation Vault -> Screen 2 Scene Studio -> Screen 3 Editorial & Export. No redefining architecture.",
+        "Phase 2 (Funding & Early Access): Non-dilutive public grants (Corfo Semilla Inicia, Start-Up Chile Build/Ignite), recognized accelerators (Platanus Ventures, Magma Partners), and paid early-access SaaS subscriptions."
+      ],
+      "rejected": [
+        "Raising money via informal ads or non-institutional channels",
+        "Merging the app with the book 'Las Casas: La Casa Cero'",
+        "Smartphone version",
+        "Complacent / flattering / affection-simulating assistant"
+      ]
+    },
+    "open_items": [
+      "Domain and trademark check for 'Perfect Pencil' (Faber-Castell sells a stationery product with this name; check INAPI and software class before committing)",
+      "Exact questionnaire questions for the mandatory onboarding",
+      "Which vertical leads the 60-second demo (Manga/Webtoon, Storyboard, or hybrid)",
+      "SaaS pricing tiers, early-user projection, team/company structure for grant applications",
+      "Minimum number of works to unlock the Author DNA Ceiling level",
+      "Division of build tasks with collaborator"
+    ]
+  }
+}
