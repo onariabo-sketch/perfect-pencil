@@ -8,6 +8,25 @@ export const esCL = {
     name: 'Perfect Pencil',
     screenVault: 'Bóveda de Transmutación',
   },
+  layout: {
+    selectorLabel: 'Modo de trabajo',
+    modes: {
+      pcOnly: 'PC solo',
+      pcWithScreenlessTablet: 'PC + tableta sin pantalla',
+      tabletOnly: 'Tablet sola',
+    },
+  },
+  panels: {
+    left: 'Árbol',
+    right: 'Inspector y Tantō',
+    open: 'Abrir panel',
+    close: 'Cerrar panel',
+    emptyLeft: 'Aquí aparecerán las escenas y planos del proyecto.',
+    emptyRight: 'Aquí aparecerán las propiedades y las observaciones del Tantō.',
+  },
+  canvas: {
+    empty: 'Lienzo',
+  },
   unsupportedDevice: {
     title: 'Perfect Pencil es para tablet o computador',
     body: 'Esta pantalla es demasiado pequeña para trabajar con precisión. Abre Perfect Pencil en una tablet o en un computador.',

@@ -1,0 +1,84 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface-1);
+  /* Inset borders keep column widths exact. */
+  box-shadow:
+    inset 1px 0 var(--border),
+    inset -1px 0 var(--border);
+}
+
+.rail {
+  box-shadow:
+    inset 1px 0 var(--border),
+    inset -1px 0 var(--border);
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  min-width: 0;
+  background: var(--surface-1);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toggle {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--surface-2);
+}
+
+.content {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Tablet drawers float over the canvas next to their edge rail. */
+.drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 10;
+  width: min(360px, 40%);
+  box-shadow: 0 0 24px rgb(0 0 0 / 0.5);
+}
+
+.left {
+  left: 0;
+}
+
+.right {
+  right: 0;
+}
