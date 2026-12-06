@@ -1,5 +1,6 @@
 import { newId } from '../core/id';
 import { normalizeProjectName, type Discipline, type Project } from '../core/project';
+import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
 import { db as defaultDb, type PerfectPencilDB } from './db';
 
@@ -47,10 +48,11 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
     },
 
     async remove(id: string): Promise<void> {
-      await db.transaction('rw', db.projects, db.sources, db.storyboards, async () => {
+      await db.transaction('rw', [db.projects, db.sources, db.storyboards, db.narratives], async () => {
         await db.projects.delete(id);
         await db.sources.delete(id);
         await db.storyboards.delete(id);
+        await db.narratives.delete(id);
       });
     },
 
@@ -81,6 +83,23 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
       const time = now();
       await db.transaction('rw', db.projects, db.storyboards, async () => {
         await db.storyboards.put({ projectId, storyboard, updatedAt: time });
+        await db.projects.update(projectId, { updatedAt: time });
+      });
+    },
+
+    /** Saved scene cards, or undefined when never generated. */
+    async getNarrative(projectId: string): Promise<Narrative | undefined> {
+      return (await db.narratives.get(projectId))?.narrative;
+    },
+
+    async deleteNarrative(projectId: string): Promise<void> {
+      await db.narratives.delete(projectId);
+    },
+
+    async saveNarrative(projectId: string, narrative: Narrative): Promise<void> {
+      const time = now();
+      await db.transaction('rw', db.projects, db.narratives, async () => {
+        await db.narratives.put({ projectId, narrative, updatedAt: time });
         await db.projects.update(projectId, { updatedAt: time });
       });
     },

@@ -99,6 +99,22 @@ describe('storyboard', () => {
   });
 });
 
+describe('narrative', () => {
+  const narrative = {
+    templateId: 'kishotenketsu' as const,
+    scenes: [{ id: 'n1', title: 'Llegada', summary: '', tension: 3 }],
+  };
+
+  it('is saved, read and deleted with the project', async () => {
+    const p = await repo.create({ name: 'Faro', discipline: 'manga' });
+    expect(await repo.getNarrative(p.id)).toBeUndefined();
+    await repo.saveNarrative(p.id, narrative);
+    expect(await repo.getNarrative(p.id)).toEqual(narrative);
+    await repo.remove(p.id);
+    expect(await db.narratives.count()).toBe(0);
+  });
+});
+
 describe('schema upgrade', () => {
   it('keeps v1 projects when opening the v2 database', async () => {
     const name = `upgrade-${++counter}`;

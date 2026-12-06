@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { Project } from '../core/project';
+import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
 
 export const DB_NAME = 'perfect-pencil';
@@ -18,6 +19,13 @@ export interface ProjectStoryboard {
   updatedAt: number;
 }
 
+/** Scene cards and tension curve of a serialized project (manga, webtoon, comic, manhua). */
+export interface ProjectNarrative {
+  projectId: string;
+  narrative: Narrative;
+  updatedAt: number;
+}
+
 /**
  * Local-first database. To change the schema, add a new version() below and
  * keep the old ones so existing users' data is upgraded.
@@ -26,6 +34,7 @@ export class PerfectPencilDB extends Dexie {
   projects!: EntityTable<Project, 'id'>;
   sources!: EntityTable<ProjectSource, 'projectId'>;
   storyboards!: EntityTable<ProjectStoryboard, 'projectId'>;
+  narratives!: EntityTable<ProjectNarrative, 'projectId'>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -42,6 +51,13 @@ export class PerfectPencilDB extends Dexie {
       projects: 'id, updatedAt',
       sources: 'projectId',
       storyboards: 'projectId',
+    });
+    // v4: dramatic curve scene cards (Task 5).
+    this.version(4).stores({
+      projects: 'id, updatedAt',
+      sources: 'projectId',
+      storyboards: 'projectId',
+      narratives: 'projectId',
     });
   }
 }
