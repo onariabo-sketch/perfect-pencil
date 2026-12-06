@@ -23,5 +23,6 @@ export function formatObservation(obs: Observation, register: Register): string 
       .map((id) => beatName(template, id))
       .join(', ');
   }
-  return fill(t.copilot.messages[obs.message][register], values);
+  const messages = obs.message === 'missingBeats' && p.count === 1 ? t.copilot.messages.missingBeat : t.copilot.messages[obs.message];
+  return fill(messages[register], values);
 }

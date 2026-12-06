@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function Library({ onOpen, defaultDiscipline }: Props) {
-  const { projects, status, create, rename, remove } = useProjects();
+  const { projects, status, create, rename, remove, addSamples } = useProjects();
   const [creating, setCreating] = useState(false);
 
   return (
@@ -22,9 +22,14 @@ export function Library({ onOpen, defaultDiscipline }: Props) {
         <div className={styles.head}>
           <h1 className={styles.title}>{t.library.title}</h1>
           {!creating && status === 'ready' && (
-            <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => setCreating(true)}>
-              {t.library.newProject}
-            </button>
+            <div className={styles.headActions}>
+              <button type="button" className={styles.button} onClick={() => void addSamples()}>
+                {t.library.addSamples}
+              </button>
+              <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => setCreating(true)}>
+                {t.library.newProject}
+              </button>
+            </div>
           )}
         </div>
 

@@ -25,6 +25,14 @@ describe('formatObservation', () => {
     expect(text).toBe('Faltan 2 beats de la estructura 3 actos: Punto medio, Clímax. Sin ellos, el arco queda incompleto.');
   });
 
+  it('uses the singular for a single missing beat', () => {
+    const one = obs('missingBeats', { template: 'threeAct', beats: 'midpoint', count: 1 });
+    expect(formatObservation(one, 'formal')).toBe(
+      'Falta el beat Punto medio de la estructura 3 actos. Sin él, el arco queda incompleto.',
+    );
+    expect(formatObservation(one, 'intermediate')).toBe('A la estructura 3 actos le falta un beat: Punto medio.');
+  });
+
   it('uses a decimal comma for durations', () => {
     expect(
       formatObservation(obs('dialogueOverflow', { shot: '1.2', duration: 1.5, needed: 4 }), 'informal'),

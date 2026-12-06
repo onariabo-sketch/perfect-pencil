@@ -17,6 +17,7 @@ import {
   saveProfile,
   saveRegister,
 } from '../storage/preferences';
+import { seedSamplesIfEmpty } from '../storage/samples';
 import { TopBar } from './TopBar';
 import { UnsupportedDevice } from './UnsupportedDevice';
 import styles from './App.module.css';
@@ -52,6 +53,16 @@ export function App() {
     if (answers.register !== register) changeRegister(answers.register);
   };
 
+  /** First launch: example projects go into the empty library before it opens. */
+  const acceptOnboarding = async (answers: Answers) => {
+    try {
+      await seedSamplesIfEmpty();
+    } catch {
+      // Without storage the library shows its own error.
+    }
+    applyAnswers(answers);
+  };
+
   const togglePanel = (side: keyof PanelsOpen) =>
     setPanels((p) => ({ ...p, [side]: !p[side] }));
 
@@ -82,7 +93,7 @@ export function App() {
         />
       )}
       {!profile ? (
-        <Onboarding onAccept={applyAnswers} />
+        <Onboarding onAccept={(answers) => void acceptOnboarding(answers)} />
       ) : project ? (
         // Kept mounted under Settings so the undo history survives a visit.
         <div className={settingsOpen ? styles.hidden : styles.contents}>

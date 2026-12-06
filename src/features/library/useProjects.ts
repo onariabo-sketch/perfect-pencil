@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Project } from '../../core/project';
 import { projectRepo, type NewProject } from '../../storage/projects';
+import { addSampleProjects } from '../../storage/samples';
 
 type Status = 'loading' | 'ready' | 'error';
 
@@ -38,5 +39,10 @@ export function useProjects() {
     await refresh();
   };
 
-  return { projects, status, create, rename, remove };
+  const addSamples = async () => {
+    await addSampleProjects();
+    await refresh();
+  };
+
+  return { projects, status, create, rename, remove, addSamples };
 }

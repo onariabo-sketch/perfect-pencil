@@ -34,6 +34,11 @@ export const esCL = {
     updated: 'Modificado {date}',
     loadError: 'No se pudo acceder al almacenamiento local del navegador.',
     projectActions: 'Acciones de {name}',
+    addSamples: 'Agregar proyectos de ejemplo',
+    samples: {
+      storyboard: 'La última salida (ejemplo)',
+      manga: 'La isla sin faro (ejemplo)',
+    },
   },
   source: {
     label: 'Texto fuente',
@@ -227,6 +232,11 @@ export const esCL = {
         formal: 'Faltan {count} beats de la estructura {template}: {beats}. Sin ellos, el arco queda incompleto.',
         intermediate: 'A la estructura {template} le faltan {count} beats: {beats}.',
         informal: 'Te faltan {count} beats de {template}: {beats}. Así el arco queda cojo.',
+      },
+      missingBeat: {
+        formal: 'Falta el beat {beats} de la estructura {template}. Sin él, el arco queda incompleto.',
+        intermediate: 'A la estructura {template} le falta un beat: {beats}.',
+        informal: 'Te falta el beat {beats} de {template}. Así el arco queda cojo.',
       },
       dialogueOverflow: {
         formal:

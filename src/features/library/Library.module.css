@@ -207,3 +207,10 @@
 .error {
   color: var(--danger);
 }
+
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
