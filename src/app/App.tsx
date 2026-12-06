@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { defaultPanelsOpen, type LayoutMode, type PanelsOpen } from '../core/layout';
+import type { Project } from '../core/project';
 import { isSupportedWidth } from '../core/viewport';
 import { useViewportWidth } from '../core/useViewportWidth';
+import { Library } from '../features/library/Library';
 import { loadLayoutMode, saveLayoutMode } from '../storage/preferences';
 import { TopBar } from './TopBar';
 import { UnsupportedDevice } from './UnsupportedDevice';
@@ -10,6 +12,7 @@ import styles from './App.module.css';
 
 export function App() {
   const width = useViewportWidth();
+  const [project, setProject] = useState<Project | null>(null);
   const [mode, setMode] = useState<LayoutMode>(loadLayoutMode);
   const [panels, setPanels] = useState<PanelsOpen>(() => defaultPanelsOpen(mode));
 
@@ -28,8 +31,12 @@ export function App() {
 
   return (
     <div className={styles.shell}>
-      <TopBar mode={mode} onModeChange={changeMode} />
-      <Workspace mode={mode} panels={panels} onTogglePanel={togglePanel} />
+      <TopBar project={project} onBack={() => setProject(null)} mode={mode} onModeChange={changeMode} />
+      {project ? (
+        <Workspace mode={mode} panels={panels} onTogglePanel={togglePanel} />
+      ) : (
+        <Library onOpen={setProject} />
+      )}
     </div>
   );
 }
