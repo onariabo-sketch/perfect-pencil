@@ -13,9 +13,12 @@ interface Props {
   /** Tantō observations to signal discreetly (0 hides the indicator). */
   copilotCount: number;
   onCopilotClick: () => void;
+  /** Absent until onboarding is done. */
+  onSettings?: () => void;
+  settingsOpen: boolean;
 }
 
-export function TopBar({ project, onBack, mode, onModeChange, copilotCount, onCopilotClick }: Props) {
+export function TopBar({ project, onBack, mode, onModeChange, copilotCount, onCopilotClick, onSettings, settingsOpen }: Props) {
   const indicatorLabel =
     copilotCount === 1 ? t.copilot.indicatorOne : fill(t.copilot.indicator, { n: String(copilotCount) });
   return (
@@ -48,6 +51,18 @@ export function TopBar({ project, onBack, mode, onModeChange, copilotCount, onCo
         </button>
       )}
       {project && <ModeSelector mode={mode} onChange={onModeChange} />}
+      {onSettings && (
+        <button
+          type="button"
+          className={styles.settings}
+          onClick={onSettings}
+          aria-pressed={settingsOpen}
+          aria-label={t.settings.open}
+          title={t.settings.open}
+        >
+          ⚙
+        </button>
+      )}
     </header>
   );
 }

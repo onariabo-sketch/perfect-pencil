@@ -325,6 +325,16 @@ export const esCL = {
       dramaticCurve: 'Curva Dramática: escenas con tensión y beats de estructura.',
     },
     accept: 'Aceptar y empezar',
+    acceptRerun: 'Aceptar',
+    cancel: 'Cancelar',
+  },
+  settings: {
+    open: 'Configuración',
+    title: 'Configuración',
+    body: 'Los cambios se aplican y se guardan al momento.',
+    back: 'Volver',
+    rerun: 'Repetir cuestionario',
+    rerunHint: 'Vuelve a responder las preguntas del inicio y revisa el perfil que resulta.',
   },
   layout: {
     selectorLabel: 'Modo de trabajo',

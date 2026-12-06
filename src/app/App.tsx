@@ -6,6 +6,7 @@ import { isSupportedWidth } from '../core/viewport';
 import { useViewportWidth } from '../core/useViewportWidth';
 import { Library } from '../features/library/Library';
 import { Onboarding } from '../features/onboarding/Onboarding';
+import { Settings } from '../features/onboarding/Settings';
 import { toStored, type Answers, type StoredProfile } from '../core/onboarding/profile';
 import { ProjectView } from '../features/vault/ProjectView';
 import {
@@ -27,6 +28,7 @@ export function App() {
   const [panels, setPanels] = useState<PanelsOpen>(() => defaultPanelsOpen(mode));
   const [register, setRegister] = useState<Register>(loadRegister);
   const [profile, setProfile] = useState<StoredProfile | null>(loadProfile);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [copilotCount, setCopilotCount] = useState(0);
   const onCopilotCount = useCallback((n: number) => setCopilotCount(n), []);
 
@@ -41,12 +43,13 @@ export function App() {
     saveLayoutMode(next);
   };
 
-  const acceptProfile = (answers: Answers) => {
+  /** Applies onboarding or settings answers; each value is saved right away. */
+  const applyAnswers = (answers: Answers) => {
     const stored = toStored(answers);
     saveProfile(stored);
     setProfile(stored);
-    changeMode(answers.hardware);
-    changeRegister(answers.register);
+    if (answers.hardware !== mode) changeMode(answers.hardware);
+    if (answers.register !== register) changeRegister(answers.register);
   };
 
   const togglePanel = (side: keyof PanelsOpen) =>
@@ -60,26 +63,41 @@ export function App() {
     <div className={styles.shell}>
       <TopBar
         project={project}
-        onBack={() => setProject(null)}
+        onBack={() => {
+          setProject(null);
+          setSettingsOpen(false);
+        }}
         mode={mode}
         onModeChange={changeMode}
-        copilotCount={project && (usesDrawers(mode) || !panels.right) ? copilotCount : 0}
+        copilotCount={project && !settingsOpen && (usesDrawers(mode) || !panels.right) ? copilotCount : 0}
         onCopilotClick={() => !panels.right && togglePanel('right')}
+        onSettings={profile ? () => setSettingsOpen((o) => !o) : undefined}
+        settingsOpen={settingsOpen}
       />
-      {!profile ? (
-        <Onboarding onAccept={acceptProfile} />
-      ) : project ? (
-        <ProjectView
-          key={project.id}
-          project={project}
-          mode={mode}
-          panels={panels}
-          onTogglePanel={togglePanel}
-          register={register}
-          onRegisterChange={changeRegister}
-          onCopilotCount={onCopilotCount}
+      {profile && settingsOpen && (
+        <Settings
+          answers={{ ...profile, hardware: mode, register }}
+          onChange={applyAnswers}
+          onClose={() => setSettingsOpen(false)}
         />
-      ) : (
+      )}
+      {!profile ? (
+        <Onboarding onAccept={applyAnswers} />
+      ) : project ? (
+        // Kept mounted under Settings so the undo history survives a visit.
+        <div className={settingsOpen ? styles.hidden : styles.contents}>
+          <ProjectView
+            key={project.id}
+            project={project}
+            mode={mode}
+            panels={panels}
+            onTogglePanel={togglePanel}
+            register={register}
+            onRegisterChange={changeRegister}
+            onCopilotCount={onCopilotCount}
+          />
+        </div>
+      ) : settingsOpen ? null : (
         <Library onOpen={setProject} defaultDiscipline={profile.discipline} />
       )}
     </div>

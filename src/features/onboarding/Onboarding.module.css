@@ -175,3 +175,33 @@
   color: var(--text-muted);
   font-size: 13px;
 }
+
+.cancel {
+  align-self: flex-end;
+  margin-bottom: -8px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cancel:hover {
+  color: var(--text);
+}
+
+.rerun {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.rerun .hint {
+  margin: 0;
+  flex: 1;
+  min-width: 200px;
+}

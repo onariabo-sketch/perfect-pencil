@@ -18,6 +18,8 @@ interface Props {
   /** Previous answers when the questionnaire is re-run from Settings. */
   initial?: Answers;
   onAccept: (answers: Answers) => void;
+  /** Only for re-runs: the first-launch tutorial cannot be left. */
+  onCancel?: () => void;
 }
 
 /** 'welcome', a question index, or the profile review. */
@@ -27,13 +29,13 @@ type Step = 'welcome' | number | 'review';
  * Mandatory first-launch tutorial: welcome, six questions and a reviewable
  * profile. There is no skip or close; accepting the profile is the only exit.
  */
-export function Onboarding({ initial, onAccept }: Props) {
+export function Onboarding({ initial, onAccept, onCancel }: Props) {
   const [step, setStep] = useState<Step>('welcome');
   const [draft, setDraft] = useState<Draft>(() => initial ?? initialDraft());
 
   if (step === 'welcome') {
     return (
-      <Frame>
+      <Frame onCancel={onCancel}>
         <h1 className={styles.title}>{t.onboarding.welcomeTitle}</h1>
         {t.onboarding.welcomeBody.map((p) => (
           <p key={p} className={styles.body}>
@@ -52,7 +54,7 @@ export function Onboarding({ initial, onAccept }: Props) {
 
   if (step === 'review' && isComplete(draft)) {
     return (
-      <Frame>
+      <Frame onCancel={onCancel}>
         <h1 className={styles.title}>{t.onboarding.profileTitle}</h1>
         <p className={styles.body}>{t.onboarding.profileBody}</p>
         <ProfileFields answers={draft} onChange={setDraft} />
@@ -61,7 +63,7 @@ export function Onboarding({ initial, onAccept }: Props) {
             {t.onboarding.back}
           </button>
           <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => onAccept(draft)}>
-            {t.onboarding.accept}
+            {initial ? t.onboarding.acceptRerun : t.onboarding.accept}
           </button>
         </div>
       </Frame>
@@ -74,7 +76,7 @@ export function Onboarding({ initial, onAccept }: Props) {
   const isLast = index === QUESTIONS.length - 1;
 
   return (
-    <Frame>
+    <Frame onCancel={onCancel}>
       <p className={styles.progress}>{fill(t.onboarding.progress, { n: String(index + 1), total: String(QUESTIONS.length) })}</p>
       <Question question={question} draft={draft} onPick={(value) => setDraft((d) => ({ ...d, [question]: value }))} />
       <div className={styles.actions}>
@@ -94,10 +96,17 @@ export function Onboarding({ initial, onAccept }: Props) {
   );
 }
 
-function Frame({ children }: { children: ReactNode }) {
+function Frame({ children, onCancel }: { children: ReactNode; onCancel?: () => void }) {
   return (
     <main className={styles.screen}>
-      <div className={styles.card}>{children}</div>
+      <div className={styles.card}>
+        {onCancel && (
+          <button type="button" className={styles.cancel} onClick={onCancel}>
+            {t.onboarding.cancel}
+          </button>
+        )}
+        {children}
+      </div>
     </main>
   );
 }

@@ -81,3 +81,23 @@
   border-radius: 50%;
   background: var(--accent);
 }
+
+.settings {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.settings:hover,
+.settings[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--surface-2);
+}

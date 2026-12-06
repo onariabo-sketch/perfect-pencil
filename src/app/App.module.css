@@ -3,3 +3,11 @@
   display: flex;
   flex-direction: column;
 }
+
+.contents {
+  display: contents;
+}
+
+.hidden {
+  display: none;
+}
