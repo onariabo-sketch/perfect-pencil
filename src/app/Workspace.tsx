@@ -12,11 +12,13 @@ interface Props {
   children?: ReactNode;
   /** Left panel (tree) content. */
   left?: ReactNode;
+  /** Right panel (inspector / Tantō) content. */
+  right?: ReactNode;
 }
 
 const track = (c: SideColumn) => (c.kind === 'percent' ? `${c.value}%` : 'var(--rail-width)');
 
-export function Workspace({ mode, panels, onTogglePanel, children, left }: Props) {
+export function Workspace({ mode, panels, onTogglePanel, children, left, right }: Props) {
   const cols = computeColumns(mode, panels);
   const drawer = usesDrawers(mode);
 
@@ -45,7 +47,7 @@ export function Workspace({ mode, panels, onTogglePanel, children, left }: Props
         drawer={drawer}
         onToggle={() => onTogglePanel('right')}
       >
-        {t.panels.emptyRight}
+        {right ?? t.panels.emptyRight}
       </SidePanel>
     </main>
   );

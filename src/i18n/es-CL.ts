@@ -213,10 +213,11 @@ export const esCL = {
     silenced: 'El Tantō está en silencio.',
     summon: 'Llamar al Tantō',
     indicator: 'Tantō: {n} observaciones',
+    indicatorOne: 'Tantō: 1 observación',
     messages: {
       flatTension: {
         formal:
-          'Las escenas {from} a {to} mantienen la tensión en {range}. El tramo no progresa; conviene introducir un cambio de fuerza o un obstáculo.',
+          'Las escenas {from} a {to} mantienen una tensión de {range}. El tramo no progresa; conviene introducir un cambio de fuerza o un obstáculo.',
         intermediate:
           'Escenas {from} a {to}: la tensión se queda en {range}. Ese tramo se siente plano; falta algo que lo mueva.',
         informal:

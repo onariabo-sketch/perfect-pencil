@@ -1,6 +1,7 @@
 import type { LayoutMode } from '../core/layout';
 import type { Project } from '../core/project';
 import { t } from '../i18n';
+import { fill } from '../i18n/format';
 import { ModeSelector } from './ModeSelector';
 import styles from './TopBar.module.css';
 
@@ -9,9 +10,14 @@ interface Props {
   onBack: () => void;
   mode: LayoutMode;
   onModeChange: (mode: LayoutMode) => void;
+  /** Tantō observations to signal discreetly (0 hides the indicator). */
+  copilotCount: number;
+  onCopilotClick: () => void;
 }
 
-export function TopBar({ project, onBack, mode, onModeChange }: Props) {
+export function TopBar({ project, onBack, mode, onModeChange, copilotCount, onCopilotClick }: Props) {
+  const indicatorLabel =
+    copilotCount === 1 ? t.copilot.indicatorOne : fill(t.copilot.indicator, { n: String(copilotCount) });
   return (
     <header className={styles.bar}>
       <span className={styles.brand}>{t.app.name}</span>
@@ -29,6 +35,18 @@ export function TopBar({ project, onBack, mode, onModeChange }: Props) {
         </>
       )}
       <div className={styles.spacer} />
+      {copilotCount > 0 && (
+        <button
+          type="button"
+          className={styles.copilot}
+          onClick={onCopilotClick}
+          aria-label={indicatorLabel}
+          title={indicatorLabel}
+        >
+          <span className={styles.dot} aria-hidden="true" />
+          {copilotCount}
+        </button>
+      )}
       {project && <ModeSelector mode={mode} onChange={onModeChange} />}
     </header>
   );

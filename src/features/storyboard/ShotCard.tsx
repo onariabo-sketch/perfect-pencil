@@ -55,6 +55,7 @@ export function ShotCard({ shot, label, canSplit, canMerge, onChange, onSplit, o
 
   return (
     <article
+      id={`shot-${shot.id}`}
       ref={setNodeRef}
       style={style}
       className={[styles.card, isNode ? styles[shot.kind] : '', isDragging ? styles.dragging : ''].join(' ')}
