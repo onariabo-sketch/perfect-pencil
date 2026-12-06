@@ -1,14 +1,18 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { engineFor } from '../../core/engine';
 import type { Project } from '../../core/project';
 import { checkTextFile, decodeText } from '../../core/textFile';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
-import { useSourceText, type SaveStatus } from './useSourceText';
+import { SaveIndicator } from './SaveIndicator';
+import type { SourceTextState } from './useSourceText';
 import styles from './SourceEditor.module.css';
 
 interface Props {
   project: Project;
+  source: SourceTextState;
+  /** View tabs shown in place of the label (storyboard projects). */
+  tabs?: ReactNode;
 }
 
 interface PendingImport {
@@ -16,16 +20,9 @@ interface PendingImport {
   text: string;
 }
 
-const statusText: Record<SaveStatus, string> = {
-  loading: '',
-  saving: t.source.saving,
-  saved: t.source.saved,
-  error: t.source.saveError,
-};
-
 /** Paste, type or import the raw script/notes of a project. */
-export function SourceEditor({ project }: Props) {
-  const { text, setText, status } = useSourceText(project.id);
+export function SourceEditor({ project, source, tabs }: Props) {
+  const { text, setText, status } = source;
   const engine = engineFor(project.discipline);
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
@@ -66,14 +63,12 @@ export function SourceEditor({ project }: Props) {
   return (
     <div className={styles.editor}>
       <div className={styles.toolbar}>
-        <span className={styles.label}>{t.source.label}</span>
+        {tabs ?? <span className={styles.label}>{t.source.label}</span>}
         <span className={styles.engine}>
           {t.source.engineLabel}: {t.source.engines[engine]}
         </span>
         <span className={styles.spacer} />
-        <span className={status === 'error' ? `${styles.status} ${styles.error}` : styles.status} aria-live="polite">
-          {statusText[status]}
-        </span>
+        <SaveIndicator status={status} />
         <button type="button" className={styles.button} onClick={() => fileInput.current?.click()}>
           {t.source.importTxt}
         </button>

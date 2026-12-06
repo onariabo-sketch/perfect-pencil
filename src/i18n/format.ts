@@ -8,3 +8,14 @@ const dateFormat = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeS
 export function formatDateTime(epochMs: number): string {
   return dateFormat.format(new Date(epochMs));
 }
+
+const secondsFormat = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
+
+/** Human duration: "42,5 s" or "2 min 05 s". */
+export function formatSeconds(total: number): string {
+  if (total < 60) return `${secondsFormat.format(total)} s`;
+  const rounded = Math.round(total);
+  const min = Math.floor(rounded / 60);
+  const sec = rounded % 60;
+  return `${min} min ${String(sec).padStart(2, '0')} s`;
+}

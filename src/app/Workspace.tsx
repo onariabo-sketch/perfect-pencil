@@ -10,11 +10,13 @@ interface Props {
   onTogglePanel: (side: keyof PanelsOpen) => void;
   /** Canvas content. */
   children?: ReactNode;
+  /** Left panel (tree) content. */
+  left?: ReactNode;
 }
 
 const track = (c: SideColumn) => (c.kind === 'percent' ? `${c.value}%` : 'var(--rail-width)');
 
-export function Workspace({ mode, panels, onTogglePanel, children }: Props) {
+export function Workspace({ mode, panels, onTogglePanel, children, left }: Props) {
   const cols = computeColumns(mode, panels);
   const drawer = usesDrawers(mode);
 
@@ -31,7 +33,7 @@ export function Workspace({ mode, panels, onTogglePanel, children }: Props) {
         drawer={drawer}
         onToggle={() => onTogglePanel('left')}
       >
-        {t.panels.emptyLeft}
+        {left ?? t.panels.emptyLeft}
       </SidePanel>
       <div className={styles.canvas} data-canvas>
         {children ?? <span className={styles.canvasLabel}>{t.canvas.empty}</span>}

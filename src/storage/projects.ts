@@ -73,6 +73,10 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
       return (await db.storyboards.get(projectId))?.storyboard;
     },
 
+    async deleteStoryboard(projectId: string): Promise<void> {
+      await db.storyboards.delete(projectId);
+    },
+
     async saveStoryboard(projectId: string, storyboard: Storyboard): Promise<void> {
       const time = now();
       await db.transaction('rw', db.projects, db.storyboards, async () => {
