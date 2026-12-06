@@ -7,11 +7,12 @@ import styles from './Library.module.css';
 interface Props {
   onCreate: (input: NewProject) => Promise<void>;
   onCancel: () => void;
+  defaultDiscipline: Discipline;
 }
 
-export function NewProjectForm({ onCreate, onCancel }: Props) {
+export function NewProjectForm({ onCreate, onCancel, defaultDiscipline }: Props) {
   const [name, setName] = useState('');
-  const [discipline, setDiscipline] = useState<Discipline>('storyboard');
+  const [discipline, setDiscipline] = useState<Discipline>(defaultDiscipline);
   const valid = normalizeProjectName(name) !== null;
 
   const submit = async (e: FormEvent) => {

@@ -5,8 +5,17 @@ import type { Project } from '../core/project';
 import { isSupportedWidth } from '../core/viewport';
 import { useViewportWidth } from '../core/useViewportWidth';
 import { Library } from '../features/library/Library';
+import { Onboarding } from '../features/onboarding/Onboarding';
+import { toStored, type Answers, type StoredProfile } from '../core/onboarding/profile';
 import { ProjectView } from '../features/vault/ProjectView';
-import { loadLayoutMode, loadRegister, saveLayoutMode, saveRegister } from '../storage/preferences';
+import {
+  loadLayoutMode,
+  loadProfile,
+  loadRegister,
+  saveLayoutMode,
+  saveProfile,
+  saveRegister,
+} from '../storage/preferences';
 import { TopBar } from './TopBar';
 import { UnsupportedDevice } from './UnsupportedDevice';
 import styles from './App.module.css';
@@ -17,6 +26,7 @@ export function App() {
   const [mode, setMode] = useState<LayoutMode>(loadLayoutMode);
   const [panels, setPanels] = useState<PanelsOpen>(() => defaultPanelsOpen(mode));
   const [register, setRegister] = useState<Register>(loadRegister);
+  const [profile, setProfile] = useState<StoredProfile | null>(loadProfile);
   const [copilotCount, setCopilotCount] = useState(0);
   const onCopilotCount = useCallback((n: number) => setCopilotCount(n), []);
 
@@ -29,6 +39,14 @@ export function App() {
     setMode(next);
     setPanels(defaultPanelsOpen(next));
     saveLayoutMode(next);
+  };
+
+  const acceptProfile = (answers: Answers) => {
+    const stored = toStored(answers);
+    saveProfile(stored);
+    setProfile(stored);
+    changeMode(answers.hardware);
+    changeRegister(answers.register);
   };
 
   const togglePanel = (side: keyof PanelsOpen) =>
@@ -48,7 +66,9 @@ export function App() {
         copilotCount={project && (usesDrawers(mode) || !panels.right) ? copilotCount : 0}
         onCopilotClick={() => !panels.right && togglePanel('right')}
       />
-      {project ? (
+      {!profile ? (
+        <Onboarding onAccept={acceptProfile} />
+      ) : project ? (
         <ProjectView
           key={project.id}
           project={project}
@@ -60,7 +80,7 @@ export function App() {
           onCopilotCount={onCopilotCount}
         />
       ) : (
-        <Library onOpen={setProject} />
+        <Library onOpen={setProject} defaultDiscipline={profile.discipline} />
       )}
     </div>
   );

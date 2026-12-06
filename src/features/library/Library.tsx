@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Project } from '../../core/project';
+import type { Discipline, Project } from '../../core/project';
 import { t } from '../../i18n';
 import { NewProjectForm } from './NewProjectForm';
 import { ProjectRow } from './ProjectRow';
@@ -8,9 +8,11 @@ import styles from './Library.module.css';
 
 interface Props {
   onOpen: (project: Project) => void;
+  /** Preselected discipline for new projects (from the onboarding profile). */
+  defaultDiscipline: Discipline;
 }
 
-export function Library({ onOpen }: Props) {
+export function Library({ onOpen, defaultDiscipline }: Props) {
   const { projects, status, create, rename, remove } = useProjects();
   const [creating, setCreating] = useState(false);
 
@@ -28,6 +30,7 @@ export function Library({ onOpen }: Props) {
 
         {creating && (
           <NewProjectForm
+            defaultDiscipline={defaultDiscipline}
             onCancel={() => setCreating(false)}
             onCreate={async (input) => {
               const project = await create(input);

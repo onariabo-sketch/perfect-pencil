@@ -1,4 +1,5 @@
 import { DEFAULT_REGISTER, REGISTERS, type Register } from '../core/copilot/types';
+import { parseStoredProfile, type StoredProfile } from '../core/onboarding/profile';
 import { DEFAULT_LAYOUT_MODE, isLayoutMode, type LayoutMode } from '../core/layout';
 
 /**
@@ -40,5 +41,25 @@ export function saveRegister(register: Register): void {
     localStorage.setItem(REGISTER_KEY, register);
   } catch {
     // Preference simply won't persist.
+  }
+}
+
+const PROFILE_KEY = 'pp.profile';
+
+/** Onboarding profile; null until the questionnaire has been accepted. */
+export function loadProfile(): StoredProfile | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    return raw ? parseStoredProfile(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveProfile(profile: StoredProfile): void {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    // Preference simply won't persist; onboarding will show again next time.
   }
 }
