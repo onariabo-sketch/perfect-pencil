@@ -1,3 +1,4 @@
+import { DEFAULT_REGISTER, REGISTERS, type Register } from '../core/copilot/types';
 import { DEFAULT_LAYOUT_MODE, isLayoutMode, type LayoutMode } from '../core/layout';
 
 /**
@@ -18,6 +19,25 @@ export function loadLayoutMode(): LayoutMode {
 export function saveLayoutMode(mode: LayoutMode): void {
   try {
     localStorage.setItem(LAYOUT_MODE_KEY, mode);
+  } catch {
+    // Preference simply won't persist.
+  }
+}
+
+const REGISTER_KEY = 'pp.copilotRegister';
+
+export function loadRegister(): Register {
+  try {
+    const stored = localStorage.getItem(REGISTER_KEY);
+    return (REGISTERS as readonly string[]).includes(stored ?? '') ? (stored as Register) : DEFAULT_REGISTER;
+  } catch {
+    return DEFAULT_REGISTER;
+  }
+}
+
+export function saveRegister(register: Register): void {
+  try {
+    localStorage.setItem(REGISTER_KEY, register);
   } catch {
     // Preference simply won't persist.
   }

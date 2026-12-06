@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { Project } from '../core/project';
+import type { CopilotState } from '../core/copilot/stealth';
 import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
 
@@ -26,6 +27,12 @@ export interface ProjectNarrative {
   updatedAt: number;
 }
 
+/** Tantō state per project: dismissed observations and Stealth Mode. */
+export interface ProjectCopilot {
+  projectId: string;
+  state: CopilotState;
+}
+
 /**
  * Local-first database. To change the schema, add a new version() below and
  * keep the old ones so existing users' data is upgraded.
@@ -35,6 +42,7 @@ export class PerfectPencilDB extends Dexie {
   sources!: EntityTable<ProjectSource, 'projectId'>;
   storyboards!: EntityTable<ProjectStoryboard, 'projectId'>;
   narratives!: EntityTable<ProjectNarrative, 'projectId'>;
+  copilot!: EntityTable<ProjectCopilot, 'projectId'>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -58,6 +66,14 @@ export class PerfectPencilDB extends Dexie {
       sources: 'projectId',
       storyboards: 'projectId',
       narratives: 'projectId',
+    });
+    // v5: Tantō state (Task 6).
+    this.version(5).stores({
+      projects: 'id, updatedAt',
+      sources: 'projectId',
+      storyboards: 'projectId',
+      narratives: 'projectId',
+      copilot: 'projectId',
     });
   }
 }

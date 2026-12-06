@@ -115,6 +115,20 @@ describe('narrative', () => {
   });
 });
 
+describe('copilot state', () => {
+  it('defaults to active with nothing dismissed, and is deleted with the project', async () => {
+    const p = await repo.create({ name: 'Faro', discipline: 'manga' });
+    expect(await repo.getCopilotState(p.id)).toEqual({ dismissed: [], consecutiveDismissals: 0, silenced: false });
+    const state = { dismissed: ['x'], consecutiveDismissals: 3, silenced: true };
+    clock = 9_000;
+    await repo.saveCopilotState(p.id, state);
+    expect(await repo.getCopilotState(p.id)).toEqual(state);
+    expect((await repo.get(p.id))?.updatedAt).toBe(1_000);
+    await repo.remove(p.id);
+    expect(await db.copilot.count()).toBe(0);
+  });
+});
+
 describe('schema upgrade', () => {
   it('keeps v1 projects when opening the v2 database', async () => {
     const name = `upgrade-${++counter}`;

@@ -197,6 +197,61 @@ export const esCL = {
       },
     },
   },
+  copilot: {
+    name: 'Tantō',
+    registerLabel: 'Registro',
+    registers: {
+      formal: 'Formal',
+      intermediate: 'Intermedio',
+      informal: 'Informal',
+    },
+    goTo: 'Ir a la escena',
+    goToShot: 'Ir al plano',
+    dismiss: 'Descartar',
+    none: 'Sin observaciones.',
+    waiting: 'Genera planos o escenas para que el Tantō revise la obra.',
+    silenced: 'El Tantō está en silencio.',
+    summon: 'Llamar al Tantō',
+    indicator: 'Tantō: {n} observaciones',
+    messages: {
+      flatTension: {
+        formal:
+          'Las escenas {from} a {to} mantienen la tensión en {range}. El tramo no progresa; conviene introducir un cambio de fuerza o un obstáculo.',
+        intermediate:
+          'Escenas {from} a {to}: la tensión se queda en {range}. Ese tramo se siente plano; falta algo que lo mueva.',
+        informal:
+          'Ojo con las escenas {from} a {to}: la tensión no se mueve de {range}. Está plano el tramo, hay que meterle algo que lo remezca.',
+      },
+      missingBeats: {
+        formal: 'Faltan {count} beats de la estructura {template}: {beats}. Sin ellos, el arco queda incompleto.',
+        intermediate: 'A la estructura {template} le faltan {count} beats: {beats}.',
+        informal: 'Te faltan {count} beats de {template}: {beats}. Así el arco queda cojo.',
+      },
+      dialogueOverflow: {
+        formal:
+          'El plano {shot} dura {duration} s, pero su diálogo requiere unos {needed} s. Extienda el plano o divida el diálogo.',
+        intermediate:
+          'Plano {shot}: el diálogo necesita unos {needed} s y el plano dura {duration} s. Alarga el plano o divide el diálogo.',
+        informal:
+          'El plano {shot} dura {duration} s y el diálogo pide como {needed} s. No cabe: alárgalo o divide el diálogo.',
+      },
+      characterGap: {
+        formal:
+          '{name} no aparece entre las escenas {from} y {to}. Una ausencia tan larga debilita su peso en la historia.',
+        intermediate:
+          '{name} desaparece entre las escenas {from} y {to}. Es mucho tiempo fuera para un personaje que vuelve.',
+        informal: '{name} se pierde de la escena {from} a la {to}. Mucho rato fuera pa’ alguien que después vuelve.',
+      },
+      characterGone: {
+        formal:
+          '{name} deja de aparecer después de la escena {last} y no regresa en las {count} escenas restantes. Conviene cerrar su arco o justificar su salida.',
+        intermediate:
+          '{name} no vuelve a aparecer después de la escena {last} ({count} escenas). Cierra su arco o deja clara su salida.',
+        informal:
+          '{name} se esfuma después de la escena {last} y no vuelve más. Ciérrale el arco o deja clara su salida.',
+      },
+    },
+  },
   layout: {
     selectorLabel: 'Modo de trabajo',
     modes: {
