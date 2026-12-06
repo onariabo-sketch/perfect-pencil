@@ -1,13 +1,23 @@
 import { t } from '../../i18n';
 import styles from './SourceEditor.module.css';
 
-export type ViewTab = 'text' | 'shots';
-const TABS: readonly ViewTab[] = ['text', 'shots'];
+/** "text" is the source; "engine" is the view of the discipline's engine. */
+export type ViewTab = 'text' | 'engine';
 
-export function ViewTabs({ value, onChange }: { value: ViewTab; onChange: (tab: ViewTab) => void }) {
+interface Props {
+  value: ViewTab;
+  onChange: (tab: ViewTab) => void;
+  engineLabel: string;
+}
+
+export function ViewTabs({ value, onChange, engineLabel }: Props) {
+  const tabs: [ViewTab, string][] = [
+    ['text', t.storyboard.tabs.text],
+    ['engine', engineLabel],
+  ];
   return (
     <div className={styles.tabs} role="tablist" aria-label={t.storyboard.tabsLabel}>
-      {TABS.map((tab) => (
+      {tabs.map(([tab, label]) => (
         <button
           key={tab}
           type="button"
@@ -16,7 +26,7 @@ export function ViewTabs({ value, onChange }: { value: ViewTab; onChange: (tab: 
           className={tab === value ? `${styles.tab} ${styles.tabActive}` : styles.tab}
           onClick={() => onChange(tab)}
         >
-          {t.storyboard.tabs[tab]}
+          {label}
         </button>
       ))}
     </div>

@@ -3,6 +3,10 @@ import { Workspace } from '../../app/Workspace';
 import { engineFor } from '../../core/engine';
 import type { LayoutMode, PanelsOpen } from '../../core/layout';
 import type { Project } from '../../core/project';
+import { t } from '../../i18n';
+import { NarrativeTree, scrollToNarrativeScene } from '../narrative/NarrativeTree';
+import { NarrativeView } from '../narrative/NarrativeView';
+import { useNarrative } from '../narrative/useNarrative';
 import { StoryboardTree, scrollToScene } from '../storyboard/StoryboardTree';
 import { StoryboardView } from '../storyboard/StoryboardView';
 import { useStoryboard } from '../storyboard/useStoryboard';
@@ -21,36 +25,44 @@ interface Props {
 export function ProjectView({ project, mode, panels, onTogglePanel }: Props) {
   const source = useSourceText(project.id);
   const storyboard = useStoryboard(project.id);
+  const narrative = useNarrative(project.id);
   const cinematic = engineFor(project.discipline) === 'cinematic';
+  const engineStatus = cinematic ? storyboard.status : narrative.status;
+  const hasEngineData = cinematic ? storyboard.storyboard !== undefined : narrative.narrative !== undefined;
   const [tab, setTab] = useState<ViewTab>('text');
 
-  // Open on the shots view when the project already has a storyboard.
+  // Open on the engine view when the project already has cards.
   const decided = useRef(false);
   useEffect(() => {
-    if (decided.current || storyboard.status === 'loading') return;
+    if (decided.current || engineStatus === 'loading') return;
     decided.current = true;
-    if (cinematic && storyboard.storyboard) setTab('shots');
-  }, [cinematic, storyboard.status, storyboard.storyboard]);
+    if (hasEngineData) setTab('engine');
+  }, [engineStatus, hasEngineData]);
 
   const selectScene = (sceneId: string) => {
-    setTab('shots');
-    requestAnimationFrame(() => scrollToScene(sceneId));
+    setTab('engine');
+    requestAnimationFrame(() => (cinematic ? scrollToScene(sceneId) : scrollToNarrativeScene(sceneId)));
   };
 
-  const tabs = cinematic ? <ViewTabs value={tab} onChange={setTab} /> : undefined;
+  const tabs = (
+    <ViewTabs value={tab} onChange={setTab} engineLabel={cinematic ? t.storyboard.tabs.shots : t.narrative.tab} />
+  );
+
+  const engineView = cinematic ? (
+    <StoryboardView state={storyboard} sourceText={source.text} tabs={tabs} />
+  ) : (
+    <NarrativeView state={narrative} sourceText={source.text} tabs={tabs} />
+  );
+
+  const tree = cinematic ? (
+    <StoryboardTree storyboard={storyboard.storyboard} onSelectScene={selectScene} />
+  ) : (
+    <NarrativeTree narrative={narrative.narrative} onSelectScene={selectScene} />
+  );
 
   return (
-    <Workspace
-      mode={mode}
-      panels={panels}
-      onTogglePanel={onTogglePanel}
-      left={cinematic ? <StoryboardTree storyboard={storyboard.storyboard} onSelectScene={selectScene} /> : undefined}
-    >
-      {cinematic && tab === 'shots' ? (
-        <StoryboardView state={storyboard} sourceText={source.text} tabs={tabs} />
-      ) : (
-        <SourceEditor project={project} source={source} tabs={tabs} />
-      )}
+    <Workspace mode={mode} panels={panels} onTogglePanel={onTogglePanel} left={tree}>
+      {tab === 'engine' ? engineView : <SourceEditor project={project} source={source} tabs={tabs} />}
     </Workspace>
   );
 }
