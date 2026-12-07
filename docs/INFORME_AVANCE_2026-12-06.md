@@ -21,7 +21,7 @@ Reglas que se respetaron en todo el desarrollo:
 - **Tantō:** nunca adula ni simula afecto, y tiene Modo Sigilo.
 - **Idioma:** la interfaz está en español de Chile, con todos los textos en un solo archivo de traducciones. El código y los commits están en inglés.
 - **Alcance:** no se construyó nada marcado `optional_unconfirmed` en la especificación.
-- **Aislamiento:** la app no menciona el libro de la autora en ningún lugar.
+- **Aislamiento:** la app no menciona el libro del fundador en ningún lugar.
 
 **Stack:**
 - Vite, React 19 y TypeScript en modo estricto.
