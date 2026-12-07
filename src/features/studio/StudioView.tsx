@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { LayoutMode } from '../../core/layout';
+import type { NarrativeScene } from '../../core/narrative/types';
+import type { Discipline } from '../../core/project';
+import { layoutPanels, removePanel, setGutter, setPanelScene, type ReadingDirection } from '../../core/studio/panels';
 import { usesDrawers } from '../../core/layout';
 import { HIGH_LATENCY_MS, LatencyMeter, type LatencyStats } from '../../core/studio/latency';
 import type { PillPlacement } from '../../core/studio/pill';
@@ -10,6 +13,7 @@ import { loadPill, savePill } from '../../storage/preferences';
 import { SaveIndicator } from '../vault/SaveIndicator';
 import { DrawingCanvas, type Brush } from './DrawingCanvas';
 import { FloatingPill } from './FloatingPill';
+import { Layer0Controls, sceneLabel } from './Layer0Controls';
 import { SizeAndColor } from './ToolControls';
 import { useDrawing } from './useDrawing';
 import styles from './Studio.module.css';
@@ -17,7 +21,12 @@ import styles from './Studio.module.css';
 interface Props {
   projectId: string;
   mode: LayoutMode;
+  discipline: Discipline;
+  /** Scenes of the Screen 1 narrative; undefined for Storyboard, which has no Capa Cero. */
+  scenes: readonly NarrativeScene[] | undefined;
 }
+
+const TOAST_MS = 3500;
 
 /** `?latency` in the URL shows the stroke latency panel. */
 const showLatency = () => {
@@ -28,8 +37,8 @@ const showLatency = () => {
   }
 };
 
-/** Screen 2 (Scene Studio), stage 2A: one page to draw on. */
-export function StudioView({ projectId, mode }: Props) {
+/** Screen 2 (Scene Studio): one page to draw on, with Capa Cero paneling for sequential art. */
+export function StudioView({ projectId, mode, discipline, scenes }: Props) {
   const state = useDrawing(projectId);
   const [brush, setBrush] = useState<Brush>({
     tool: 'brush',
@@ -43,6 +52,44 @@ export function StudioView({ projectId, mode }: Props) {
   const tablet = usesDrawers(mode);
   const loading = state.status === 'loading';
 
+  // Capa Cero (Manga, Webtoon, Comic, Manhua).
+  const paneling = scenes !== undefined;
+  const [layer0On, setLayer0On] = useState(false);
+  const layer0Mode = paneling && layer0On;
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const direction: ReadingDirection = discipline === 'manga' ? 'rtl' : 'ltr';
+  const layer0 = state.drawing.layer0;
+  const panels = useMemo(
+    () => (layer0 ? layoutPanels(layer0, state.drawing, direction) : []),
+    [layer0, state.drawing, direction],
+  );
+  const selected = panels.find((p) => p.id === selectedId);
+  const labels = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of panels) {
+      const label = scenes && sceneLabel(scenes, p.sceneId);
+      if (label) map.set(p.id, label);
+    }
+    return map;
+  }, [panels, scenes]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), TOAST_MS);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  const toggleLayer0 = () => {
+    setLayer0On((on) => !on);
+    setSelectedId(null);
+  };
+  const removeSelected = () => {
+    if (!layer0 || !selected) return;
+    state.setLayer0(removePanel(layer0, selected.id));
+    setSelectedId(null);
+  };
+
   const placePill = (p: PillPlacement) => {
     setPill(p);
     savePill(p);
@@ -55,7 +102,12 @@ export function StudioView({ projectId, mode }: Props) {
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
-      if (mod && key === 'z') {
+      if (layer0Mode && !mod && (e.key === 'Delete' || e.key === 'Backspace') && selected) {
+        e.preventDefault();
+        removeSelected();
+      } else if (layer0Mode && e.key === 'Escape') {
+        setSelectedId(null);
+      } else if (mod && key === 'z') {
         e.preventDefault();
         if (e.shiftKey) state.redo();
         else state.undo();
@@ -71,6 +123,21 @@ export function StudioView({ projectId, mode }: Props) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  function layer0Controls(floating: boolean) {
+    return (
+      <Layer0Controls
+        floating={floating}
+        gutter={layer0?.gutter}
+        direction={direction}
+        selected={selected}
+        scenes={scenes ?? []}
+        onGutter={(g, key) => layer0 && state.setLayer0(setGutter(layer0, g), key)}
+        onScene={(sceneId) => layer0 && selected && state.setLayer0(setPanelScene(layer0, selected.id, sceneId))}
+        onRemove={removeSelected}
+      />
+    );
+  }
 
   return (
     <div className={styles.view}>
@@ -95,6 +162,16 @@ export function StudioView({ projectId, mode }: Props) {
             >
               {t.studio.eraser}
             </button>
+            {paneling && (
+              <button
+                type="button"
+                className={`${styles.tool} ${layer0Mode ? styles.active : ''}`}
+                aria-pressed={layer0Mode}
+                onClick={toggleLayer0}
+              >
+                {t.studio.layer0.toggle}
+              </button>
+            )}
           </div>
           <SizeAndColor brush={brush} onChange={setBrush} />
           <span className={styles.spacer} />
@@ -125,6 +202,9 @@ export function StudioView({ projectId, mode }: Props) {
         </div>
       )}
 
+
+      {layer0Mode && !tablet && layer0Controls(false)}
+
       {confirmClear && (
         <div className={styles.notice} role="alertdialog" aria-label={t.studio.clear}>
           <span>{t.studio.clearPrompt}</span>
@@ -154,6 +234,15 @@ export function StudioView({ projectId, mode }: Props) {
             onRedo={state.redo}
             meter={meter}
             fitRequest={fitRequest}
+            layer0Mode={layer0Mode}
+            direction={direction}
+            labels={labels}
+            selectedPanel={selected?.id ?? null}
+            onSelectPanel={setSelectedId}
+            onLayer0={(next) => state.setLayer0(next)}
+            onCutRejected={(reason) =>
+              setToast(reason === 'shape' ? t.studio.layer0.rejectedShape : t.studio.layer0.rejectedPanel)
+            }
           />
         )}
         {tablet && (
@@ -166,12 +255,19 @@ export function StudioView({ projectId, mode }: Props) {
             canRedo={state.canRedo}
             placement={pill}
             onPlacement={placePill}
+            layer0={paneling ? { on: layer0Mode, onToggle: toggleLayer0 } : undefined}
           />
+        )}
+        {layer0Mode && tablet && layer0Controls(true)}
+        {toast && (
+          <div className={styles.toast} role="status">
+            {toast}
+          </div>
         )}
         {showLatency() && <LatencyPanel meter={meter} />}
       </div>
 
-      {!tablet && <p className={styles.hint}>{t.studio.hint}</p>}
+      {!tablet && <p className={styles.hint}>{layer0Mode ? t.studio.layer0.hint : t.studio.hint}</p>}
     </div>
   );
 }

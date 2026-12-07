@@ -1,12 +1,25 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { newId } from '../../core/id';
 import { classifyTap, touchDraws } from '../../core/studio/gestures';
 import type { LatencyMeter } from '../../core/studio/latency';
+import {
+  applyCut,
+  cutsOf,
+  emptyLayer0,
+  layoutPanels,
+  moveCutHandle,
+  panelAt,
+  recognizeCut,
+  type Cut,
+  type CutHandle,
+  type Layer0,
+  type ReadingDirection,
+} from '../../core/studio/panels';
 import { appendPoint, usesPressure } from '../../core/studio/stroke';
 import type { Drawing, Stroke, StrokeTool } from '../../core/studio/types';
 import { fitPage, pageVisible, pinch, toPage, wheel, zoomAt, type Vec, type View } from '../../core/studio/view';
 import { t } from '../../i18n';
-import { applyView, clipToPage, drawStroke, renderDrawing } from './render';
+import { applyView, clipStroke, drawStroke, HANDLE_RADIUS_PX, renderDrawing, type PanelOverlay } from './render';
 import styles from './Studio.module.css';
 
 export interface Brush {
@@ -24,7 +37,22 @@ interface Props {
   meter: LatencyMeter;
   /** Increments to ask for "fit page". */
   fitRequest: number;
+  /** Capa Cero is active: strokes become panel cuts, taps select panels. */
+  layer0Mode: boolean;
+  direction: ReadingDirection;
+  /** Scene label per panel id. */
+  labels: Map<string, string>;
+  selectedPanel: string | null;
+  onSelectPanel: (id: string | null) => void;
+  onLayer0: (layer: Layer0) => void;
+  onCutRejected: (reason: 'shape' | 'panel') => void;
 }
+
+/** Strokes shorter than this on screen are taps (select a panel in Capa Cero). */
+const TAP_PX = 10;
+/** Shortest cut accepted, in screen px. */
+const MIN_CUT_PX = 40;
+const CUT_COLOR = '#2e86de';
 
 /** Minimum distance between stored samples, in screen px (converted to page units). */
 const MIN_STEP_PX = 0.75;
@@ -35,6 +63,15 @@ interface Live {
   drawn: number;
   start: number;
   fromTouch: boolean;
+  /** A Capa Cero cut being sketched (not part of the drawing). */
+  cut: boolean;
+}
+
+interface HandleDrag {
+  pointerId: number;
+  cutId: string;
+  handle: CutHandle;
+  base: Layer0;
 }
 
 interface Gesture {
@@ -50,7 +87,8 @@ const point = (e: PointerEvent, rect: DOMRect): Vec => ({
 });
 
 /** The page canvas: pen, touch and mouse input, gestures, zoom and pan. */
-export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter, fitRequest }: Props) {
+export function DrawingCanvas(all: Props) {
+  const { drawing, brush, fitRequest, layer0Mode, direction, labels, selectedPanel } = all;
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
@@ -58,15 +96,45 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
   const viewRef = useRef<View | null>(null);
   const size = useRef({ width: 0, height: 0, dpr: 1 });
 
+  // A cut handle being dragged shows its result before it is committed.
+  const [preview, setPreviewState] = useState<Layer0 | null>(null);
+  const previewRef = useRef<Layer0 | null>(null);
+  const setPreview = (next: Layer0 | null) => {
+    previewRef.current = next;
+    setPreviewState(next);
+  };
+  const layer = preview ?? drawing.layer0;
+  const panels = useMemo(() => (layer ? layoutPanels(layer, drawing, direction) : []), [layer, drawing, direction]);
+  const cuts = useMemo(() => (layer ? cutsOf(layer) : []), [layer]);
+  const shown = useMemo(() => (preview ? { ...drawing, layer0: preview } : drawing), [preview, drawing]);
+  const overlay = useMemo<PanelOverlay | undefined>(
+    () =>
+      layer || layer0Mode
+        ? {
+            panels,
+            editing: layer0Mode,
+            selected: selectedPanel,
+            cuts,
+            labels,
+            direction,
+            margin: layer?.margin ?? emptyLayer0('').margin,
+          }
+        : undefined,
+    [layer, layer0Mode, panels, selectedPanel, cuts, labels, direction],
+  );
+
   // Latest props for the native event handlers.
-  const props = useRef({ drawing, brush, onStroke, onUndo, onRedo, meter });
-  props.current = { drawing, brush, onStroke, onUndo, onRedo, meter };
+  const props = useRef({ ...all, drawing: shown, panels, cuts, overlay });
+  props.current = { ...all, drawing: shown, panels, cuts, overlay };
+  const committed = useRef(drawing);
+  committed.current = drawing;
 
   const live = useRef<Live | null>(null);
   const touches = useRef(new Map<number, { now: Vec; start: Vec }>());
   const gesture = useRef<Gesture | null>(null);
   const panning = useRef<{ pointerId: number; last: Vec } | null>(null);
   const penSeen = useRef(false);
+  const dragging = useRef<HandleDrag | null>(null);
   const pendingLatency = useRef<number[]>([]);
   const frame = useRef(0);
   /** Strokes already on the canvas, to skip a full repaint right after committing a live stroke. */
@@ -81,8 +149,11 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
     const ctx = ctxRef.current;
     const v = viewRef.current;
     if (!ctx || !v) return;
-    renderDrawing(ctx, props.current.drawing, v, size.current.dpr, live.current?.stroke);
-    painted.current = { drawing: props.current.drawing, view: v };
+    const l = live.current;
+    const { drawing: d, overlay: o } = props.current;
+    renderDrawing(ctx, d, v, size.current.dpr, l && !l.cut ? l.stroke : undefined, o);
+    if (l?.cut) drawStroke(ctx, l.stroke);
+    painted.current = { drawing: d, view: v };
   };
 
   // Full repaints (zoom, pan, undo) run at most once per frame, right before it is painted.
@@ -94,7 +165,14 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
       repaint();
     });
   };
-  useEffect(() => () => cancelAnimationFrame(repaintFrame.current), []);
+  useEffect(
+    () => () => {
+      // Reset too: a remount (StrictMode, layout change) must be able to schedule again.
+      cancelAnimationFrame(repaintFrame.current);
+      repaintFrame.current = 0;
+    },
+    [],
+  );
 
   const changeView = (next: View) => {
     viewRef.current = next;
@@ -130,13 +208,20 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitRequest]);
 
-  // Repaint when the drawing (undo, load) or the view changes.
+  // Repaint when the drawing (undo, load), the view or the panel overlay changes.
+  const lastOverlay = useRef(overlay);
   useEffect(() => {
     const p = painted.current;
+    const overlayChanged = lastOverlay.current !== overlay;
+    lastOverlay.current = overlay;
     // Skip the full repaint only for the live stroke just handed over (redo must repaint).
+    // A stroke outside every panel may have painted over a border, so that one repaints.
     const justCommitted =
+      !overlayChanged &&
       p.view === view &&
+      !(drawing.layer0 && !handedOver.current?.panelId) &&
       p.drawing !== null &&
+      shown === drawing &&
       handedOver.current !== null &&
       drawing.strokes[drawing.strokes.length - 1] === handedOver.current &&
       drawing.strokes.length === p.drawing.strokes.length + 1 &&
@@ -148,7 +233,7 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
     }
     scheduleRepaint();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawing, view]);
+  }, [shown, view, overlay]);
 
   // Native listeners: pointer events with coalesced samples, and a non-passive wheel.
   useEffect(() => {
@@ -168,7 +253,7 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
       if (!ctx || !l || !v) return;
       ctx.save();
       applyView(ctx, v, size.current.dpr);
-      clipToPage(ctx, props.current.drawing);
+      clipStroke(ctx, props.current.drawing, l.stroke);
       drawStroke(ctx, l.stroke, l.drawn);
       ctx.restore();
       l.drawn = l.stroke.points.length;
@@ -194,31 +279,80 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
     const startStroke = (e: PointerEvent) => {
       const v = viewRef.current;
       if (!v) return;
-      const { brush: b } = props.current;
+      const { brush: b, layer0Mode: cut, panels: shapes, drawing: d } = props.current;
       const page = toPage(v, point(e, el.getBoundingClientRect()));
-      const pressure = usesPressure(e.pointerType);
+      const pressure = !cut && usesPressure(e.pointerType);
+      const stroke: Stroke = cut
+        ? {
+            id: newId(),
+            tool: 'brush',
+            color: CUT_COLOR,
+            size: 2.5 / v.scale,
+            pressure: false,
+            points: [{ x: page.x, y: page.y, p: 1, t: 0 }],
+          }
+        : {
+            id: newId(),
+            tool: b.tool,
+            color: b.color,
+            size: b.size,
+            pressure,
+            points: [{ x: page.x, y: page.y, p: pressure ? e.pressure || 0.5 : 1, t: 0 }],
+          };
+      // A stroke stays inside the panel it starts in.
+      const panel = !cut && d.layer0 ? panelAt(shapes, page) : undefined;
+      if (panel) stroke.panelId = panel.id;
       live.current = {
         pointerId: e.pointerId,
         start: e.timeStamp,
         drawn: 0,
         fromTouch: e.pointerType === 'touch',
-        stroke: {
-          id: newId(),
-          tool: b.tool,
-          color: b.color,
-          size: b.size,
-          pressure,
-          points: [{ x: page.x, y: page.y, p: pressure ? e.pressure || 0.5 : 1, t: 0 }],
-        },
+        cut,
+        stroke,
       };
       pendingLatency.current.push(e.timeStamp);
       paintLive();
+    };
+
+    const finishCut = (l: Live) => {
+      const v = viewRef.current;
+      const p = props.current;
+      if (!v) return;
+      const pts = l.stroke.points.map(({ x, y }) => ({ x, y }));
+      let length = 0;
+      for (let i = 1; i < pts.length; i++) length += Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y);
+      if (length * v.scale < TAP_PX) {
+        p.onSelectPanel(panelAt(p.panels, pts[0]!)?.id ?? null);
+        return;
+      }
+      const r = recognizeCut(pts, MIN_CUT_PX / v.scale);
+      if (!r.ok) {
+        if (r.reason === 'shape') p.onCutRejected('shape');
+        return;
+      }
+      const cut: Cut =
+        r.kind === 'line'
+          ? { id: newId(), kind: 'line', a: r.a, b: r.b }
+          : { id: newId(), kind: 'arc', a: r.a, m: r.m, b: r.b };
+      const d = committed.current;
+      const next = applyCut(d.layer0 ?? emptyLayer0(newId()), d, cut, pts, newId);
+      if (!next) {
+        p.onCutRejected('panel');
+        return;
+      }
+      p.onSelectPanel(null);
+      p.onLayer0(next);
     };
 
     const endStroke = (commit: boolean) => {
       const l = live.current;
       live.current = null;
       if (!l) return;
+      if (l.cut) {
+        if (commit) finishCut(l);
+        scheduleRepaint();
+        return;
+      }
       if (commit) {
         handedOver.current = l.stroke;
         props.current.onStroke(l.stroke);
@@ -253,6 +387,23 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
       }
       const at = point(e, el.getBoundingClientRect());
 
+      // Capa Cero: grabbing a cut handle drags it instead of drawing.
+      const v = viewRef.current;
+      const base = props.current.drawing.layer0;
+      const drawsHere = e.pointerType !== 'touch' || (touches.current.size === 0 && touchDraws(penSeen.current));
+      if (props.current.layer0Mode && base && v && drawsHere && (e.pointerType !== 'mouse' || e.button === 0)) {
+        const reach = (e.pointerType === 'touch' ? 22 : HANDLE_RADIUS_PX + 5) / v.scale;
+        const page = toPage(v, at);
+        for (const c of props.current.cuts) {
+          const handles: [CutHandle, Vec][] = c.kind === 'arc' ? [['a', c.a], ['m', c.m], ['b', c.b]] : [['a', c.a], ['b', c.b]];
+          const hit = handles.find(([, h]) => Math.hypot(h.x - page.x, h.y - page.y) <= reach);
+          if (hit) {
+            dragging.current = { pointerId: e.pointerId, cutId: c.id, handle: hit[0], base };
+            return;
+          }
+        }
+      }
+
       if (e.pointerType === 'touch') {
         touches.current.set(e.pointerId, { now: at, start: at });
         if (touches.current.size >= 2 || gesture.current) {
@@ -277,6 +428,11 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
         return;
       }
       const at = point(e, el.getBoundingClientRect());
+      const drag = dragging.current;
+      if (drag?.pointerId === e.pointerId && viewRef.current) {
+        setPreview(moveCutHandle(drag.base, drag.cutId, drag.handle, toPage(viewRef.current, at)));
+        return;
+      }
       if (panning.current?.pointerId === e.pointerId) {
         const v = viewRef.current!;
         changeView({
@@ -304,6 +460,14 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
     };
 
     const onUp = (e: PointerEvent) => {
+      const drag = dragging.current;
+      if (drag?.pointerId === e.pointerId) {
+        dragging.current = null;
+        const moved = previewRef.current;
+        setPreview(null);
+        if (moved && e.type === 'pointerup') props.current.onLayer0(moved);
+        return;
+      }
       if (live.current?.pointerId === e.pointerId) {
         if (e.type === 'pointerup') addSamples(e);
         endStroke(e.type === 'pointerup');
@@ -348,6 +512,7 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
       el.removeEventListener('pointercancel', onUp);
       el.removeEventListener('wheel', onWheel);
       cancelAnimationFrame(frame.current);
+      frame.current = 0;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -366,7 +531,7 @@ export function DrawingCanvas({ drawing, brush, onStroke, onUndo, onRedo, meter,
   return (
     <div
       ref={host}
-      className={`${styles.host} ${brush.tool === 'eraser' ? styles.eraserCursor : ''}`}
+      className={`${styles.host} ${layer0Mode ? styles.cutCursor : brush.tool === 'eraser' ? styles.eraserCursor : ''}`}
       role="application"
       aria-label={t.studio.canvasLabel}
     >

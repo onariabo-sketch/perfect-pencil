@@ -60,5 +60,27 @@ Solo para proyectos de Manga, Webtoon, Cómic y Manhua.
 - Tests de la detección geométrica: páginas de 3, 4 y 6 viñetas, diagonales y viñeta
   inclinada.
 
+### Entregado (2B)
+- Interruptor "Capa Cero" en la barra del Estudio (y sexto botón en la barra flotante del
+  modo Tablet sola). No aparece en Storyboard.
+- Cada trazo en la Capa Cero se ajusta a una recta o a un arco; un garabato se rechaza
+  con un aviso. El corte divide las viñetas que atraviesa (o la que está bajo su centro);
+  un corte que dejaría una viñeta diminuta también se rechaza.
+- Modelo: árbol de cortes guardado con el dibujo (`layer0`). Las viñetas se calculan;
+  borrar una viñeta quita su corte y la vecina recupera el espacio. Todo pasa por el mismo
+  deshacer/rehacer; un arrastre del deslizador de calle cuenta como un solo paso.
+- Calle editable (0–120 unidades), margen de página fijo de 90 unidades.
+- Orden de lectura por filas: derecha a izquierda en Manga, izquierda a derecha en
+  Cómic, Manhua y Webtoon. Número en la esquina donde empieza la lectura.
+- Tiradores azules en los extremos de cada corte (y en el centro de los arcos) para
+  moverlo; las viñetas vecinas se ajustan.
+- Máscara de recorte: un trazo nuevo que empieza en una viñeta queda dentro de ella.
+- Cada viñeta puede llevar una escena de la curva dramática de la Pantalla 1; al dividir
+  una viñeta, ambas mitades conservan la escena.
+- Respaldo: el dibujo viaja con su Capa Cero; el formato sigue en la versión 2.
+- Webtoon usa por ahora la misma página A4; la tira vertical queda para otra etapa.
+- Corregido de paso: tras un remontaje del lienzo (cambio de modo de pantalla) el
+  repintado completo podía quedar bloqueado.
+
 ## Todavía no
 Perspectiva 0P–3P, maniquíes 3D, color y luz, exportación.

@@ -1,6 +1,7 @@
+import { circleThrough, inset, nodeShapes, type Cut, type Layer0, type PanelShape, type ReadingDirection } from '../../core/studio/panels';
 import { widthAt } from '../../core/studio/stroke';
 import type { Drawing, Stroke } from '../../core/studio/types';
-import type { View } from '../../core/studio/view';
+import type { Vec, View } from '../../core/studio/view';
 
 /** Sets the context to draw in page units for a view, on a canvas sized dpr × CSS px. */
 export function applyView(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
@@ -43,25 +44,178 @@ export function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke, from =
   }
 }
 
-/** Repaints the whole drawing, clipped to the page. */
+/** Clipping shape of every Layer 0 node (panels and splits), cached per layer. */
+const clipCache = new WeakMap<Layer0, Map<string, Vec[]>>();
+
+function clipShapes(drawing: Drawing): Map<string, Vec[]> | null {
+  const layer = drawing.layer0;
+  if (!layer) return null;
+  let shapes = clipCache.get(layer);
+  if (!shapes) {
+    shapes = new Map();
+    // Strokes stop at the inner edge of the border line, so they never paint over it.
+    for (const [id, poly] of nodeShapes(layer, drawing)) shapes.set(id, inset(poly, layer.gutter / 2 + PANEL_BORDER / 2));
+    clipCache.set(layer, shapes);
+  }
+  return shapes;
+}
+
+/** Where a stroke may paint: its panel, or the page when it has none (or the panel is gone). */
+export function clipStroke(ctx: CanvasRenderingContext2D, drawing: Drawing, stroke: Stroke) {
+  const poly = stroke.panelId ? clipShapes(drawing)?.get(stroke.panelId) : undefined;
+  ctx.beginPath();
+  if (poly) tracePoly(ctx, poly);
+  else ctx.rect(0, 0, drawing.width, drawing.height);
+  ctx.clip();
+}
+
+function tracePoly(ctx: CanvasRenderingContext2D, poly: Vec[]) {
+  if (poly.length === 0) return;
+  ctx.moveTo(poly[0]!.x, poly[0]!.y);
+  for (const p of poly.slice(1)) ctx.lineTo(p.x, p.y);
+  ctx.closePath();
+}
+
+export interface PanelOverlay {
+  panels: PanelShape[];
+  /** Capa Cero is active: numbers, labels, cut handles and the selection show. */
+  editing: boolean;
+  selected: string | null;
+  cuts: Cut[];
+  /** Scene label per panel id. */
+  labels: Map<string, string>;
+  direction: ReadingDirection;
+  margin: number;
+}
+
+export const PANEL_BORDER = 6;
+const ACCENT = '#2e86de';
+export const HANDLE_RADIUS_PX = 9;
+
+function drawPanels(ctx: CanvasRenderingContext2D, drawing: Drawing, o: PanelOverlay, scale: number) {
+  ctx.globalCompositeOperation = 'source-over';
+  const px = 1 / scale;
+  if (o.editing && o.panels.length === 0) {
+    ctx.setLineDash([8 * px, 6 * px]);
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 1.5 * px;
+    ctx.strokeRect(o.margin, o.margin, drawing.width - 2 * o.margin, drawing.height - 2 * o.margin);
+    ctx.setLineDash([]);
+  }
+  for (const p of o.panels) {
+    if (p.inner.length < 3) continue;
+    ctx.beginPath();
+    tracePoly(ctx, p.inner);
+    if (o.editing && p.id === o.selected) {
+      ctx.fillStyle = 'rgba(46, 134, 222, 0.12)';
+      ctx.fill();
+    }
+    ctx.lineJoin = 'miter';
+    ctx.strokeStyle = '#16161a';
+    ctx.lineWidth = PANEL_BORDER;
+    ctx.stroke();
+    if (o.editing && p.id === o.selected) {
+      ctx.strokeStyle = ACCENT;
+      ctx.lineWidth = 3 * px;
+      ctx.stroke();
+    }
+  }
+  if (!o.editing) return;
+
+  // Cut guides and their handles.
+  ctx.setLineDash([6 * px, 5 * px]);
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 1.5 * px;
+  for (const c of o.cuts) {
+    ctx.beginPath();
+    ctx.moveTo(c.a.x, c.a.y);
+    const circle = c.kind === 'arc' ? circleThrough(c.a, c.m, c.b) : null;
+    if (circle && c.kind === 'arc') {
+      const ang = (p: Vec) => Math.atan2(p.y - circle.c.y, p.x - circle.c.x);
+      const t0 = ang(c.a);
+      const sweepTo = (p: Vec) => (((ang(p) - t0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      // Counter-clockwise from a to b passes through m only if m comes first.
+      const anticlockwise = sweepTo(c.m) > sweepTo(c.b);
+      ctx.arc(circle.c.x, circle.c.y, circle.r, t0, ang(c.b), anticlockwise);
+    } else ctx.lineTo(c.b.x, c.b.y);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const c of o.cuts) {
+    for (const h of c.kind === 'arc' ? [c.a, c.m, c.b] : [c.a, c.b]) {
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, HANDLE_RADIUS_PX * px, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2.5 * px;
+      ctx.stroke();
+    }
+  }
+
+  // Reading number (and scene) in the corner where reading starts.
+  ctx.textBaseline = 'middle';
+  for (const p of o.panels) {
+    if (p.inner.length < 3) continue;
+    const xs = p.inner.map((v) => v.x);
+    const top = Math.min(...p.inner.map((v) => v.y));
+    const r = 14 * px;
+    const pad = 10 * px;
+    const x = o.direction === 'rtl' ? Math.max(...xs) - pad - r : Math.min(...xs) + pad + r;
+    const y = top + pad + r;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = p.id === o.selected ? ACCENT : '#16161a';
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = `600 ${15 * px}px system-ui, sans-serif`;
+    ctx.fillText(String(p.number), x, y + px);
+    const label = o.labels.get(p.id);
+    if (label) {
+      ctx.font = `${13 * px}px system-ui, sans-serif`;
+      ctx.textAlign = o.direction === 'rtl' ? 'right' : 'left';
+      const lx = o.direction === 'rtl' ? x - r - 6 * px : x + r + 6 * px;
+      const w = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(o.direction === 'rtl' ? lx - w - 4 * px : lx - 4 * px, y - 10 * px, w + 8 * px, 20 * px);
+      ctx.fillStyle = '#16161a';
+      ctx.fillText(label, lx, y + px);
+    }
+  }
+}
+
+/** Repaints the whole drawing: strokes clipped to their panels, then panel borders on top. */
 export function renderDrawing(
   ctx: CanvasRenderingContext2D,
   drawing: Drawing,
   view: View,
   dpr: number,
   extra?: Stroke,
+  overlay?: PanelOverlay,
 ) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   applyView(ctx, view, dpr);
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, drawing.width, drawing.height);
-  ctx.clip();
-  for (const stroke of drawing.strokes) drawStroke(ctx, stroke);
-  if (extra) drawStroke(ctx, extra);
+  clipToPage(ctx, drawing);
+  for (const stroke of extra ? [...drawing.strokes, extra] : drawing.strokes) {
+    if (!stroke.panelId) {
+      drawStroke(ctx, stroke);
+      continue;
+    }
+    ctx.save();
+    clipStroke(ctx, drawing, stroke);
+    drawStroke(ctx, stroke);
+    ctx.restore();
+  }
   ctx.restore();
+  if (overlay) {
+    ctx.save();
+    clipToPage(ctx, drawing);
+    drawPanels(ctx, drawing, overlay, view.scale);
+    ctx.restore();
+  }
 }
 
 /** Clip used while a live stroke paints incrementally. */

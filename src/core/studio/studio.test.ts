@@ -185,6 +185,26 @@ describe('drawing validation (backup files)', () => {
     expect(isDrawing({ ...d, strokes: [stroke('c', [{ x: 0, y: 0, p: 2, t: 0 }])] })).toBe(false);
     expect(isDrawing({ width: 0, height: 10, strokes: [] })).toBe(false);
   });
+
+  it('accepts a Layer 0 split tree and rejects broken ones', () => {
+    const layer0 = {
+      margin: 90,
+      gutter: 40,
+      root: {
+        kind: 'split',
+        id: 's',
+        cut: { id: 'c', kind: 'line', a: { x: 0, y: 1000 }, b: { x: 2100, y: 1000 } },
+        inside: { kind: 'panel', id: 'p1', sceneId: 'scene-1' },
+        outside: { kind: 'panel', id: 'p2' },
+      },
+    };
+    const d = { ...emptyDrawing(), layer0, strokes: [{ ...stroke('a'), panelId: 'p1' }] };
+    expect(isDrawing(d)).toBe(true);
+    expect(isDrawing({ ...d, layer0: { ...layer0, gutter: 500 } })).toBe(false);
+    expect(isDrawing({ ...d, layer0: { ...layer0, root: { ...layer0.root, cut: { id: 'c', kind: 'arc', a: { x: 0, y: 0 }, b: { x: 1, y: 1 } } } } })).toBe(false);
+    expect(isDrawing({ ...d, layer0: { ...layer0, root: { kind: 'split', id: 's' } } })).toBe(false);
+    expect(isDrawing({ ...d, strokes: [{ ...stroke('a'), panelId: 3 }] })).toBe(false);
+  });
 });
 
 describe('floating pill placement', () => {

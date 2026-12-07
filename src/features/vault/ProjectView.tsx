@@ -154,7 +154,12 @@ export function ProjectView({
       right={<CopilotPanel copilot={copilot} register={register} onRegisterChange={onRegisterChange} onGoTo={goTo} />}
     >
       {screen === 'studio' ? (
-        <StudioView projectId={project.id} mode={mode} />
+        <StudioView
+          projectId={project.id}
+          mode={mode}
+          discipline={project.discipline}
+          scenes={cinematic ? undefined : (narrative.narrative?.scenes ?? [])}
+        />
       ) : (
         <div className={frame.frame}>
           <EngineLine project={project} onConvert={convert} />

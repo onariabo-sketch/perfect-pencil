@@ -4,6 +4,8 @@
  * undo is exact.
  */
 
+import type { Layer0 } from './panels';
+
 export type StrokeTool = 'brush' | 'eraser';
 
 /** One input sample in page units. `p` is pressure 0–1; `t` is ms since the stroke began. */
@@ -24,6 +26,8 @@ export interface Stroke {
   /** True when the width follows the pen pressure (mouse and touch draw at a constant width). */
   pressure: boolean;
   points: StrokePoint[];
+  /** Layer 0 panel (or split) the stroke began in; it stays clipped to that shape. */
+  panelId?: string;
 }
 
 export interface Drawing {
@@ -31,6 +35,8 @@ export interface Drawing {
   width: number;
   height: number;
   strokes: Stroke[];
+  /** Layer 0 panel layout (Manga, Webtoon, Comic, Manhua). Absent until the first cut. */
+  layer0?: Layer0;
 }
 
 export const PAGE_WIDTH = 2100;

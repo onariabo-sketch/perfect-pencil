@@ -22,7 +22,28 @@ beforeEach(async () => {
   await repo.saveDrawing(first!.id, {
     width: 2100,
     height: 2970,
-    strokes: [{ id: 's1', tool: 'brush', color: '#16161a', size: 6, pressure: true, points: [{ x: 5, y: 5, p: 0.7, t: 0 }] }],
+    strokes: [
+      {
+        id: 's1',
+        tool: 'brush',
+        color: '#16161a',
+        size: 6,
+        pressure: true,
+        points: [{ x: 5, y: 5, p: 0.7, t: 0 }],
+        panelId: 'p1',
+      },
+    ],
+    layer0: {
+      margin: 90,
+      gutter: 40,
+      root: {
+        kind: 'split',
+        id: 'split-1',
+        cut: { id: 'cut-1', kind: 'arc', a: { x: 600, y: 2880 }, m: { x: 1050, y: 2400 }, b: { x: 1500, y: 2880 } },
+        inside: { kind: 'panel', id: 'p1', sceneId: 'scene-x' },
+        outside: { kind: 'panel', id: 'p2' },
+      },
+    },
   });
   await repo.saveCopilotState(first!.id, dismiss({ dismissed: [], consecutiveDismissals: 0, silenced: false }, 'obs-1'));
 });
@@ -58,6 +79,8 @@ describe('backup store', () => {
     expect(await other.projects.toArray()).toEqual(before.projects);
     expect((await target.exportProjects()).some((b) => b.copilot.dismissed.includes('obs-1'))).toBe(true);
     expect((await target.exportProjects()).some((b) => b.drawing?.strokes[0]?.id === 's1')).toBe(true);
+    // Layer 0 panels travel with the drawing.
+    expect((await target.exportProjects()).some((b) => b.drawing?.layer0?.root.kind === 'split')).toBe(true);
     await other.delete();
   });
 

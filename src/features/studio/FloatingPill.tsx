@@ -14,14 +14,27 @@ interface Props {
   canRedo: boolean;
   placement: PillPlacement;
   onPlacement: (p: PillPlacement) => void;
+  /** Capa Cero toggle, for disciplines with paneling. */
+  layer0?: { on: boolean; onToggle: () => void };
 }
 
 /**
  * Tablet mode: one small floating bar with 5 tools (Brush, Eraser, Size and
- * colour, Undo, Redo). It can be dragged up and down and switched to the
- * other hand. Lasso and perspective join in later stages.
+ * colour, Undo, Redo), plus the Capa Cero toggle in sequential-art projects.
+ * It can be dragged up and down and switched to the other hand. Lasso and
+ * perspective join in later stages.
  */
-export function FloatingPill({ brush, onBrush, onUndo, onRedo, canUndo, canRedo, placement, onPlacement }: Props) {
+export function FloatingPill({
+  brush,
+  onBrush,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
+  placement,
+  onPlacement,
+  layer0,
+}: Props) {
   const [open, setOpen] = useState(false);
   const drag = useRef<{
     startY: number;
@@ -102,6 +115,18 @@ export function FloatingPill({ brush, onBrush, onUndo, onRedo, canUndo, canRedo,
       >
         <span className={styles.pillColor} style={{ background: brush.color }} />
       </button>
+      {layer0 && (
+        <button
+          type="button"
+          className={`${styles.pillButton} ${layer0.on ? styles.active : ''}`}
+          aria-pressed={layer0.on}
+          aria-label={t.studio.layer0.toggle}
+          title={t.studio.layer0.toggle}
+          onClick={layer0.onToggle}
+        >
+          ▦
+        </button>
+      )}
       <button
         type="button"
         className={styles.pillButton}
