@@ -1,0 +1,325 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+  font-size: 14px;
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.tool {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tool:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.active,
+.active:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+}
+
+.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.sizeButton {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.sizeDot {
+  display: block;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.slider {
+  width: 110px;
+  accent-color: var(--accent);
+}
+
+.sizeLabel {
+  min-width: 48px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg) inset;
+}
+
+.colorInput {
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+  font-size: 14px;
+}
+
+.notice span {
+  flex: 1 1 240px;
+}
+
+/* Drawing surface */
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.eraserCursor {
+  cursor: cell;
+}
+
+.page {
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 2px 18px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.zoomControls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-1);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.zoomControls button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.zoomControls button:hover {
+  background: var(--surface-2);
+}
+
+.zoomControls span {
+  min-width: 44px;
+  text-align: center;
+}
+
+.hint {
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* Tablet floating pill */
+
+.pill {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-1) 92%, transparent);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+  transform: translateY(-50%);
+  cursor: default;
+}
+
+.pillLeft {
+  left: 12px;
+}
+
+.pillRight {
+  right: 12px;
+}
+
+.pillButton {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.pillButton:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.pillButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pillColor {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+}
+
+.grip {
+  width: 48px;
+  height: 22px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip:hover {
+  background: var(--surface-2);
+}
+
+.popover {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 260px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-1);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+  transform: translateY(-50%);
+  font-size: 14px;
+}
+
+.popoverLeft {
+  right: calc(100% + 10px);
+}
+
+.popoverRight {
+  left: calc(100% + 10px);
+}
+
+/* Latency panel (?latency) */
+
+.latency {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 360px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-1);
+  font-size: 13px;
+  cursor: default;
+}
+
+.latency button {
+  align-self: flex-start;
+}

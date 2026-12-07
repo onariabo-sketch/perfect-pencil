@@ -1,0 +1,147 @@
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { clampPillY, type PillPlacement } from '../../core/studio/pill';
+import { t } from '../../i18n';
+import type { Brush } from './DrawingCanvas';
+import { SizeAndColor } from './ToolControls';
+import styles from './Studio.module.css';
+
+interface Props {
+  brush: Brush;
+  onBrush: (brush: Brush) => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  placement: PillPlacement;
+  onPlacement: (p: PillPlacement) => void;
+}
+
+/**
+ * Tablet mode: one small floating bar with 5 tools (Brush, Eraser, Size and
+ * colour, Undo, Redo). It can be dragged up and down and switched to the
+ * other hand. Lasso and perspective join in later stages.
+ */
+export function FloatingPill({ brush, onBrush, onUndo, onRedo, canUndo, canRedo, placement, onPlacement }: Props) {
+  const [open, setOpen] = useState(false);
+  const drag = useRef<{
+    startY: number;
+    startShare: number;
+    height: number;
+  } | null>(null);
+
+  const onGrip = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const host = e.currentTarget.closest('[data-pill-host]');
+    if (!host) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = {
+      startY: e.clientY,
+      startShare: placement.y,
+      height: host.getBoundingClientRect().height,
+    };
+  };
+  const onGripMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d || d.height === 0) return;
+    onPlacement({
+      ...placement,
+      y: clampPillY(d.startShare + (e.clientY - d.startY) / d.height),
+    });
+  };
+  const onGripUp = () => {
+    drag.current = null;
+  };
+
+  return (
+    <div
+      className={`${styles.pill} ${placement.side === 'left' ? styles.pillLeft : styles.pillRight}`}
+      style={{ top: `${placement.y * 100}%` }}
+      role="toolbar"
+      aria-label={t.studio.toolsLabel}
+      aria-orientation="vertical"
+      data-canvas-ui
+    >
+      <button
+        type="button"
+        className={styles.grip}
+        aria-label={t.studio.movePill}
+        title={t.studio.movePill}
+        onPointerDown={onGrip}
+        onPointerMove={onGripMove}
+        onPointerUp={onGripUp}
+        onPointerCancel={onGripUp}
+      >
+        ⋯
+      </button>
+      <button
+        type="button"
+        className={`${styles.pillButton} ${brush.tool === 'brush' ? styles.active : ''}`}
+        aria-pressed={brush.tool === 'brush'}
+        aria-label={t.studio.brush}
+        title={t.studio.brush}
+        onClick={() => onBrush({ ...brush, tool: 'brush' })}
+      >
+        ✎
+      </button>
+      <button
+        type="button"
+        className={`${styles.pillButton} ${brush.tool === 'eraser' ? styles.active : ''}`}
+        aria-pressed={brush.tool === 'eraser'}
+        aria-label={t.studio.eraser}
+        title={t.studio.eraser}
+        onClick={() => onBrush({ ...brush, tool: 'eraser' })}
+      >
+        ⌫
+      </button>
+      <button
+        type="button"
+        className={`${styles.pillButton} ${open ? styles.active : ''}`}
+        aria-expanded={open}
+        aria-label={t.studio.sizeAndColor}
+        title={t.studio.sizeAndColor}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className={styles.pillColor} style={{ background: brush.color }} />
+      </button>
+      <button
+        type="button"
+        className={styles.pillButton}
+        onClick={onUndo}
+        disabled={!canUndo}
+        aria-label={t.studio.undo}
+        title={t.studio.undo}
+      >
+        ↶
+      </button>
+      <button
+        type="button"
+        className={styles.pillButton}
+        onClick={onRedo}
+        disabled={!canRedo}
+        aria-label={t.studio.redo}
+        title={t.studio.redo}
+      >
+        ↷
+      </button>
+      <button
+        type="button"
+        className={styles.grip}
+        onClick={() =>
+          onPlacement({
+            ...placement,
+            side: placement.side === 'left' ? 'right' : 'left',
+          })
+        }
+        aria-label={t.studio.swapHand}
+        title={t.studio.swapHand}
+      >
+        ⇄
+      </button>
+
+      {open && (
+        <div className={`${styles.popover} ${placement.side === 'left' ? styles.popoverRight : styles.popoverLeft}`}>
+          <SizeAndColor brush={brush} onChange={onBrush} />
+        </div>
+      )}
+    </div>
+  );
+}

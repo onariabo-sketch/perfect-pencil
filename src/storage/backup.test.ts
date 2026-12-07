@@ -19,6 +19,11 @@ beforeEach(async () => {
   store = createBackupStore(db, ' (copia)');
   await addSampleProjects(repo);
   const [first] = await repo.list();
+  await repo.saveDrawing(first!.id, {
+    width: 2100,
+    height: 2970,
+    strokes: [{ id: 's1', tool: 'brush', color: '#16161a', size: 6, pressure: true, points: [{ x: 5, y: 5, p: 0.7, t: 0 }] }],
+  });
   await repo.saveCopilotState(first!.id, dismiss({ dismissed: [], consecutiveDismissals: 0, silenced: false }, 'obs-1'));
 });
 
@@ -52,6 +57,7 @@ describe('backup store', () => {
     expect(await target.exportProjects()).toEqual(await store.exportProjects());
     expect(await other.projects.toArray()).toEqual(before.projects);
     expect((await target.exportProjects()).some((b) => b.copilot.dismissed.includes('obs-1'))).toBe(true);
+    expect((await target.exportProjects()).some((b) => b.drawing?.strokes[0]?.id === 's1')).toBe(true);
     await other.delete();
   });
 
@@ -93,7 +99,7 @@ describe('backup store', () => {
   it('leaves existing data untouched when a file is corrupt or from an unknown version', async () => {
     const before = await snapshot();
     const good = await exportFile();
-    for (const bad of [good.slice(0, good.length / 2), good.replace('"formatVersion": 1', '"formatVersion": 99')]) {
+    for (const bad of [good.slice(0, good.length / 2), good.replace('"formatVersion": 2', '"formatVersion": 99')]) {
       expect(parseBackup(bad).ok).toBe(false);
     }
     expect(await snapshot()).toEqual(before);

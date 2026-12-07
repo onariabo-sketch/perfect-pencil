@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_PILL, parsePill, PILL_EDGE } from './pill';
+import { classifyTap, touchDraws } from './gestures';
+import { addStroke, canRedo, canUndo, commit, redo, startHistory, undo, MAX_STEPS } from './history';
+import { LatencyMeter, latencyStats, percentile } from './latency';
+import { appendPoint, strokeBounds, usesPressure, widthAt } from './stroke';
+import { emptyDrawing, type Stroke, type StrokePoint } from './types';
+import { isDrawing } from './validate';
+import { fitPage, pageVisible, MAX_SCALE, MIN_SCALE, panBy, pinch, toPage, toScreen, wheel, zoomAt } from './view';
+
+const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);
+const stroke = (id: string, points: StrokePoint[] = [{ x: 0, y: 0, p: 1, t: 0 }]): Stroke => ({
+  id,
+  tool: 'brush',
+  color: '#16161a',
+  size: 10,
+  pressure: true,
+  points,
+});
+
+describe('view transform', () => {
+  const v = { scale: 2, x: 100, y: 50 };
+
+  it('maps page ↔ screen both ways', () => {
+    expect(toScreen(v, { x: 10, y: 20 })).toEqual({ x: 120, y: 90 });
+    expect(toPage(v, { x: 120, y: 90 })).toEqual({ x: 10, y: 20 });
+  });
+
+  it('fits and centres the page with a margin', () => {
+    const f = fitPage({ width: 1000, height: 800 }, { width: 2100, height: 2970 }, 20);
+    close(f.scale, 760 / 2970);
+    close(f.y, 20);
+    close(f.x, (1000 - 2100 * f.scale) / 2);
+  });
+
+  it('zooms around an anchor, keeping that page point still', () => {
+    const anchor = { x: 300, y: 200 };
+    const before = toPage(v, anchor);
+    const z = zoomAt(v, 1.5, anchor);
+    close(z.scale, 3);
+    const after = toPage(z, anchor);
+    close(after.x, before.x);
+    close(after.y, before.y);
+  });
+
+  it('clamps the zoom range', () => {
+    expect(zoomAt(v, 1000, { x: 0, y: 0 }).scale).toBe(MAX_SCALE);
+    expect(zoomAt(v, 0.0001, { x: 0, y: 0 }).scale).toBe(MIN_SCALE);
+  });
+
+  it('knows when the page has left the viewport', () => {
+    const page = { width: 100, height: 100 };
+    const box = { width: 400, height: 300 };
+    expect(pageVisible({ scale: 1, x: 10, y: 10 }, page, box)).toBe(true);
+    expect(pageVisible({ scale: 1, x: -99, y: 10 }, page, box)).toBe(true);
+    expect(pageVisible({ scale: 1, x: -100, y: 10 }, page, box)).toBe(false);
+    expect(pageVisible({ scale: 2, x: 10, y: 300 }, page, box)).toBe(false);
+  });
+
+  it('pans', () => {
+    expect(panBy(v, 5, -5)).toEqual({ scale: 2, x: 105, y: 45 });
+  });
+
+  it('pinches: scale follows finger distance, the midpoint carries the page', () => {
+    const before: [{ x: number; y: number }, { x: number; y: number }] = [
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+    ];
+    const after: typeof before = [
+      { x: 60, y: 130 },
+      { x: 260, y: 130 },
+    ];
+    const grabbed = toPage(v, { x: 150, y: 100 });
+    const p = pinch(v, before, after);
+    close(p.scale, 4);
+    const now = toPage(p, { x: 160, y: 130 });
+    close(now.x, grabbed.x);
+    close(now.y, grabbed.y);
+  });
+
+  it('wheel pans, ctrl+wheel zooms in on negative delta', () => {
+    expect(wheel(v, { deltaX: 10, deltaY: 20, ctrlKey: false }, { x: 0, y: 0 })).toEqual({ scale: 2, x: 90, y: 30 });
+    // One mouse notch zooms about 28 %, however large its delta.
+    close(wheel(v, { deltaX: 0, deltaY: -100, ctrlKey: true }, { x: 0, y: 0 }).scale, 2 * Math.exp(0.25));
+    close(wheel(v, { deltaX: 0, deltaY: -1000, ctrlKey: true }, { x: 0, y: 0 }).scale, 2 * Math.exp(0.25));
+    close(wheel(v, { deltaX: 0, deltaY: 4, ctrlKey: true }, { x: 0, y: 0 }).scale, 2 * Math.exp(-0.02));
+  });
+});
+
+describe('stroke geometry', () => {
+  it('follows pen pressure with a floor; mouse and touch keep the width', () => {
+    close(widthAt({ size: 20, pressure: true }, 1), 20);
+    close(widthAt({ size: 20, pressure: true }, 0), 3);
+    close(widthAt({ size: 20, pressure: true }, 0.5), 11.5);
+    expect(widthAt({ size: 20, pressure: false }, 0.1)).toBe(20);
+    expect(usesPressure('pen')).toBe(true);
+    expect(usesPressure('mouse')).toBe(false);
+  });
+
+  it('drops samples closer than the step but keeps the strongest pressure', () => {
+    const pts: StrokePoint[] = [];
+    expect(appendPoint(pts, { x: 0, y: 0, p: 0.2, t: 0 }, 1)).toBe(true);
+    expect(appendPoint(pts, { x: 0.5, y: 0, p: 0.9, t: 4 }, 1)).toBe(false);
+    expect(appendPoint(pts, { x: 2, y: 0, p: 0.4, t: 8 }, 1)).toBe(true);
+    expect(pts.map((p) => p.p)).toEqual([0.9, 0.4]);
+  });
+
+  it('measures bounds including the half width', () => {
+    const s = stroke('a', [
+      { x: 10, y: 10, p: 1, t: 0 },
+      { x: 30, y: 50, p: 1, t: 1 },
+    ]);
+    expect(strokeBounds(s)).toEqual({ minX: 5, minY: 5, maxX: 35, maxY: 55 });
+  });
+});
+
+describe('undo / redo history', () => {
+  it('undoes and redoes strokes in order, and a new stroke clears redo', () => {
+    let h = startHistory(emptyDrawing());
+    h = commit(h, addStroke(h.present, stroke('a')));
+    h = commit(h, addStroke(h.present, stroke('b')));
+    expect(h.present.strokes.map((s) => s.id)).toEqual(['a', 'b']);
+    h = undo(h);
+    expect(h.present.strokes.map((s) => s.id)).toEqual(['a']);
+    expect(canRedo(h)).toBe(true);
+    h = redo(h);
+    expect(h.present.strokes.map((s) => s.id)).toEqual(['a', 'b']);
+    h = undo(undo(h));
+    expect(canUndo(h)).toBe(false);
+    h = commit(h, addStroke(h.present, stroke('c')));
+    expect(canRedo(h)).toBe(false);
+    expect(h.present.strokes.map((s) => s.id)).toEqual(['c']);
+  });
+
+  it('ignores undo/redo at the ends and caps the history', () => {
+    const h0 = startHistory(emptyDrawing());
+    expect(undo(h0)).toBe(h0);
+    expect(redo(h0)).toBe(h0);
+    let h = h0;
+    for (let i = 0; i < MAX_STEPS + 20; i++) h = commit(h, addStroke(h.present, stroke(String(i))));
+    expect(h.past).toHaveLength(MAX_STEPS);
+  });
+});
+
+describe('multi-finger taps', () => {
+  it('two fingers undo, three redo; long or moving touches do nothing', () => {
+    expect(classifyTap({ maxFingers: 2, duration: 120, maxMove: 3 })).toBe('undo');
+    expect(classifyTap({ maxFingers: 3, duration: 200, maxMove: 5 })).toBe('redo');
+    expect(classifyTap({ maxFingers: 2, duration: 600, maxMove: 3 })).toBeNull();
+    expect(classifyTap({ maxFingers: 2, duration: 100, maxMove: 40 })).toBeNull();
+    expect(classifyTap({ maxFingers: 1, duration: 100, maxMove: 0 })).toBeNull();
+  });
+
+  it('stops finger drawing once a pen has been used', () => {
+    expect(touchDraws(false)).toBe(true);
+    expect(touchDraws(true)).toBe(false);
+  });
+});
+
+describe('latency statistics', () => {
+  it('computes nearest-rank median, p95 and max', () => {
+    const samples = Array.from({ length: 100 }, (_, i) => i + 1);
+    expect(latencyStats(samples)).toEqual({
+      count: 100,
+      median: 50,
+      p95: 95,
+      max: 100,
+    });
+    expect(percentile([], 0.5)).toBe(0);
+  });
+
+  it('keeps a bounded window and skips invalid samples', () => {
+    const m = new LatencyMeter(3);
+    [5, Number.NaN, -1, 6, 7, 8].forEach((x) => m.add(x));
+    expect(m.stats()).toEqual({ count: 3, median: 7, p95: 8, max: 8 });
+  });
+});
+
+describe('drawing validation (backup files)', () => {
+  it('accepts a valid drawing and rejects broken strokes', () => {
+    const d = addStroke(emptyDrawing(), stroke('a'));
+    expect(isDrawing(d)).toBe(true);
+    expect(isDrawing({ ...d, strokes: [{ ...stroke('b'), color: 'red' }] })).toBe(false);
+    expect(isDrawing({ ...d, strokes: [{ ...stroke('b'), points: [] }] })).toBe(false);
+    expect(isDrawing({ ...d, strokes: [stroke('c', [{ x: 0, y: 0, p: 2, t: 0 }])] })).toBe(false);
+    expect(isDrawing({ width: 0, height: 10, strokes: [] })).toBe(false);
+  });
+});
+
+describe('floating pill placement', () => {
+  it('reads a stored placement, clamps it, and falls back to the default', () => {
+    expect(parsePill('{"side":"left","y":0.3}')).toEqual({
+      side: 'left',
+      y: 0.3,
+    });
+    expect(parsePill('{"side":"left","y":5}')).toEqual({
+      side: 'left',
+      y: 1 - PILL_EDGE,
+    });
+    expect(parsePill('{"side":"up","y":0.3}')).toEqual(DEFAULT_PILL);
+    expect(parsePill('nope')).toEqual(DEFAULT_PILL);
+    expect(parsePill(null)).toEqual(DEFAULT_PILL);
+  });
+});

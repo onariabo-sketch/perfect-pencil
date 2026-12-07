@@ -3,13 +3,19 @@ import { TEMPLATE_IDS } from '../narrative/templates';
 import type { Narrative, NarrativeScene } from '../narrative/types';
 import { isDiscipline, MAX_PROJECT_NAME_LENGTH, type Project } from '../project';
 import type { DialogueLine } from '../screenplay/types';
+import type { Drawing } from '../studio/types';
+import { isDrawing } from '../studio/validate';
 import { CAMERA_MOVES, SHOT_TYPES, type Shot, type Storyboard, type StoryboardScene } from '../storyboard/types';
 
 /**
  * Backup file format. Bump FORMAT_VERSION on any incompatible change and keep a
  * reader for older versions; unknown versions are rejected, never guessed.
+ *
+ * v1: text, shots, scenes and Tantō state. v2 adds the Scene Studio drawing
+ * (optional, so every v1 file is also a valid v2 file).
  */
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
+export const SUPPORTED_VERSIONS: readonly number[] = [1, 2];
 export const FORMAT_ID = 'perfect-pencil-backup';
 
 /** Everything that belongs to one project. */
@@ -18,12 +24,13 @@ export interface ProjectBundle {
   sourceText: string;
   storyboard?: Storyboard;
   narrative?: Narrative;
+  drawing?: Drawing;
   copilot: CopilotState;
 }
 
 export interface BackupFile {
   format: typeof FORMAT_ID;
-  formatVersion: typeof FORMAT_VERSION;
+  formatVersion: number;
   /** ISO 8601. */
   exportedAt: string;
   projects: ProjectBundle[];
@@ -50,7 +57,9 @@ export function parseBackup(text: string): ParseResult {
     return { ok: false, error: 'notJson' };
   }
   if (!isObject(data) || data.format !== FORMAT_ID) return { ok: false, error: 'notBackup' };
-  if (data.formatVersion !== FORMAT_VERSION) return { ok: false, error: 'unknownVersion' };
+  if (typeof data.formatVersion !== 'number' || !SUPPORTED_VERSIONS.includes(data.formatVersion)) {
+    return { ok: false, error: 'unknownVersion' };
+  }
   if (typeof data.exportedAt !== 'string' || !Array.isArray(data.projects)) return { ok: false, error: 'invalid' };
   if (data.projects.length === 0) return { ok: false, error: 'empty' };
   if (!data.projects.every(isBundle)) return { ok: false, error: 'invalid' };
@@ -165,6 +174,7 @@ function isBundle(v: unknown): v is ProjectBundle {
     isString(v.sourceText) &&
     isOptional(v.storyboard, isStoryboard) &&
     isOptional(v.narrative, isNarrative) &&
+    isOptional(v.drawing, isDrawing) &&
     isCopilotState(v.copilot)
   );
 }

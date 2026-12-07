@@ -27,8 +27,29 @@ describe('backup format', () => {
     expect(parseBackup('{"format":"otra-app","formatVersion":1}')).toEqual({ ok: false, error: 'notBackup' });
   });
 
+  it('still reads version 1 files (no drawing)', () => {
+    const file = { ...createBackup([bundle('a')], now), formatVersion: 1 };
+    const parsed = parseBackup(JSON.stringify(file));
+    expect(parsed.ok).toBe(true);
+  });
+
+  it('carries the Scene Studio drawing and rejects a broken one', () => {
+    const drawing = {
+      width: 2100,
+      height: 2970,
+      strokes: [
+        { id: 's1', tool: 'brush', color: '#c0392b', size: 6, pressure: true, points: [{ x: 1, y: 2, p: 0.5, t: 0 }] },
+      ],
+    };
+    const ok = parseBackup(serializeBackup(createBackup([bundle('a', { drawing } as Partial<ProjectBundle>)], now)));
+    expect(ok.ok && ok.backup.projects[0]?.drawing).toEqual(drawing);
+    const broken = { ...drawing, strokes: [{ ...drawing.strokes[0], tool: 'lasso' }] };
+    const bad = parseBackup(serializeBackup(createBackup([bundle('a', { drawing: broken } as never)], now)));
+    expect(bad).toEqual({ ok: false, error: 'invalid' });
+  });
+
   it('rejects unknown versions', () => {
-    const file = { ...createBackup([bundle('a')], now), formatVersion: 2 };
+    const file = { ...createBackup([bundle('a')], now), formatVersion: 3 };
     expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: 'unknownVersion' });
   });
 

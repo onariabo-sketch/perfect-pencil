@@ -4,6 +4,7 @@ import { requestPersistence } from '../storage/persistence';
 import type { Register } from '../core/copilot/types';
 import { defaultPanelsOpen, usesDrawers, type LayoutMode, type PanelsOpen } from '../core/layout';
 import type { Project } from '../core/project';
+import type { Screen } from '../core/screens';
 import { isSupportedWidth } from '../core/viewport';
 import { useViewportWidth } from '../core/useViewportWidth';
 import { Library } from '../features/library/Library';
@@ -29,6 +30,7 @@ import styles from './App.module.css';
 export function App() {
   const width = useViewportWidth();
   const [project, setProject] = useState<Project | null>(null);
+  const [screen, setScreen] = useState<Screen>('vault');
   const [mode, setMode] = useState<LayoutMode>(loadLayoutMode);
   const [panels, setPanels] = useState<PanelsOpen>(() => defaultPanelsOpen(mode));
   const [register, setRegister] = useState<Register>(loadRegister);
@@ -81,8 +83,7 @@ export function App() {
     applyAnswers(answers);
   };
 
-  const togglePanel = (side: keyof PanelsOpen) =>
-    setPanels((p) => ({ ...p, [side]: !p[side] }));
+  const togglePanel = (side: keyof PanelsOpen) => setPanels((p) => ({ ...p, [side]: !p[side] }));
 
   if (!isSupportedWidth(width)) {
     return <UnsupportedDevice />;
@@ -102,6 +103,11 @@ export function App() {
         onCopilotClick={() => !panels.right && togglePanel('right')}
         onSettings={profile ? () => setSettingsOpen((o) => !o) : undefined}
         settingsOpen={settingsOpen}
+        screen={screen}
+        onScreenChange={(s) => {
+          setScreen(s);
+          setSettingsOpen(false);
+        }}
       />
       {profile && settingsOpen && (
         <Settings
@@ -125,10 +131,17 @@ export function App() {
             onRegisterChange={changeRegister}
             onCopilotCount={onCopilotCount}
             onProjectChange={setProject}
+            screen={screen}
           />
         </div>
       ) : settingsOpen ? null : (
-        <Library onOpen={setProject} defaultDiscipline={profile.discipline} />
+        <Library
+          onOpen={(p) => {
+            setScreen('vault');
+            setProject(p);
+          }}
+          defaultDiscipline={profile.discipline}
+        />
       )}
     </div>
   );

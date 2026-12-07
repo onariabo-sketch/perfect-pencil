@@ -3,6 +3,7 @@ import type { Project } from '../core/project';
 import type { CopilotState } from '../core/copilot/stealth';
 import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
+import type { Drawing } from '../core/studio/types';
 
 export const DB_NAME = 'perfect-pencil';
 
@@ -27,6 +28,13 @@ export interface ProjectNarrative {
   updatedAt: number;
 }
 
+/** Scene Studio (Screen 2) page drawing of a project. */
+export interface ProjectDrawing {
+  projectId: string;
+  drawing: Drawing;
+  updatedAt: number;
+}
+
 /** Tantō state per project: dismissed observations and Stealth Mode. */
 export interface ProjectCopilot {
   projectId: string;
@@ -43,6 +51,7 @@ export class PerfectPencilDB extends Dexie {
   storyboards!: EntityTable<ProjectStoryboard, 'projectId'>;
   narratives!: EntityTable<ProjectNarrative, 'projectId'>;
   copilot!: EntityTable<ProjectCopilot, 'projectId'>;
+  drawings!: EntityTable<ProjectDrawing, 'projectId'>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -74,6 +83,15 @@ export class PerfectPencilDB extends Dexie {
       storyboards: 'projectId',
       narratives: 'projectId',
       copilot: 'projectId',
+    });
+    // v6: Scene Studio drawings (Screen 2, stage 2A).
+    this.version(6).stores({
+      projects: 'id, updatedAt',
+      sources: 'projectId',
+      storyboards: 'projectId',
+      narratives: 'projectId',
+      copilot: 'projectId',
+      drawings: 'projectId',
     });
   }
 }

@@ -18,8 +18,13 @@ export function ModeSelector({ mode, onChange }: Props) {
           aria-checked={m === mode}
           className={m === mode ? `${styles.option} ${styles.active}` : styles.option}
           onClick={() => onChange(m)}
+          aria-label={t.layout.modes[m]}
+          title={t.layout.modes[m]}
         >
-          {t.layout.modes[m]}
+          <span className={styles.full}>{t.layout.modes[m]}</span>
+          <span className={styles.short}>
+            {t.layout.modesShort[m]}
+          </span>
         </button>
       ))}
     </div>

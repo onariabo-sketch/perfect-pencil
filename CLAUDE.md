@@ -7,10 +7,12 @@ usuario; solo ordena ideas, audita la narrativa y asiste en tareas técnicas.
 Especificación completa: `docs/especificacion_maestra_unificada.json`. Léela antes de
 decidir algo que no esté en este archivo.
 
-## Alcance actual: SOLO Pantalla 1 (Bóveda de Transmutación)
-No construyas Pantalla 2 (Estudio de Escena) ni Pantalla 3 (Mesa Editorial) hasta que el
-fundador lo pida. El plan de tareas está en `docs/PLAN_PANTALLA_1.md`; trabaja una tarea
-a la vez y en orden.
+## Alcance actual: Pantalla 1 y Pantalla 2
+- Pantalla 1 (Bóveda de Transmutación): construida; plan en `docs/PLAN_PANTALLA_1.md`.
+- Pantalla 2 (Estudio de Escena): autorizada por el fundador. Plan por etapas en
+  `docs/PLAN_PANTALLA_2.md`. Trabaja una etapa a la vez y espera la aprobación del
+  fundador antes de pasar a la siguiente.
+- No construyas Pantalla 3 (Mesa Editorial) hasta que el fundador lo pida.
 
 ## Stack
 - Vite + React + TypeScript (modo estricto).

@@ -3,6 +3,7 @@ import { normalizeProjectName, type Discipline, type Project } from '../core/pro
 import { initialCopilotState, type CopilotState } from '../core/copilot/stealth';
 import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
+import type { Drawing } from '../core/studio/types';
 import { db as defaultDb, type PerfectPencilDB } from './db';
 
 export class InvalidProjectNameError extends Error {
@@ -55,8 +56,9 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
     },
 
     async remove(id: string): Promise<void> {
-      await db.transaction('rw', [db.projects, db.sources, db.storyboards, db.narratives, db.copilot], async () => {
+      await db.transaction('rw', [db.projects, db.sources, db.storyboards, db.narratives, db.copilot, db.drawings], async () => {
         await db.projects.delete(id);
+        await db.drawings.delete(id);
         await db.sources.delete(id);
         await db.storyboards.delete(id);
         await db.narratives.delete(id);
@@ -108,6 +110,18 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
       const time = now();
       await db.transaction('rw', db.projects, db.narratives, async () => {
         await db.narratives.put({ projectId, narrative, updatedAt: time });
+        await db.projects.update(projectId, { updatedAt: time });
+      });
+    },
+
+    async getDrawing(projectId: string): Promise<Drawing | undefined> {
+      return (await db.drawings.get(projectId))?.drawing;
+    },
+
+    async saveDrawing(projectId: string, drawing: Drawing): Promise<void> {
+      const time = now();
+      await db.transaction('rw', db.projects, db.drawings, async () => {
+        await db.drawings.put({ projectId, drawing, updatedAt: time });
         await db.projects.update(projectId, { updatedAt: time });
       });
     },

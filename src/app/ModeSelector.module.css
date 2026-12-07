@@ -27,3 +27,17 @@
   background: var(--surface-2);
   color: var(--text);
 }
+
+.short {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .full {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+}

@@ -101,3 +101,56 @@
   color: var(--text);
   background: var(--surface-2);
 }
+
+.screens {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.screenTab {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.screenTab:hover {
+  color: var(--text);
+}
+
+.screenActive,
+.screenActive:hover {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Short labels on narrow screens (tablets around 768–1100 px). */
+.short {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .full {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+}
+
+@media (max-width: 900px) {
+  .brandInProject {
+    display: none;
+  }
+}

@@ -11,22 +11,24 @@ export type ImportMode = 'new' | 'replace' | 'copy';
 /** Reads and writes whole projects for backup files. */
 /** copySuffix is appended to the name of a project imported as a copy. */
 export function createBackupStore(db: PerfectPencilDB, copySuffix: string) {
-  const tables = [db.projects, db.sources, db.storyboards, db.narratives, db.copilot];
+  const tables = [db.projects, db.sources, db.storyboards, db.narratives, db.copilot, db.drawings];
 
   async function readBundle(id: string): Promise<ProjectBundle | undefined> {
     const project = await db.projects.get(id);
     if (!project) return undefined;
-    const [source, storyboard, narrative, copilot] = await Promise.all([
+    const [source, storyboard, narrative, copilot, drawing] = await Promise.all([
       db.sources.get(id),
       db.storyboards.get(id),
       db.narratives.get(id),
       db.copilot.get(id),
+      db.drawings.get(id),
     ]);
     return {
       project,
       sourceText: source?.text ?? '',
       ...(storyboard ? { storyboard: storyboard.storyboard } : {}),
       ...(narrative ? { narrative: narrative.narrative } : {}),
+      ...(drawing ? { drawing: drawing.drawing } : {}),
       copilot: copilot?.state ?? initialCopilotState,
     };
   }
@@ -67,6 +69,7 @@ export function createBackupStore(db: PerfectPencilDB, copySuffix: string) {
         await db.sources.put({ projectId: id, text: bundle.sourceText, updatedAt: time });
         if (bundle.storyboard) await db.storyboards.put({ projectId: id, storyboard: bundle.storyboard, updatedAt: time });
         if (bundle.narrative) await db.narratives.put({ projectId: id, narrative: bundle.narrative, updatedAt: time });
+        if (bundle.drawing) await db.drawings.put({ projectId: id, drawing: bundle.drawing, updatedAt: time });
         await db.copilot.put({ projectId: id, state: bundle.copilot });
         return id;
       });

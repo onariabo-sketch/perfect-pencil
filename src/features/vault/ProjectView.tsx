@@ -4,6 +4,8 @@ import { Workspace } from '../../app/Workspace';
 import { engineFor } from '../../core/engine';
 import { usesDrawers, type LayoutMode, type PanelsOpen } from '../../core/layout';
 import type { Discipline, Project } from '../../core/project';
+import type { Screen } from '../../core/screens';
+import { StudioView } from '../studio/StudioView';
 import { t } from '../../i18n';
 import { CopilotPanel } from '../copilot/CopilotPanel';
 import { useCopilot } from '../copilot/useCopilot';
@@ -35,6 +37,7 @@ interface Props {
   onCopilotCount: (count: number) => void;
   /** The project changed outside this view (e.g. converted to another type). */
   onProjectChange: (project: Project) => void;
+  screen: Screen;
 }
 
 const ANCHORS = ['shot-', 'scene-', 'narrative-scene-'];
@@ -45,7 +48,11 @@ function highlightTargets(ids: readonly string[]) {
   const elements = ids
     .map((id) => ANCHORS.map((a) => document.getElementById(a + id)).find(Boolean))
     .filter((el): el is HTMLElement => Boolean(el));
-  elements[0]?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  elements[0]?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'center',
+    inline: 'center',
+  });
   for (const el of elements) {
     el.animate([{ boxShadow: `0 0 0 3px ${accent}` }, { boxShadow: '0 0 0 3px transparent' }], {
       duration: 1600,
@@ -64,6 +71,7 @@ export function ProjectView({
   onRegisterChange,
   onCopilotCount,
   onProjectChange,
+  screen,
 }: Props) {
   const source = useSourceText(project.id);
   const storyboard = useStoryboard(project.id);
@@ -91,7 +99,11 @@ export function ProjectView({
       setTab('engine');
     }
   });
-  const copilot = useCopilot({ project, storyboard: storyboard.storyboard, narrative: narrative.narrative });
+  const copilot = useCopilot({
+    project,
+    storyboard: storyboard.storyboard,
+    narrative: narrative.narrative,
+  });
   const visibleCount = copilot.observations.length;
 
   useEffect(() => onCopilotCount(visibleCount), [visibleCount, onCopilotCount]);
@@ -139,32 +151,34 @@ export function ProjectView({
       panels={panels}
       onTogglePanel={onTogglePanel}
       left={tree}
-      right={
-        <CopilotPanel copilot={copilot} register={register} onRegisterChange={onRegisterChange} onGoTo={goTo} />
-      }
+      right={<CopilotPanel copilot={copilot} register={register} onRegisterChange={onRegisterChange} onGoTo={goTo} />}
     >
-      <div className={frame.frame}>
-        <EngineLine project={project} onConvert={convert} />
-        <div className={frame.body}>
-          {tab === 'engine' ? (
-            engineView
-          ) : (
-            <SourceEditor
-              project={project}
-              source={source}
-              tabs={tabs}
-              onBulkText={cinematic ? gen.onBulkText : sceneGen.onBulkText}
-              notices={
-                cinematic ? (
-                  <GenerationBar gen={gen} onShowShots={() => setTab('engine')} />
-                ) : (
-                  <SceneGenerationBar gen={sceneGen} onShowScenes={() => setTab('engine')} />
-                )
-              }
-            />
-          )}
+      {screen === 'studio' ? (
+        <StudioView projectId={project.id} mode={mode} />
+      ) : (
+        <div className={frame.frame}>
+          <EngineLine project={project} onConvert={convert} />
+          <div className={frame.body}>
+            {tab === 'engine' ? (
+              engineView
+            ) : (
+              <SourceEditor
+                project={project}
+                source={source}
+                tabs={tabs}
+                onBulkText={cinematic ? gen.onBulkText : sceneGen.onBulkText}
+                notices={
+                  cinematic ? (
+                    <GenerationBar gen={gen} onShowShots={() => setTab('engine')} />
+                  ) : (
+                    <SceneGenerationBar gen={sceneGen} onShowScenes={() => setTab('engine')} />
+                  )
+                }
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </Workspace>
   );
 }

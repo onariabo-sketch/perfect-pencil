@@ -44,6 +44,16 @@ describe('project repository', () => {
     expect(names).toEqual(['A renamed', 'B']);
   });
 
+  it('stores a drawing per project and deletes it with the project', async () => {
+    const p = await repo.create({ name: 'Dibujo', discipline: 'manga' });
+    expect(await repo.getDrawing(p.id)).toBeUndefined();
+    const drawing = { width: 2100, height: 2970, strokes: [] };
+    await repo.saveDrawing(p.id, drawing);
+    expect(await repo.getDrawing(p.id)).toEqual(drawing);
+    await repo.remove(p.id);
+    expect(await repo.getDrawing(p.id)).toBeUndefined();
+  });
+
   it('deletes a project', async () => {
     const p = await repo.create({ name: 'Temp', discipline: 'manhua' });
     await repo.remove(p.id);

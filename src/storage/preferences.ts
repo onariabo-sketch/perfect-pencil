@@ -1,3 +1,4 @@
+import { DEFAULT_PILL, parsePill, type PillPlacement } from '../core/studio/pill';
 import { parseBackupState, type BackupState } from '../core/backup/reminder';
 import { DEFAULT_REGISTER, REGISTERS, type Register } from '../core/copilot/types';
 import { parseStoredProfile, type StoredProfile } from '../core/onboarding/profile';
@@ -81,5 +82,23 @@ export function saveBackupState(state: BackupState): void {
     localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
   } catch {
     // The reminder simply starts over next time.
+  }
+}
+
+const PILL_KEY = 'pp.studioPill';
+
+export function loadPill(): PillPlacement {
+  try {
+    return parsePill(localStorage.getItem(PILL_KEY));
+  } catch {
+    return DEFAULT_PILL;
+  }
+}
+
+export function savePill(pill: PillPlacement): void {
+  try {
+    localStorage.setItem(PILL_KEY, JSON.stringify(pill));
+  } catch {
+    // Preference simply won't persist.
   }
 }
