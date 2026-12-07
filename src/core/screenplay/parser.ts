@@ -1,24 +1,72 @@
+import type { ShotType } from '../storyboard/types';
 import type { DialogueLine, ParsedScene, ScriptElement } from './types';
 
 /**
  * Deterministic screenplay parser (no language model).
- * Recognizes scene headings, character cues, dialogue, parentheticals, actions,
- * transitions and the native [PLANO EN SILENCIO] / [INSERTO] markers.
- * Tolerates messy input: lowercase headings, missing blank lines,
- * "NAME: line" dialogue and text before the first heading.
+ *
+ * Two layouts are understood:
+ * - Classic: lines hard-wrapped around 60 characters, blocks separated by blank
+ *   lines. Consecutive lines join into one action or speech.
+ * - One paragraph per line (word-processor style): detected when any line is at
+ *   least SOFT_WRAP_LINE characters long. Each line is its own beat.
  */
+const SOFT_WRAP_LINE = 100;
 
 const HEADING = /^(?:\d+[A-Z]?[.)]?\s+)?(?:INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|I\/E|INT|EXT)\.?\s+\S/i;
+/** "ESCENA 1" / "SCENE 4A" written on its own line. */
+const SCENE_LABEL = /^(?:ESCENA|SCENE|ESC\.)\s*\d+[A-Z]?\.?$/i;
 const SILENT_MARKER = /^\[\s*(?:PLANO EN SILENCIO|SILENCIO|SILENT(?: SHOT)?|BEAT)\s*\]\s*(.*)$/i;
 const INSERT_MARKER = /^(?:\[\s*(?:PLANO CORTE\s*\/\s*INSERTO|INSERTO|INSERT|CUTAWAY)\s*\]|INSERTO:|INSERT:)\s*(.*)$/i;
 const TRANSITION =
-  /^(?:(?:CORTE|CORTA|FUNDIDO|DISOLVENCIA|CUT|DISSOLVE|SMASH CUT|MATCH CUT)(?: [\p{Lu} ]+)? ?(?:A|TO):|FADE (?:IN|OUT)[.:]?|FUNDIDO (?:A NEGRO|DE ENTRADA|DE SALIDA)[.:]?)$/u;
+  /^(?:(?:CORTE|CORTA|FUNDIDO|DISOLVENCIA|CUT|DISSOLVE|SMASH CUT|MATCH CUT)(?: [\p{Lu} ]+)? ?(?:A|TO):|FADE (?:IN|OUT)[.:]?|FADE TO (?:BLACK|WHITE)[.:]?|CUT TO BLACK[.:]?|FUNDIDO (?:A NEGRO|A BLANCO|DE ENTRADA|DE SALIDA)[.:]?)$/u;
+/** Transitions that close the script: what follows (until a new heading) is notes. */
+const FINAL_TRANSITION = /^(?:FADE (?:OUT|TO BLACK)|CUT TO BLACK|FUNDIDO (?:A NEGRO|DE SALIDA))[.:]?$|^(?:FIN|THE END)\.?$/i;
+/** Text after a final transition starts again with a heading or a fade in. */
+const RESTART = /^(?:FADE IN|FUNDIDO DE ENTRADA)[.:]?$/i;
 const INLINE_DIALOGUE = /^([\p{Lu}][\p{Lu}\p{N} .'’-]{0,30}?)\s*(?:\(([^)]*)\))?\s*:\s+(.+)$/u;
+/** "NAME (direction) Speech." on one line, without a colon. */
+const CUE_PAREN_SPEECH = /^([\p{Lu}][\p{Lu}\p{N} .'’-]{0,30}?)\s*\(([^)]*)\)\s+(.+)$/u;
 const EXTENSION = /\s*\(([^)]*)\)\s*$/;
 const PARENTHETICAL = /^\((.*)\)$/;
 const CUE_NAME = /^[\p{Lu}\p{N}][\p{Lu}\p{N} .'’&-]*$/u;
+const EXTENSION_TEXT = /^(?:V\.?\s?O\.?|O\.?\s?S\.?|O\.?\s?C\.?|OFF|EN OFF|VOZ EN OFF|CONT(?:'D|\.)?)$/i;
+/** "1. …", "2) …", "* …", "- …", "• …" */
+const LIST_ITEM = /^(?:[*•·-]|\d{1,2}[.)])\s+(.+)$/;
+const BLACK_FRAME = /^(?:NEGRO|BLACK|PANTALLA EN NEGRO|BLACK SCREEN)\.?$/i;
+/** "FLASH CUT - TRAUMA:" — a block inside the scene with its own shots. */
+const SECTION_START = /^([\p{Lu}\p{N}][\p{Lu}\p{N} .'’&\/–-]*?)\s*:$/u;
+const SECTION_WORD = /\b(?:FLASH ?CUT|FLASH-?BACK|FLASHFORWARD|MONTAJE|MONTAGE|SECUENCIA|SEQUENCE|SUEÑO|DREAM|INTERCUT)\b/iu;
+const SECTION_END =
+  /^(?:FIN (?:DEL?|DE LA) (?:FLASH ?CUT|FLASH-?BACK|MONTAJE|SECUENCIA|SUEÑO)|END (?:OF )?(?:FLASH ?CUT|FLASH-?BACK|MONTAGE|SEQUENCE|DREAM)|REGRESO AL PRESENTE|BACK TO (?:THE )?PRESENT)\.?$/iu;
 
-/** A character cue: short, all caps, not a sentence. Returns name and extension. */
+/** Framing written at the start of a line, e.g. "PRIMERÍSIMO PLANO: …". */
+const SHOT_PREFIXES: [RegExp, ShotType][] = [
+  [/^(?:PRIMER[IÍ]SIMO (?:PRIMER )?PLANO|GRAN PRIMER PLANO|PPP|EXTREME CLOSE[- ]?UP|ECU)\s*[:.–-]\s*/i, 'extremeCloseUp'],
+  [/^(?:PRIMER PLANO|CLOSE[- ]?UP|CU)\s*[:.–-]\s*/i, 'closeUp'],
+  [/^(?:PLANO MEDIO|PLANO AMERICANO|MEDIUM SHOT|MS)\s*[:.–-]\s*/i, 'medium'],
+  [/^(?:GRAN PLANO GENERAL|PLANO GENERAL|PLANO ENTERO|WIDE SHOT|ESTABLISHING SHOT|WS)\s*[:.–-]\s*/i, 'wide'],
+  [/^(?:SOBRE EL HOMBRO|OVER THE SHOULDER|OTS)\s*[:.–-]\s*/i, 'overTheShoulder'],
+];
+
+/** Words that mark a direction label, never a character name. */
+const DIRECTION_WORDS = new Set(
+  (
+    'FLASH FLASHBACK FLASHFORWARD CUT FIN END MONTAJE MONTAGE ESCENA SCENE VISUALIZACION SOBREIMPRESION ' +
+    'SOBREIMPRESIONES SUPERPOSICION TITULO TITULOS TITLE INSERT INSERTO SONIDO SONIDOS SFX FX VFX MUSICA MUSIC ' +
+    'NEGRO BLACK CORTE PLANO CAMARA CAMERA POV ANGULO NOTA NOTAS NOTE IDEA OJO CONSIDERACIONES ESTILO ' +
+    'DISOLVENCIA FUNDIDO FADE TRANSICION IMAGEN IMAGENES EFECTO EFECTOS INTERCUT SECUENCIA SUEÑO CONTINUA CONTINUOUS'
+  ).split(' '),
+);
+
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+
+function isDirectionLabel(name: string): boolean {
+  return fold(name)
+    .split(/[\s\-–/]+/)
+    .some((word) => DIRECTION_WORDS.has(word.replace(/[^A-ZÑ]/g, '')));
+}
+
+/** A character cue: short, all caps, not a sentence, not a direction. */
 function parseCue(line: string): { character: string; extension?: string } | null {
   let name = line.trim();
   let extension: string | undefined;
@@ -31,30 +79,93 @@ function parseCue(line: string): { character: string; extension?: string } | nul
   if (!CUE_NAME.test(name) || !/\p{Lu}/u.test(name)) return null;
   if (/[.!?…]$/.test(name) && !/^[\p{Lu}]\.?$/u.test(name)) return null;
   if (name.split(/\s+/).length > 4) return null;
+  if (isDirectionLabel(name)) return null;
   return extension ? { character: name, extension } : { character: name };
 }
 
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 
+/**
+ * Speech written on the cue's line: leading "(…)" groups are an extension
+ * (V.O., O.S.) or a direction when they don't end a sentence; when the speech
+ * itself is wrapped in parentheses, the parentheses are removed.
+ */
+function inlineSpeech(character: string, labelParen: string | undefined, rest: string): DialogueLine {
+  let extension: string | undefined;
+  const directions: string[] = [];
+  const addParen = (p: string) => {
+    const v = clean(p);
+    if (!v) return;
+    if (!extension && EXTENSION_TEXT.test(v)) extension = v;
+    else directions.push(v);
+  };
+  if (labelParen !== undefined) addParen(labelParen);
+
+  let text = rest.trim();
+  for (let m = /^\(([^)]*)\)\s*/.exec(text); m; m = /^\(([^)]*)\)\s*/.exec(text)) {
+    const inner = clean(m[1] ?? '');
+    const isSpeech = /[.?!…]$/.test(inner) && !EXTENSION_TEXT.test(inner);
+    if (isSpeech) break;
+    addParen(inner);
+    text = text.slice(m[0].length);
+  }
+  if (/^(?:\([^)]*\)\s*)+$/.test(text)) text = text.replace(/\(([^)]*)\)/g, '$1 ');
+
+  const line: DialogueLine = { character, text: clean(text) };
+  if (extension) line.extension = extension;
+  if (directions.length > 0) line.parenthetical = directions.join('; ');
+  return line;
+}
+
+/** Action text, picking up framing written at its start. */
+function actionElement(text: string): ScriptElement {
+  for (const [prefix, shotType] of SHOT_PREFIXES) {
+    const m = prefix.exec(text);
+    if (m && text.length > m[0].length) return { kind: 'action', text: text.slice(m[0].length), shotType };
+  }
+  return { kind: 'action', text };
+}
+
+export interface ParseResult {
+  scenes: ParsedScene[];
+  /** Non-empty lines left out after a final transition (notes, comments). */
+  ignoredAfterEnd: number;
+  /** The final transition that closed the script, if any. */
+  endMarker?: string;
+  /** True when the text was read as one paragraph per line. */
+  oneParagraphPerLine: boolean;
+}
+
 export function parseScreenplay(source: string): ParsedScene[] {
+  return parseScreenplayDetailed(source).scenes;
+}
+
+export function parseScreenplayDetailed(source: string): ParseResult {
   const lines = source.replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim());
+  const perLine = lines.some((l) => l.length >= SOFT_WRAP_LINE);
   const scenes: ParsedScene[] = [];
   let scene: ParsedScene | null = null;
+  let mainHeading: string | null = null;
   let action: string[] | null = null;
   let dialogue: DialogueLine | null = null;
+  let ended = false;
+  let endMarker: string | undefined;
+  let ignoredAfterEnd = 0;
+
+  const startScene = (heading: string | null) => {
+    scene = { heading, elements: [] };
+    scenes.push(scene);
+  };
 
   const currentScene = (): ParsedScene => {
-    if (!scene) {
-      scene = { heading: null, elements: [] };
-      scenes.push(scene);
-    }
-    return scene;
+    if (!scene) startScene(null);
+    return scene!;
   };
 
   const push = (el: ScriptElement) => currentScene().elements.push(el);
 
   const close = () => {
-    if (action && action.length > 0) push({ kind: 'action', text: clean(action.join(' ')) });
+    if (action && action.length > 0) push(actionElement(clean(action.join(' '))));
     if (dialogue) {
       dialogue.text = clean(dialogue.text);
       if (dialogue.text) push({ kind: 'dialogue', line: dialogue });
@@ -62,6 +173,8 @@ export function parseScreenplay(source: string): ParsedScene[] {
     action = null;
     dialogue = null;
   };
+
+  const nextNonEmpty = (from: number) => lines.slice(from + 1).find((l) => l !== '') ?? '';
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
@@ -72,10 +185,41 @@ export function parseScreenplay(source: string): ParsedScene[] {
       continue;
     }
 
+    if (ended) {
+      if (HEADING.test(line) || RESTART.test(line)) {
+        ended = false;
+      } else {
+        ignoredAfterEnd++;
+        continue;
+      }
+    }
+
+    if (SCENE_LABEL.test(line)) {
+      close();
+      if (!HEADING.test(nextNonEmpty(i))) {
+        mainHeading = clean(line).toLocaleUpperCase('es');
+        startScene(mainHeading);
+      }
+      continue;
+    }
+
     if (HEADING.test(line)) {
       close();
-      scene = { heading: clean(line).toLocaleUpperCase('es'), elements: [] };
-      scenes.push(scene);
+      mainHeading = clean(line).toLocaleUpperCase('es');
+      startScene(mainHeading);
+      continue;
+    }
+
+    const section = SECTION_START.exec(line);
+    if (section && SECTION_WORD.test(line)) {
+      close();
+      startScene(clean(section[1] ?? '').toLocaleUpperCase('es'));
+      continue;
+    }
+
+    if (SECTION_END.test(line)) {
+      close();
+      startScene(mainHeading ? `${mainHeading} (CONT.)` : null);
       continue;
     }
 
@@ -93,9 +237,21 @@ export function parseScreenplay(source: string): ParsedScene[] {
       continue;
     }
 
-    if (TRANSITION.test(line)) {
+    if (TRANSITION.test(line) || FINAL_TRANSITION.test(line)) {
       close();
       push({ kind: 'transition', text: line });
+      if (FINAL_TRANSITION.test(line)) {
+        ended = true;
+        endMarker = line;
+      }
+      continue;
+    }
+
+    const item = LIST_ITEM.exec(line);
+    if (item && !dialogue) {
+      close();
+      const text = clean(item[1] ?? '');
+      push(BLACK_FRAME.test(text) ? { kind: 'silent', text } : actionElement(text));
       continue;
     }
 
@@ -112,6 +268,7 @@ export function parseScreenplay(source: string): ParsedScene[] {
         dialogue.parenthetical = clean(paren[1] ?? '');
       } else {
         dialogue.text += ` ${line}`;
+        if (perLine) close();
       }
       continue;
     }
@@ -120,9 +277,25 @@ export function parseScreenplay(source: string): ParsedScene[] {
     if (inline && parseCue(inline[1] ?? '')) {
       close();
       const cue = parseCue(inline[1] ?? '')!;
-      dialogue = { ...cue, text: inline[3] ?? '' };
-      if (inline[2]) dialogue.extension = clean(inline[2]);
+      dialogue = inlineSpeech(cue.character, inline[2], inline[3] ?? '');
+      if (cue.extension && !dialogue.extension) dialogue.extension = cue.extension;
+      if (perLine) close();
       continue;
+    }
+
+    // "MARTÍN (Para sí mismo) Otra vez." — but not "MARTÍN (30s, cansado) está…".
+    const cueParen = CUE_PAREN_SPEECH.exec(line);
+    if (cueParen && parseCue(cueParen[1] ?? '')) {
+      const paren = cueParen[2] ?? '';
+      const speech = cueParen[3] ?? '';
+      const introducesCharacter = /^\s*\d/.test(paren) || /\baños\b/i.test(paren);
+      const looksLikeSpeech = /^[\p{Lu}¿¡«"“'(—–-]/u.test(speech);
+      if (!introducesCharacter && looksLikeSpeech) {
+        close();
+        dialogue = inlineSpeech(cueParen[1]!.trim(), paren, speech);
+        if (perLine) close();
+        continue;
+      }
     }
 
     const cue = next ? parseCue(line) : null;
@@ -134,8 +307,14 @@ export function parseScreenplay(source: string): ParsedScene[] {
 
     if (!action) action = [];
     action.push(line);
+    if (perLine) close();
   }
   close();
 
-  return scenes;
+  return {
+    scenes: scenes.filter((s) => s.elements.length > 0 || s.heading !== null),
+    ignoredAfterEnd,
+    ...(endMarker ? { endMarker } : {}),
+    oneParagraphPerLine: perLine,
+  };
 }

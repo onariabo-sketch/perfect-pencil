@@ -12,6 +12,8 @@ import { NarrativeView } from '../narrative/NarrativeView';
 import { useNarrative } from '../narrative/useNarrative';
 import { StoryboardTree, scrollToScene } from '../storyboard/StoryboardTree';
 import { StoryboardView } from '../storyboard/StoryboardView';
+import { GenerationBar } from '../storyboard/GenerationBar';
+import { useShotGeneration } from '../storyboard/useShotGeneration';
 import { useStoryboard } from '../storyboard/useStoryboard';
 import { SourceEditor } from './SourceEditor';
 import { ViewTabs, type ViewTab } from './ViewTabs';
@@ -62,6 +64,7 @@ export function ProjectView({
   const engineStatus = cinematic ? storyboard.status : narrative.status;
   const hasEngineData = cinematic ? storyboard.storyboard !== undefined : narrative.narrative !== undefined;
   const [tab, setTab] = useState<ViewTab>('text');
+  const gen = useShotGeneration(storyboard, source.text);
   const copilot = useCopilot({ project, storyboard: storyboard.storyboard, narrative: narrative.narrative });
   const visibleCount = copilot.observations.length;
 
@@ -93,7 +96,7 @@ export function ProjectView({
   );
 
   const engineView = cinematic ? (
-    <StoryboardView state={storyboard} sourceText={source.text} tabs={tabs} />
+    <StoryboardView state={storyboard} sourceText={source.text} tabs={tabs} gen={gen} />
   ) : (
     <NarrativeView state={narrative} sourceText={source.text} tabs={tabs} />
   );
@@ -114,7 +117,17 @@ export function ProjectView({
         <CopilotPanel copilot={copilot} register={register} onRegisterChange={onRegisterChange} onGoTo={goTo} />
       }
     >
-      {tab === 'engine' ? engineView : <SourceEditor project={project} source={source} tabs={tabs} />}
+      {tab === 'engine' ? (
+        engineView
+      ) : (
+        <SourceEditor
+          project={project}
+          source={source}
+          tabs={tabs}
+          onBulkText={cinematic ? gen.onBulkText : undefined}
+          notices={cinematic ? <GenerationBar gen={gen} onShowShots={() => setTab('engine')} /> : undefined}
+        />
+      )}
     </Workspace>
   );
 }

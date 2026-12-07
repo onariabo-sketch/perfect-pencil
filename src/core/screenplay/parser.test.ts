@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLEAN_SCRIPT, MESSY_SCRIPT, NODES_SCRIPT } from './fixtures';
-import { parseScreenplay } from './parser';
+import { parseScreenplay, parseScreenplayDetailed } from './parser';
 
 describe('parseScreenplay — clean script', () => {
   const scenes = parseScreenplay(CLEAN_SCRIPT);
@@ -90,5 +90,37 @@ describe('parseScreenplay — edge cases', () => {
   it('does not take a shouted action sentence as a character cue', () => {
     const [scene] = parseScreenplay('INT. CASA - DÍA\n\nTODO SE APAGA.\nSilencio total.');
     expect(scene?.elements).toEqual([{ kind: 'action', text: 'TODO SE APAGA. Silencio total.' }]);
+  });
+});
+
+describe('parseScreenplay — written directions', () => {
+  it('reads framing written at the start of an action and list items as separate beats', () => {
+    const [scene] = parseScreenplay('INT. CASA - DÍA\n\nPRIMER PLANO: Ana sonríe.\n\n1. NEGRO.\n2. Se abre la puerta.\n* Un perro ladra.');
+    expect(scene?.elements).toEqual([
+      { kind: 'action', text: 'Ana sonríe.', shotType: 'closeUp' },
+      { kind: 'silent', text: 'NEGRO.' },
+      { kind: 'action', text: 'Se abre la puerta.' },
+      { kind: 'action', text: 'Un perro ladra.' },
+    ]);
+  });
+
+  it('tells a character introduction from a line of speech', () => {
+    const [scene] = parseScreenplay('INT. CASA - DÍA\n\nANA (40 años, cansada) entra.\n\nANA (susurra) ¿Hay alguien?');
+    expect(scene?.elements).toEqual([
+      { kind: 'action', text: 'ANA (40 años, cansada) entra.' },
+      { kind: 'dialogue', line: { character: 'ANA', parenthetical: 'susurra', text: '¿Hay alguien?' } },
+    ]);
+  });
+
+  it('groups a flashback and returns to the scene afterwards', () => {
+    const scenes = parseScreenplay('EXT. PATIO - NOCHE\n\nLeo mira el cielo.\n\nFLASHBACK:\n\nLeo niño corre.\n\nFIN DEL FLASHBACK\n\nLeo cierra los ojos.');
+    expect(scenes.map((s) => s.heading)).toEqual(['EXT. PATIO - NOCHE', 'FLASHBACK', 'EXT. PATIO - NOCHE (CONT.)']);
+  });
+
+  it('ignores notes after a final transition until a new heading', () => {
+    const r = parseScreenplayDetailed('INT. A - DÍA\n\nAna sale.\n\nFADE OUT.\n\nNota: revisar ritmo.\n\nINT. B - DÍA\n\nLeo entra.');
+    expect(r.scenes.map((s) => s.heading)).toEqual(['INT. A - DÍA', 'INT. B - DÍA']);
+    expect(r.ignoredAfterEnd).toBe(1);
+    expect(r.endMarker).toBe('FADE OUT.');
   });
 });

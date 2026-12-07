@@ -13,6 +13,10 @@ interface Props {
   source: SourceTextState;
   /** View tabs shown in place of the label (storyboard projects). */
   tabs?: ReactNode;
+  /** Called with the new text after a paste or an import (auto-generation). */
+  onBulkText?: (text: string) => void;
+  /** Messages from the engine shown under the toolbar. */
+  notices?: ReactNode;
 }
 
 interface PendingImport {
@@ -21,12 +25,13 @@ interface PendingImport {
 }
 
 /** Paste, type or import the raw script/notes of a project. */
-export function SourceEditor({ project, source, tabs }: Props) {
+export function SourceEditor({ project, source, tabs, onBulkText, notices }: Props) {
   const { text, setText, status } = source;
   const engine = engineFor(project.discipline);
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const pasted = useRef(false);
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -52,11 +57,15 @@ export function SourceEditor({ project, source, tabs }: Props) {
       setPendingImport({ fileName: file.name, text: imported });
     } else {
       setText(imported);
+      onBulkText?.(imported);
     }
   };
 
   const confirmReplace = () => {
-    if (pendingImport) setText(pendingImport.text);
+    if (pendingImport) {
+      setText(pendingImport.text);
+      onBulkText?.(pendingImport.text);
+    }
     setPendingImport(null);
   };
 
@@ -95,6 +104,8 @@ export function SourceEditor({ project, source, tabs }: Props) {
         </div>
       )}
 
+      {notices}
+
       {importError && (
         <div className={`${styles.notice} ${styles.error}`} role="alert">
           {importError}
@@ -109,9 +120,16 @@ export function SourceEditor({ project, source, tabs }: Props) {
         disabled={status === 'loading'}
         spellCheck
         lang="es"
+        onPaste={() => {
+          pasted.current = true;
+        }}
         onChange={(e) => {
           setImportError(null);
           setText(e.target.value);
+          if (pasted.current) {
+            pasted.current = false;
+            onBulkText?.(e.target.value);
+          }
         }}
       />
     </div>

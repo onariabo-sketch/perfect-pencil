@@ -61,3 +61,56 @@ Entonces bórralo todo.
 LUCÍA
 ¡No!
 `;
+
+/**
+ * Founder's own scene (Storyboard test, 2026-12-06): one paragraph per line with
+ * no blank lines, cue + parenthetical + speech on one line, direction labels,
+ * bullet and numbered lists, a FLASH CUT block and production notes after FADE TO BLACK.
+ */
+export const FOUNDER_SCENE = `ESCENA 1
+INT. HABITACIÓN DE MARTÍN - NOCHE (MADRUGADA)
+La habitación es un microcosmos del caos. Ropa sucia forma pequeñas montañas en el suelo y sobre una silla desvencijada. Platos a medio comer con restos de comida reseca se apilan en un escritorio destartalado junto a un cenicero desbordante. Envoltorios vacíos, libros abiertos boca abajo, papeles arrugados. La pintura de las paredes está descolorida y en algunas partes, desconchada. Es un espacio precario, opresivo.
+La única luz proviene del parpadeo hipnótico de un MONITOR DE ORDENADOR. Son las 4:00 AM, como indica un pequeño reloj digital en la esquina de la pantalla.
+MARTÍN (30s, aspecto demacrado, con profundas ojeras y una barba de varios días. Sus ojos, hundidos, reflejan una fatiga crónica y una tensión que nunca lo abandona) está encorvado frente al monitor.
+En la pantalla, un VIDEOJUEGO de estrategia juego de rol. Los movimientos de Martín son torpes, casi espasmódicos. Se nota que no tiene habilidad, pero sí una desesperación por aferrarse a cualquier cosa.
+Un mensaje de "GAME OVER" parpadea en rojo.
+MARTÍN (Para sí mismo, un susurro ronco) Otra vez... Joder.
+Golpea suavemente la mesa con el puño cerrado, una frustración contenida. Apaga el monitor con un clic. La habitación se sume en una penumbra densa, apenas rota por la luz sucia de la calle que se filtra por una persiana veneciana rota.
+Martín se levanta, sus movimientos pesados, y se deja caer sobre la CAMA deshecha. Las sábanas están enredadas, la almohada parece haber perdido una batalla.
+Cierra los ojos. Silencio por un momento.
+Y entonces, comienza.
+VISUALIZACIÓN DE LA PSICOSIS - ESTILO ANIME: El aire alrededor de la cabeza de Martín parece SUTILMENTE VIBRAR. Líneas finas, casi como interferencias eléctricas o energía oscura, comienzan a EMANAR de su sien y a ARREMOLINARSE lentamente frente a sus párpados cerrados.
+VOCES INTERNAS (SUSURROS SUPERPUESTOS, DISTORSIONADOS): (V.O.) (Logorrea) (No sirves para nada...) (Siempre lo arruinas todo...) (¿Recuerdas cuándo...? Fracaso.) (Diminuto... insignificante...) (Están mirándote... juzgándote...) (Loco... te estás volviendo loco...)
+Las palabras no son claras al principio, un murmullo caótico que va tomando forma, como si múltiples versiones distorsionadas de su propia voz y las de sus antiguos atormentadores se mezclaran.
+SOBREIMPRESIONES FANTASMALES (RÁPIDAS, INSPIRADAS EN ANIME): Imágenes fugaces y distorsionadas aparecen y desaparecen sobre la oscuridad de sus párpados o flotando en la habitación (visibles solo para el espectador, como manifestación de su tormento):
+
+* Un rostro infantil BURLÁNDOSE.
+* Una mano que lo EMPUJA.
+* SÍMBOLOS abstractos de angustia que giran y se contraen.
+
+Martín se APRIETA la cabeza con ambas manos. Un gemido ahogado escapa de sus labios. Se GIRA bruscamente en la cama, tratando de huir de algo que está dentro de él. Su cuerpo se tensa, los músculos en cuerda.
+La respiración de Martín es agitada. Lucha. Se esfuerza por calmarse. La habitación parece volver a su quietud opresiva. Las voces y las imágenes visuales se ATENÚAN ligeramente.
+Su rostro, bañado en un sudor frío, muestra una pizca de alivio momentáneo. Los párpados le pesan. Parece que, por fin, el agotamiento podría ganar la batalla. Está a punto de deslizarse hacia el sueño...
+FLASH CUT - TRAUMA:
+
+1. NEGRO.
+2. IMAGEN SÚBITA Y BRUTAL: Un PALO DE MADERA GRUESO Y ASTILLADO, empuñado por una mano borrosa, desciende a toda velocidad.
+3. PRIMERÍSIMO PLANO: OJOS DE NIÑO (LOS DE MARTÍN MÁS JOVEN) abiertos con terror puro.
+4. SONIDO: Un GOLPE SECO, contundente, acompañado de un LEVE CRUJIDO ÓSEO.
+5. NEGRO.
+
+FIN DEL FLASH CUT
+Martín se INCORPORA de golpe en la cama, un GRITO ahogado muriendo en su garganta. Los ojos desorbitados. JADEA, llevándose instintivamente una mano a la parte posterior de su cráneo, como si el dolor fuera real y presente.
+La habitación está igual. Silenciosa. Vacía.
+Mira el reloj digital en su mesilla de noche: 4:03 AM.
+Solo han pasado tres minutos.
+Martín deja caer la cabeza hacia atrás sobre la almohada, derrotado. La mirada fija en el techo desconchado. La psicosis, el trauma, la vigilia forzada. La rutina de su infierno personal continúa.
+FADE TO BLACK.
+Consideraciones para la rotoscopia y los efectos:
+
+* Movimientos de Martín: La rotoscopia puede acentuar su fatiga, sus movimientos espasmódicos o la tensión en su cuerpo.
+* Visualización de la Psicosis: Aquí es donde la inspiración anime brilla. Las "líneas de energía oscura", las "sobreimpresiones fantasmales" y los "símbolos de angustia" pueden ser muy estilizados y expresivos, casi como si su tormento interno se filtrara al mundo visible para el espectador. La rotoscopia puede ayudar a integrar estos elementos de forma fluida con el personaje.
+* Flashback: La brutalidad y rapidez del flashback pueden ser muy efectivas. El contraste entre la animación (potencialmente rotoscopiada) del Martín actual y un estilo diferente (quizás más crudo o fragmentado) para el flashback podría ser interesante.
+
+Espero que esta propuesta se acerque a lo que tenían en mente. ¡Avísenme qué les parece y cómo quieren continuar!
+`;

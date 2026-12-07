@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from 'react';
-import { parseScreenplay } from '../../core/screenplay/parser';
+import type { ReactNode } from 'react';
 import { shotCount, totalDuration } from '../../core/storyboard/edit';
-import { generateStoryboard } from '../../core/storyboard/generate';
 import { t } from '../../i18n';
 import { fill, formatSeconds } from '../../i18n/format';
 import { SaveIndicator } from '../vault/SaveIndicator';
+import { GenerationBar } from './GenerationBar';
 import { SceneSection } from './SceneSection';
+import type { ShotGeneration } from './useShotGeneration';
 import type { StoryboardState } from './useStoryboard';
 import styles from './Storyboard.module.css';
 
@@ -13,25 +13,12 @@ interface Props {
   state: StoryboardState;
   sourceText: string;
   tabs: ReactNode;
+  gen: ShotGeneration;
 }
 
-export function StoryboardView({ state, sourceText, tabs }: Props) {
+export function StoryboardView({ state, sourceText, tabs, gen }: Props) {
   const { storyboard, status, apply, undo, canUndo } = state;
-  const [confirming, setConfirming] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const hasText = sourceText.trim().length > 0;
-  const hasShots = storyboard !== undefined && shotCount(storyboard) > 0;
-
-  const generate = () => {
-    const next = generateStoryboard(parseScreenplay(sourceText));
-    setConfirming(false);
-    if (next.scenes.length === 0) {
-      setMessage(t.storyboard.noScenes);
-      return;
-    }
-    setMessage(null);
-    apply(next);
-  };
 
   return (
     <div className={styles.view}>
@@ -54,28 +41,13 @@ export function StoryboardView({ state, sourceText, tabs }: Props) {
           type="button"
           className={`${styles.button} ${styles.primary}`}
           disabled={!hasText || status === 'loading'}
-          onClick={() => (hasShots ? setConfirming(true) : generate())}
+          onClick={gen.request}
         >
           {storyboard ? t.storyboard.regenerate : t.storyboard.generate}
         </button>
       </div>
 
-      {confirming && (
-        <div className={styles.notice} role="alertdialog" aria-label={t.storyboard.regenerate}>
-          <span>{t.storyboard.regeneratePrompt}</span>
-          <button type="button" className={styles.button} onClick={() => setConfirming(false)}>
-            {t.storyboard.cancel}
-          </button>
-          <button type="button" className={`${styles.button} ${styles.primary}`} onClick={generate}>
-            {t.storyboard.regenerateAction}
-          </button>
-        </div>
-      )}
-      {message && (
-        <div className={styles.notice} role="status">
-          {message}
-        </div>
-      )}
+      <GenerationBar gen={gen} />
 
       <div className={styles.scroll}>
         {!storyboard ? (

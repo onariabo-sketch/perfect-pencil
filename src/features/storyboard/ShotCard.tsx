@@ -73,16 +73,11 @@ export function ShotCard({ shot, label, canSplit, canMerge, onChange, onSplit, o
         >
           ⠿
         </button>
-        <span className={styles.shotLabel}>{label}</span>
         {isNode && <span className={styles.kindBadge}>{t.storyboard.kinds[shot.kind]}</span>}
         <span className={styles.spacer} />
         <DurationInput value={shot.duration} onCommit={(duration) => onChange({ duration })} />
         <span className={styles.unit}>s</span>
       </header>
-
-      <div className={styles.frame} aria-hidden="true">
-        <span>{t.storyboard.shotTypes[shot.shotType]}</span>
-      </div>
 
       <div className={styles.selects}>
         <label>
@@ -105,6 +100,11 @@ export function ShotCard({ shot, label, canSplit, canMerge, onChange, onSplit, o
             ))}
           </select>
         </label>
+      </div>
+
+      <div className={styles.frame} aria-hidden="true">
+        <span className={styles.frameNumber}>{label}</span>
+        <span>{t.storyboard.shotTypes[shot.shotType]}</span>
       </div>
 
       {shot.kind === 'dialogue' ? (

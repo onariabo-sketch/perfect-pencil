@@ -53,7 +53,11 @@ export function generateStoryboard(scenes: readonly ParsedScene[]): Storyboard {
         const partial = shotFrom(el);
         if (!partial) continue;
         const line = el.kind === 'dialogue' ? el.line : undefined;
-        shots.push({ ...partial, shotType: suggestType(partial.kind, shots.length, line, shots[shots.length - 1]) });
+        const written = el.kind === 'action' ? el.shotType : undefined;
+        shots.push({
+          ...partial,
+          shotType: written ?? suggestType(partial.kind, shots.length, line, shots[shots.length - 1]),
+        });
       }
       return { id: newId(), heading: scene.heading, shots };
     }),

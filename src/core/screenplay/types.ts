@@ -1,3 +1,5 @@
+import type { ShotType } from '../storyboard/types';
+
 /** One line of speech inside a dialogue block. */
 export interface DialogueLine {
   character: string;
@@ -9,7 +11,8 @@ export interface DialogueLine {
 }
 
 export type ScriptElement =
-  | { kind: 'action'; text: string }
+  /** shotType: framing written in the script (e.g. "PRIMER PLANO: …"). */
+  | { kind: 'action'; text: string; shotType?: ShotType }
   | { kind: 'dialogue'; line: DialogueLine }
   | { kind: 'transition'; text: string }
   | { kind: 'silent'; text: string }

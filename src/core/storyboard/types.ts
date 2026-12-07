@@ -30,4 +30,6 @@ export interface StoryboardScene {
 
 export interface Storyboard {
   scenes: StoryboardScene[];
+  /** Fingerprint of the source text it was generated from (to notice later edits). */
+  sourceFingerprint?: string;
 }
