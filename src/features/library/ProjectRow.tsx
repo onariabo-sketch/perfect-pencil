@@ -9,11 +9,12 @@ interface Props {
   onOpen: () => void;
   onRename: (name: string) => Promise<void>;
   onDelete: () => Promise<void>;
+  onExport: () => void;
 }
 
 type Mode = 'view' | 'rename' | 'confirmDelete';
 
-export function ProjectRow({ project, onOpen, onRename, onDelete }: Props) {
+export function ProjectRow({ project, onOpen, onRename, onDelete, onExport }: Props) {
   const [mode, setMode] = useState<Mode>('view');
   const [draft, setDraft] = useState(project.name);
 
@@ -77,6 +78,14 @@ export function ProjectRow({ project, onOpen, onRename, onDelete }: Props) {
         </div>
       ) : (
         <div className={styles.rowActions} aria-label={fill(t.library.projectActions, { name: project.name })}>
+          <button
+            type="button"
+            className={styles.button}
+            onClick={onExport}
+            aria-label={fill(t.backup.exportProjectLabel, { name: project.name })}
+          >
+            {t.backup.exportProject}
+          </button>
           <button type="button" className={styles.button} onClick={startRename}>
             {t.library.rename}
           </button>

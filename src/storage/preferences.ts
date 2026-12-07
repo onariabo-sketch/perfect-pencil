@@ -1,3 +1,4 @@
+import { parseBackupState, type BackupState } from '../core/backup/reminder';
 import { DEFAULT_REGISTER, REGISTERS, type Register } from '../core/copilot/types';
 import { parseStoredProfile, type StoredProfile } from '../core/onboarding/profile';
 import { DEFAULT_LAYOUT_MODE, isLayoutMode, type LayoutMode } from '../core/layout';
@@ -61,5 +62,24 @@ export function saveProfile(profile: StoredProfile): void {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   } catch {
     // Preference simply won't persist; onboarding will show again next time.
+  }
+}
+
+const BACKUP_KEY = 'pp.backup';
+
+export function loadBackupState(): BackupState {
+  try {
+    const raw = localStorage.getItem(BACKUP_KEY);
+    return raw ? parseBackupState(JSON.parse(raw)) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveBackupState(state: BackupState): void {
+  try {
+    localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
+  } catch {
+    // The reminder simply starts over next time.
   }
 }

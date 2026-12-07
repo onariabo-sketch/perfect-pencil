@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { buildSamples } from '../samples';
+import { backupFileName, createBackup, FORMAT_VERSION, parseBackup, serializeBackup, type ProjectBundle } from './format';
+
+const [manga, storyboard] = buildSamples({ storyboard: 'La última salida', manga: 'La isla' });
+const bundle = (id: string, extra: Partial<ProjectBundle> = {}): ProjectBundle => ({
+  project: { id, name: 'Ñandú: ¿qué?', discipline: 'storyboard', createdAt: 1, updatedAt: 2 },
+  sourceText: storyboard!.source,
+  storyboard: storyboard!.storyboard,
+  copilot: { dismissed: ['abc'], consecutiveDismissals: 1, silenced: false },
+  ...extra,
+});
+const now = new Date(2026, 11, 6, 15, 30);
+
+describe('backup format', () => {
+  it('round-trips through JSON unchanged', () => {
+    const backup = createBackup([bundle('a'), bundle('b', { narrative: manga!.narrative, storyboard: undefined })], now);
+    const parsed = parseBackup(serializeBackup(backup));
+    expect(parsed).toEqual({ ok: true, backup: JSON.parse(JSON.stringify(backup)) });
+    expect(backup.formatVersion).toBe(FORMAT_VERSION);
+    expect(backup.exportedAt).toBe(now.toISOString());
+  });
+
+  it('rejects text that is not JSON or not a backup', () => {
+    expect(parseBackup('{ roto')).toEqual({ ok: false, error: 'notJson' });
+    expect(parseBackup('[1,2]')).toEqual({ ok: false, error: 'notBackup' });
+    expect(parseBackup('{"format":"otra-app","formatVersion":1}')).toEqual({ ok: false, error: 'notBackup' });
+  });
+
+  it('rejects unknown versions', () => {
+    const file = { ...createBackup([bundle('a')], now), formatVersion: 2 };
+    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: 'unknownVersion' });
+  });
+
+  it('rejects broken structures and empty files', () => {
+    const base = createBackup([bundle('a')], now);
+    const broken = (mutate: (b: ProjectBundle) => unknown) =>
+      parseBackup(JSON.stringify({ ...base, projects: [mutate(structuredClone(bundle('a')))] }));
+    expect(broken((b) => ({ ...b, project: { ...b.project, discipline: 'novela' } }))).toEqual({ ok: false, error: 'invalid' });
+    expect(broken((b) => ({ ...b, sourceText: 42 }))).toEqual({ ok: false, error: 'invalid' });
+    expect(broken((b) => { b.storyboard!.scenes[0]!.shots[0]!.duration = -1; return b; })).toEqual({ ok: false, error: 'invalid' });
+    expect(broken((b) => ({ ...b, narrative: { templateId: 'x', scenes: [] } }))).toEqual({ ok: false, error: 'invalid' });
+    expect(broken((b) => ({ ...b, copilot: undefined }))).toEqual({ ok: false, error: 'invalid' });
+    expect(parseBackup(JSON.stringify({ ...base, projects: [bundle('a'), bundle('a')] }))).toEqual({ ok: false, error: 'invalid' });
+    expect(parseBackup(JSON.stringify({ ...base, projects: [] }))).toEqual({ ok: false, error: 'empty' });
+  });
+
+  it('builds plain ASCII file names', () => {
+    expect(backupFileName('Ñandú: ¿qué? / Cap. 1', now)).toBe('perfect-pencil-nandu-que-cap-1-2026-12-06.json');
+    expect(backupFileName('???', now)).toBe('perfect-pencil-proyecto-2026-12-06.json');
+  });
+});

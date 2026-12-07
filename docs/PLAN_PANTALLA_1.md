@@ -64,5 +64,20 @@ video demo de 60 segundos. Cada tarea es una sesión corta de Claude Code.
 - Proyecto de ejemplo precargado (guion corto original, sin material ajeno).
 - Revisar fluidez en tablet y PC. Grabar el demo.
 
+## Tarea 9 — Respaldo de proyectos
+- Biblioteca: «Exportar» por proyecto, «Exportar todo» e «Importar proyecto».
+- Archivo `.json` con `format`, `formatVersion`, fecha de exportación y los datos
+  completos de cada proyecto (guion, planos, escenas, curva, estado del Tantō). Nombre
+  del archivo solo con a-z, 0-9 y guiones.
+- Importar valida todo el archivo antes de guardar; si es inválido o de una versión
+  desconocida muestra un mensaje claro y no toca nada. Si el proyecto ya existe pregunta
+  si crear una copia, reemplazar u omitir; nunca sobrescribe sin confirmar. Cada
+  proyecto se guarda en una sola transacción.
+- Pide `navigator.storage.persist()` una vez tras el tutorial; Configuración muestra si
+  el navegador lo concedió y avisa cuando no.
+- Recordatorio discreto si pasan más de 7 días sin exportar (cuenta desde la última
+  exportación o el primer arranque; «Más tarde» lo pospone 7 días).
+- Sin dependencias nuevas ni servicios externos.
+
 ## Fuera de este mes
 Pantalla 2, Pantalla 3, doble pantalla sincronizada, Supabase, LLM real, colaboración.

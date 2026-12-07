@@ -1,0 +1,99 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createBackup, parseBackup, serializeBackup } from '../core/backup/format';
+import { dismiss } from '../core/copilot/stealth';
+import { createBackupStore, type BackupStore } from './backup';
+import { PerfectPencilDB } from './db';
+import { createProjectRepo, type ProjectRepo } from './projects';
+import { addSampleProjects } from './samples';
+
+let db: PerfectPencilDB;
+let repo: ProjectRepo;
+let store: BackupStore;
+let counter = 0;
+let clock = 1_000;
+
+beforeEach(async () => {
+  db = new PerfectPencilDB(`backup-${++counter}`);
+  repo = createProjectRepo(db, () => ++clock);
+  store = createBackupStore(db, ' (copia)');
+  await addSampleProjects(repo);
+  const [first] = await repo.list();
+  await repo.saveCopilotState(first!.id, dismiss({ dismissed: [], consecutiveDismissals: 0, silenced: false }, 'obs-1'));
+});
+
+afterEach(async () => {
+  await db.delete();
+});
+
+/** Every table, for before/after comparisons. */
+const snapshot = async () => ({
+  projects: await db.projects.toArray(),
+  sources: await db.sources.toArray(),
+  storyboards: await db.storyboards.toArray(),
+  narratives: await db.narratives.toArray(),
+  copilot: await db.copilot.toArray(),
+});
+
+const exportFile = async (ids?: string[]) =>
+  serializeBackup(createBackup(await store.exportProjects(ids), new Date(2026, 11, 6)));
+
+describe('backup store', () => {
+  it('export then import into an empty database gives identical projects', async () => {
+    const before = await snapshot();
+    const parsed = parseBackup(await exportFile());
+    if (!parsed.ok) throw new Error(parsed.error);
+
+    const other = new PerfectPencilDB(`backup-target-${counter}`);
+    const target = createBackupStore(other, ' (copia)');
+    for (const b of parsed.backup.projects) await target.importBundle(b, 'new');
+
+    // Same projects, text, shots, scenes, curve and Tantō state, in the same order.
+    expect(await target.exportProjects()).toEqual(await store.exportProjects());
+    expect(await other.projects.toArray()).toEqual(before.projects);
+    expect((await target.exportProjects()).some((b) => b.copilot.dismissed.includes('obs-1'))).toBe(true);
+    await other.delete();
+  });
+
+  it('exports one project or all of them', async () => {
+    const [first] = await repo.list();
+    expect(await store.exportProjects([first!.id])).toHaveLength(1);
+    expect(await store.exportProjects()).toHaveLength(2);
+  });
+
+  it('detects conflicts and never overwrites in "new" mode', async () => {
+    const [bundle] = await store.exportProjects();
+    expect(await store.conflicts([bundle!])).toEqual(new Set([bundle!.project.id]));
+    const before = await snapshot();
+    await expect(store.importBundle(bundle!, 'new')).rejects.toThrow();
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('imports a copy under a new id and name', async () => {
+    const [bundle] = await store.exportProjects();
+    const id = await store.importBundle(bundle!, 'copy');
+    expect(id).not.toBe(bundle!.project.id);
+    expect((await repo.get(id))?.name).toBe(`${bundle!.project.name} (copia)`);
+    expect(await repo.getSourceText(id)).toBe(bundle!.sourceText);
+    expect(await repo.list()).toHaveLength(3);
+  });
+
+  it('replaces a project, dropping data the file does not have', async () => {
+    const [bundle] = await store.exportProjects();
+    const id = bundle!.project.id;
+    await repo.saveSourceText(id, 'cambio local');
+    await store.importBundle({ ...bundle!, storyboard: undefined }, 'replace');
+    expect(await repo.getSourceText(id)).toBe(bundle!.sourceText);
+    expect(await repo.getStoryboard(id)).toBeUndefined();
+    expect(await repo.list()).toHaveLength(2);
+  });
+
+  it('leaves existing data untouched when a file is corrupt or from an unknown version', async () => {
+    const before = await snapshot();
+    const good = await exportFile();
+    for (const bad of [good.slice(0, good.length / 2), good.replace('"formatVersion": 1', '"formatVersion": 99')]) {
+      expect(parseBackup(bad).ok).toBe(false);
+    }
+    expect(await snapshot()).toEqual(before);
+  });
+});

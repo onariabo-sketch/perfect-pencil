@@ -1,0 +1,170 @@
+import type { CopilotState } from '../copilot/stealth';
+import { TEMPLATE_IDS } from '../narrative/templates';
+import type { Narrative, NarrativeScene } from '../narrative/types';
+import { isDiscipline, MAX_PROJECT_NAME_LENGTH, type Project } from '../project';
+import type { DialogueLine } from '../screenplay/types';
+import { CAMERA_MOVES, SHOT_TYPES, type Shot, type Storyboard, type StoryboardScene } from '../storyboard/types';
+
+/**
+ * Backup file format. Bump FORMAT_VERSION on any incompatible change and keep a
+ * reader for older versions; unknown versions are rejected, never guessed.
+ */
+export const FORMAT_VERSION = 1;
+export const FORMAT_ID = 'perfect-pencil-backup';
+
+/** Everything that belongs to one project. */
+export interface ProjectBundle {
+  project: Project;
+  sourceText: string;
+  storyboard?: Storyboard;
+  narrative?: Narrative;
+  copilot: CopilotState;
+}
+
+export interface BackupFile {
+  format: typeof FORMAT_ID;
+  formatVersion: typeof FORMAT_VERSION;
+  /** ISO 8601. */
+  exportedAt: string;
+  projects: ProjectBundle[];
+}
+
+export function createBackup(projects: ProjectBundle[], now: Date): BackupFile {
+  return { format: FORMAT_ID, formatVersion: FORMAT_VERSION, exportedAt: now.toISOString(), projects };
+}
+
+export function serializeBackup(backup: BackupFile): string {
+  return JSON.stringify(backup, null, 2);
+}
+
+export type BackupError = 'notJson' | 'notBackup' | 'unknownVersion' | 'invalid' | 'empty';
+
+export type ParseResult = { ok: true; backup: BackupFile } | { ok: false; error: BackupError };
+
+/** Parses and fully validates a backup file before anything is written. */
+export function parseBackup(text: string): ParseResult {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { ok: false, error: 'notJson' };
+  }
+  if (!isObject(data) || data.format !== FORMAT_ID) return { ok: false, error: 'notBackup' };
+  if (data.formatVersion !== FORMAT_VERSION) return { ok: false, error: 'unknownVersion' };
+  if (typeof data.exportedAt !== 'string' || !Array.isArray(data.projects)) return { ok: false, error: 'invalid' };
+  if (data.projects.length === 0) return { ok: false, error: 'empty' };
+  if (!data.projects.every(isBundle)) return { ok: false, error: 'invalid' };
+  const ids = data.projects.map((b) => (b as ProjectBundle).project.id);
+  if (new Set(ids).size !== ids.length) return { ok: false, error: 'invalid' };
+  return { ok: true, backup: data as unknown as BackupFile };
+}
+
+/** ASCII file name: perfect-pencil-<name>-YYYY-MM-DD.json */
+export function backupFileName(label: string, now: Date): string {
+  const slug =
+    label
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 50)
+      .replace(/-+$/, '') || 'proyecto';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return `perfect-pencil-${slug}-${date}.json`;
+}
+
+// --- validation -------------------------------------------------------------
+
+type Obj = Record<string, unknown>;
+
+const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isString = (v: unknown): v is string => typeof v === 'string';
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isOptional = <T>(v: unknown, check: (x: unknown) => x is T) => v === undefined || check(v);
+const isArrayOf = <T>(v: unknown, check: (x: unknown) => x is T): v is T[] => Array.isArray(v) && v.every(check);
+const oneOf = (list: readonly string[]) => (v: unknown) => isString(v) && list.includes(v);
+
+function isProject(v: unknown): v is Project {
+  return (
+    isObject(v) &&
+    isString(v.id) &&
+    v.id.length > 0 &&
+    isString(v.name) &&
+    v.name.trim().length > 0 &&
+    v.name.length <= MAX_PROJECT_NAME_LENGTH &&
+    isDiscipline(v.discipline) &&
+    isNumber(v.createdAt) &&
+    isNumber(v.updatedAt)
+  );
+}
+
+function isDialogueLine(v: unknown): v is DialogueLine {
+  return (
+    isObject(v) &&
+    isString(v.character) &&
+    isString(v.text) &&
+    isOptional(v.extension, isString) &&
+    isOptional(v.parenthetical, isString)
+  );
+}
+
+function isShot(v: unknown): v is Shot {
+  return (
+    isObject(v) &&
+    isString(v.id) &&
+    oneOf(['action', 'dialogue', 'silent', 'insert'])(v.kind) &&
+    oneOf(SHOT_TYPES)(v.shotType) &&
+    oneOf(CAMERA_MOVES)(v.camera) &&
+    isNumber(v.duration) &&
+    v.duration > 0 &&
+    isString(v.text) &&
+    isArrayOf(v.lines, isDialogueLine)
+  );
+}
+
+function isStoryboardScene(v: unknown): v is StoryboardScene {
+  return isObject(v) && isString(v.id) && (v.heading === null || isString(v.heading)) && isArrayOf(v.shots, isShot);
+}
+
+function isStoryboard(v: unknown): v is Storyboard {
+  return isObject(v) && isArrayOf(v.scenes, isStoryboardScene);
+}
+
+function isScene(v: unknown): v is NarrativeScene {
+  return (
+    isObject(v) &&
+    isString(v.id) &&
+    isString(v.title) &&
+    isString(v.summary) &&
+    isNumber(v.tension) &&
+    v.tension >= 0 &&
+    v.tension <= 10 &&
+    isOptional(v.beatId, isString)
+  );
+}
+
+function isNarrative(v: unknown): v is Narrative {
+  return isObject(v) && oneOf(TEMPLATE_IDS)(v.templateId) && isArrayOf(v.scenes, isScene);
+}
+
+function isCopilotState(v: unknown): v is CopilotState {
+  return (
+    isObject(v) &&
+    isArrayOf(v.dismissed, isString) &&
+    isNumber(v.consecutiveDismissals) &&
+    typeof v.silenced === 'boolean'
+  );
+}
+
+function isBundle(v: unknown): v is ProjectBundle {
+  return (
+    isObject(v) &&
+    isProject(v.project) &&
+    isString(v.sourceText) &&
+    isOptional(v.storyboard, isStoryboard) &&
+    isOptional(v.narrative, isNarrative) &&
+    isCopilotState(v.copilot)
+  );
+}

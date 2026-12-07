@@ -1,4 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { withFirstLaunch } from '../core/backup/reminder';
+import { requestPersistence } from '../storage/persistence';
 import type { Register } from '../core/copilot/types';
 import { defaultPanelsOpen, usesDrawers, type LayoutMode, type PanelsOpen } from '../core/layout';
 import type { Project } from '../core/project';
@@ -10,9 +12,11 @@ import { Settings } from '../features/onboarding/Settings';
 import { toStored, type Answers, type StoredProfile } from '../core/onboarding/profile';
 import { ProjectView } from '../features/vault/ProjectView';
 import {
+  loadBackupState,
   loadLayoutMode,
   loadProfile,
   loadRegister,
+  saveBackupState,
   saveLayoutMode,
   saveProfile,
   saveRegister,
@@ -32,6 +36,20 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [copilotCount, setCopilotCount] = useState(0);
   const onCopilotCount = useCallback((n: number) => setCopilotCount(n), []);
+
+  // Once onboarding is done: start the export-reminder count and ask the
+  // browser, a single time, to keep our data under storage pressure.
+  const onboarded = profile !== null;
+  useEffect(() => {
+    if (!onboarded) return;
+    const state = withFirstLaunch(loadBackupState(), Date.now());
+    if (state.persistRequested) {
+      saveBackupState(state);
+      return;
+    }
+    saveBackupState({ ...state, persistRequested: true });
+    void requestPersistence();
+  }, [onboarded]);
 
   const changeRegister = (next: Register) => {
     setRegister(next);

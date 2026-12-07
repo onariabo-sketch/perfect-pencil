@@ -44,5 +44,5 @@ export function useProjects() {
     await refresh();
   };
 
-  return { projects, status, create, rename, remove, addSamples };
+  return { projects, status, refresh, create, rename, remove, addSamples };
 }

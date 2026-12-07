@@ -205,3 +205,14 @@
   flex: 1;
   min-width: 200px;
 }
+
+.storageOk,
+.storageWarn {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.storageWarn {
+  color: var(--danger);
+}
