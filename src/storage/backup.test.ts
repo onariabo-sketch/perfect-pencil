@@ -58,7 +58,7 @@ describe('backup store', () => {
   it('exports one project or all of them', async () => {
     const [first] = await repo.list();
     expect(await store.exportProjects([first!.id])).toHaveLength(1);
-    expect(await store.exportProjects()).toHaveLength(2);
+    expect(await store.exportProjects()).toHaveLength((await repo.list()).length);
   });
 
   it('detects conflicts and never overwrites in "new" mode', async () => {
@@ -71,21 +71,23 @@ describe('backup store', () => {
 
   it('imports a copy under a new id and name', async () => {
     const [bundle] = await store.exportProjects();
+    const before = (await repo.list()).length;
     const id = await store.importBundle(bundle!, 'copy');
     expect(id).not.toBe(bundle!.project.id);
     expect((await repo.get(id))?.name).toBe(`${bundle!.project.name} (copia)`);
     expect(await repo.getSourceText(id)).toBe(bundle!.sourceText);
-    expect(await repo.list()).toHaveLength(3);
+    expect(await repo.list()).toHaveLength(before + 1);
   });
 
   it('replaces a project, dropping data the file does not have', async () => {
     const [bundle] = await store.exportProjects();
     const id = bundle!.project.id;
+    const before = (await repo.list()).length;
     await repo.saveSourceText(id, 'cambio local');
     await store.importBundle({ ...bundle!, storyboard: undefined }, 'replace');
     expect(await repo.getSourceText(id)).toBe(bundle!.sourceText);
     expect(await repo.getStoryboard(id)).toBeUndefined();
-    expect(await repo.list()).toHaveLength(2);
+    expect(await repo.list()).toHaveLength(before);
   });
 
   it('leaves existing data untouched when a file is corrupt or from an unknown version', async () => {

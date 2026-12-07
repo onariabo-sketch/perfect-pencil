@@ -1,14 +1,11 @@
+import { textFingerprint } from '../fingerprint';
+import { stripNotes } from '../screenplay/notes';
 import { parseScreenplayDetailed } from '../screenplay/parser';
 import type { ParsedScene } from '../screenplay/types';
 import { generateStoryboard } from './generate';
 import type { Storyboard } from './types';
 
-/** Short fingerprint of the source text a storyboard was generated from. */
-export function textFingerprint(text: string): string {
-  let h = 5381;
-  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
-  return `${text.length.toString(36)}-${(h >>> 0).toString(36)}`;
-}
+export { textFingerprint };
 
 export type BuildResult =
   | { kind: 'ok'; storyboard: Storyboard; ignoredAfterEnd: number; endMarker?: string }
@@ -41,7 +38,7 @@ export function buildStoryboard(text: string): BuildResult {
  * (blocks separated by blank lines), or per line when there are no blank lines.
  */
 export function storyboardByParagraphs(text: string): Storyboard {
-  const normalized = text.replace(/\r\n?/g, '\n').trim();
+  const normalized = stripNotes(text).trim();
   let blocks = normalized.split(/\n\s*\n/);
   if (blocks.length === 1) blocks = normalized.split('\n');
   const scene: ParsedScene = {

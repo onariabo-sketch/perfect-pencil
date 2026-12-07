@@ -1,6 +1,7 @@
-import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { engineFor } from '../../core/engine';
 import type { Project } from '../../core/project';
+import { toggleNote } from '../../core/screenplay/notes';
 import { checkTextFile, decodeText } from '../../core/textFile';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
@@ -32,6 +33,25 @@ export function SourceEditor({ project, source, tabs, onBulkText, notices }: Pro
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const pasted = useRef(false);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const pendingSelection = useRef<[number, number] | null>(null);
+
+  // Keep the marked block selected after the text is replaced.
+  useLayoutEffect(() => {
+    const sel = pendingSelection.current;
+    if (!sel || !textarea.current) return;
+    pendingSelection.current = null;
+    textarea.current.focus();
+    textarea.current.setSelectionRange(sel[0], sel[1]);
+  }, [text]);
+
+  const markNote = () => {
+    const el = textarea.current;
+    if (!el) return;
+    const edit = toggleNote(text, el.selectionStart, el.selectionEnd);
+    pendingSelection.current = [edit.selectionStart, edit.selectionEnd];
+    setText(edit.text);
+  };
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -73,11 +93,17 @@ export function SourceEditor({ project, source, tabs, onBulkText, notices }: Pro
     <div className={styles.editor}>
       <div className={styles.toolbar}>
         {tabs ?? <span className={styles.label}>{t.source.label}</span>}
-        <span className={styles.engine}>
-          {t.source.engineLabel}: {t.source.engines[engine]}
-        </span>
         <span className={styles.spacer} />
         <SaveIndicator status={status} />
+        <button
+          type="button"
+          className={styles.button}
+          onClick={markNote}
+          disabled={status === 'loading' || !text.trim()}
+          title={t.source.markNoteHint}
+        >
+          {t.source.markNote}
+        </button>
         <button type="button" className={styles.button} onClick={() => fileInput.current?.click()}>
           {t.source.importTxt}
         </button>
@@ -113,6 +139,7 @@ export function SourceEditor({ project, source, tabs, onBulkText, notices }: Pro
       )}
 
       <textarea
+        ref={textarea}
         className={styles.textarea}
         aria-label={t.source.label}
         value={text}

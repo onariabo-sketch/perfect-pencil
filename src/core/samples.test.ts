@@ -4,9 +4,15 @@ import { assignBeat, updateScene } from './narrative/edit';
 import { updateShot } from './storyboard/edit';
 import { buildSamples, SAMPLE_TENSIONS } from './samples';
 
-const [manga, storyboard] = buildSamples({ storyboard: 'SB', manga: 'MG' });
+const [testScene, manga, storyboard] = buildSamples({ storyboard: 'SB', manga: 'MG', testScene: 'TS' });
 
 describe('sample projects', () => {
+  it('includes the founder test scene, already broken into shots', () => {
+    expect(testScene).toMatchObject({ name: 'TS', discipline: 'storyboard' });
+    expect(testScene!.storyboard!.scenes[0]?.shots).toHaveLength(25);
+    expect(testScene!.storyboard!.sourceFingerprint).toBeDefined();
+  });
+
   it('builds a storyboard with every kind of shot', () => {
     expect(storyboard).toMatchObject({ name: 'SB', discipline: 'storyboard' });
     const sb = storyboard!.storyboard!;

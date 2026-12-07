@@ -1,5 +1,7 @@
 import { newId } from '../id';
-import { parseScreenplay } from '../screenplay/parser';
+import { stripNotes } from '../screenplay/notes';
+import { textFingerprint } from '../fingerprint';
+import { parseScreenplayDetailed } from '../screenplay/parser';
 import type { ParsedScene } from '../screenplay/types';
 import { DEFAULT_TENSION, type Narrative, type NarrativeScene, type TemplateId } from './types';
 
@@ -39,8 +41,7 @@ function fromScreenplay(parsed: ParsedScene[]): NarrativeScene[] {
 
 /** Messy notes: one scene per paragraph; a short first line becomes the title. */
 function fromParagraphs(text: string): NarrativeScene[] {
-  return text
-    .replace(/\r\n?/g, '\n')
+  return stripNotes(text)
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean)
@@ -59,11 +60,33 @@ function fromParagraphs(text: string): NarrativeScene[] {
  * its scene headings; anything else is split into paragraphs.
  */
 export function extractScenes(text: string): NarrativeScene[] {
-  const parsed = parseScreenplay(text);
-  const hasHeadings = parsed.some((s) => s.heading !== null);
-  return hasHeadings ? fromScreenplay(parsed) : fromParagraphs(text);
+  return buildNarrative(text, 'threeAct').narrative.scenes;
+}
+
+export interface NarrativeBuild {
+  narrative: Narrative;
+  /** No scene headings were found, so each paragraph became a scene. */
+  byParagraphs: boolean;
+  /** Lines left out after a final transition (notes, comments). */
+  ignoredAfterEnd: number;
+}
+
+export function buildNarrative(text: string, templateId: TemplateId): NarrativeBuild {
+  const parsed = parseScreenplayDetailed(text);
+  const hasHeadings = parsed.scenes.some((s) => s.heading !== null);
+  const scenes = hasHeadings ? fromScreenplay(parsed.scenes) : fromParagraphs(text);
+  return {
+    narrative: { templateId, scenes, sourceFingerprint: textFingerprint(text) },
+    byParagraphs: !hasHeadings,
+    ignoredAfterEnd: hasHeadings ? parsed.ignoredAfterEnd : 0,
+  };
 }
 
 export function generateNarrative(text: string, templateId: TemplateId): Narrative {
-  return { templateId, scenes: extractScenes(text) };
+  return buildNarrative(text, templateId).narrative;
+}
+
+/** True when the text changed since the scenes were generated from it. */
+export function isNarrativeStale(narrative: Narrative | undefined, text: string): boolean {
+  return Boolean(narrative?.sourceFingerprint) && narrative!.sourceFingerprint !== textFingerprint(text);
 }

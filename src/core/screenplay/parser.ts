@@ -1,4 +1,5 @@
 import type { ShotType } from '../storyboard/types';
+import { closesNote, opensNote } from './notes';
 import type { DialogueLine, ParsedScene, ScriptElement } from './types';
 
 /**
@@ -184,6 +185,7 @@ export function parseScreenplayDetailed(source: string): ParseResult {
   let ignoredAfterEnd = 0;
   /** Folded name → name as written in its cue, for everyone who has spoken. */
   const speakers = new Map<string, string>();
+  let inNote = false;
 
   const startScene = (heading: string | null) => {
     scene = { heading, elements: [] };
@@ -218,6 +220,16 @@ export function parseScreenplayDetailed(source: string): ParseResult {
 
     if (!line || DIVIDER.test(line)) {
       close();
+      continue;
+    }
+
+    // [NOTA] … [/NOTA]: marked by the writer as not script.
+    if (!inNote && opensNote(line)) {
+      close();
+      inNote = true;
+    }
+    if (inNote) {
+      if (closesNote(line)) inNote = false;
       continue;
     }
 

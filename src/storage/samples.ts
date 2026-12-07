@@ -3,10 +3,12 @@ import { buildSamples } from '../core/samples';
 import { t } from '../i18n';
 import { projectRepo as defaultRepo, type ProjectRepo } from './projects';
 
-/** Creates the example projects (source text plus generated work). */
+/** Creates the example projects that are not in the library yet (source text plus generated work). */
 export async function addSampleProjects(repo: ProjectRepo = defaultRepo): Promise<Project[]> {
   const created: Project[] = [];
+  const existing = new Set((await repo.list()).map((p) => p.name));
   for (const sample of buildSamples(t.library.samples)) {
+    if (existing.has(sample.name)) continue; // don't duplicate examples already in the library
     const project = await repo.create({ name: sample.name, discipline: sample.discipline });
     await repo.saveSourceText(project.id, sample.source);
     if (sample.storyboard) await repo.saveStoryboard(project.id, sample.storyboard);

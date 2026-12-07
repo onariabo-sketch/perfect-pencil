@@ -48,6 +48,12 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
       await db.projects.update(id, { name: clean, updatedAt: now() });
     },
 
+    /** Changes the project's type; text, shots and scenes are all kept. */
+    async setDiscipline(id: string, discipline: Discipline): Promise<Project | undefined> {
+      await db.projects.update(id, { discipline, updatedAt: now() });
+      return db.projects.get(id);
+    },
+
     async remove(id: string): Promise<void> {
       await db.transaction('rw', [db.projects, db.sources, db.storyboards, db.narratives, db.copilot], async () => {
         await db.projects.delete(id);

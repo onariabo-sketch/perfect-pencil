@@ -24,7 +24,7 @@
   align-items: center;
   gap: 6px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .register select {
@@ -78,7 +78,7 @@
   background: var(--surface-1);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
 }
 

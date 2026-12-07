@@ -44,10 +44,11 @@ export function useShotGeneration(state: StoryboardState, text: string) {
     request: () => (hasShots ? setConfirming(true) : run()),
     confirm: () => run(),
     cancel: () => setConfirming(false),
-    /** After a paste or an import: generate only if there are no shots yet. */
+    /** After a paste or an import: generate if there are no shots, else ask before replacing. */
     onBulkText: (newText: string) => {
-      if (state.status === 'loading' || hasShots || !newText.trim()) return;
-      run(newText);
+      if (state.status === 'loading' || !newText.trim()) return;
+      if (hasShots) setConfirming(true);
+      else run(newText);
     },
     byParagraphs: () => {
       const sb = storyboardByParagraphs(text);

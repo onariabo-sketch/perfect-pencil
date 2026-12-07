@@ -12,16 +12,23 @@ export function checkTextFile(file: { name: string; type: string; size: number }
 }
 
 /**
- * Decodes file bytes as UTF-8, falling back to Windows-1252 (common for
- * Spanish text saved by older Windows editors). Strips the BOM and normalizes
- * line endings to \n.
+ * Decodes file bytes: UTF-16 when the file starts with its byte-order mark
+ * (Word's "Unicode text"), otherwise UTF-8, falling back to Windows-1252
+ * (common for Spanish text saved by older Windows editors). Strips the BOM and
+ * normalizes line endings to \n.
  */
 export function decodeText(bytes: Uint8Array): string {
+  const utf16 =
+    bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null;
   let text: string;
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    text = new TextDecoder('windows-1252').decode(bytes);
+  if (utf16) {
+    text = new TextDecoder(utf16).decode(bytes);
+  } else {
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      text = new TextDecoder('windows-1252').decode(bytes);
+    }
   }
   return text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 }

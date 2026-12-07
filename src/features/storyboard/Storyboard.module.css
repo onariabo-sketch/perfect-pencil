@@ -14,7 +14,7 @@
   min-height: 44px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .summary {
@@ -44,7 +44,7 @@
 
 .small {
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .button:hover:not(:disabled),
@@ -82,7 +82,7 @@
   padding: 8px 12px;
   background: var(--surface-1);
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .notice span {
@@ -117,7 +117,7 @@
   flex-wrap: wrap;
   gap: 8px 12px;
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .sceneNumber {
@@ -141,7 +141,7 @@
 .sceneEmpty {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .grid {
@@ -160,7 +160,7 @@
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .silent {
@@ -217,7 +217,7 @@
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -246,7 +246,7 @@
   border-radius: 4px;
   background: var(--bg);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -263,7 +263,7 @@
   gap: 3px;
   min-width: 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .selects select {
@@ -274,7 +274,7 @@
   background: var(--bg);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .dialogue p {
@@ -340,17 +340,22 @@
   background: var(--surface-2);
 }
 
+/* Long headings wrap (up to three lines) instead of being cut. */
 .treeHeading {
+  display: -webkit-box;
   overflow: hidden;
-  font-size: 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .treeMeta {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 /* Generation notices */
@@ -403,7 +408,7 @@
   border-radius: 4px;
   background: var(--surface-2);
   color: var(--text);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0;
 }

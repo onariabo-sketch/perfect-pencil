@@ -3,18 +3,23 @@ import type { Observation, Register } from '../../core/copilot/types';
 import { Workspace } from '../../app/Workspace';
 import { engineFor } from '../../core/engine';
 import { usesDrawers, type LayoutMode, type PanelsOpen } from '../../core/layout';
-import type { Project } from '../../core/project';
+import type { Discipline, Project } from '../../core/project';
 import { t } from '../../i18n';
 import { CopilotPanel } from '../copilot/CopilotPanel';
 import { useCopilot } from '../copilot/useCopilot';
 import { NarrativeTree, scrollToNarrativeScene } from '../narrative/NarrativeTree';
 import { NarrativeView } from '../narrative/NarrativeView';
+import { SceneGenerationBar } from '../narrative/SceneGenerationBar';
 import { useNarrative } from '../narrative/useNarrative';
+import { useSceneGeneration } from '../narrative/useSceneGeneration';
 import { StoryboardTree, scrollToScene } from '../storyboard/StoryboardTree';
 import { StoryboardView } from '../storyboard/StoryboardView';
 import { GenerationBar } from '../storyboard/GenerationBar';
 import { useShotGeneration } from '../storyboard/useShotGeneration';
 import { useStoryboard } from '../storyboard/useStoryboard';
+import { projectRepo } from '../../storage/projects';
+import { EngineLine } from './EngineLine';
+import frame from './EngineLine.module.css';
 import { SourceEditor } from './SourceEditor';
 import { ViewTabs, type ViewTab } from './ViewTabs';
 import { useSourceText } from './useSourceText';
@@ -28,6 +33,8 @@ interface Props {
   onRegisterChange: (register: Register) => void;
   /** Reports how many observations the Tantō has, for the top bar indicator. */
   onCopilotCount: (count: number) => void;
+  /** The project changed outside this view (e.g. converted to another type). */
+  onProjectChange: (project: Project) => void;
 }
 
 const ANCHORS = ['shot-', 'scene-', 'narrative-scene-'];
@@ -56,6 +63,7 @@ export function ProjectView({
   register,
   onRegisterChange,
   onCopilotCount,
+  onProjectChange,
 }: Props) {
   const source = useSourceText(project.id);
   const storyboard = useStoryboard(project.id);
@@ -65,6 +73,24 @@ export function ProjectView({
   const hasEngineData = cinematic ? storyboard.storyboard !== undefined : narrative.narrative !== undefined;
   const [tab, setTab] = useState<ViewTab>('text');
   const gen = useShotGeneration(storyboard, source.text);
+  const sceneGen = useSceneGeneration(narrative, source.text);
+
+  // Converting to Storyboard: keep the text and scenes, make the shots right away.
+  const convertPending = useRef(false);
+  const convert = async (discipline: Discipline) => {
+    const updated = await projectRepo.setDiscipline(project.id, discipline);
+    if (!updated) return;
+    convertPending.current = engineFor(discipline) === 'cinematic';
+    onProjectChange(updated);
+  };
+  useEffect(() => {
+    if (!cinematic || !convertPending.current || storyboard.status === 'loading') return;
+    convertPending.current = false;
+    if (source.text.trim()) {
+      gen.onBulkText(source.text);
+      setTab('engine');
+    }
+  });
   const copilot = useCopilot({ project, storyboard: storyboard.storyboard, narrative: narrative.narrative });
   const visibleCount = copilot.observations.length;
 
@@ -98,7 +124,7 @@ export function ProjectView({
   const engineView = cinematic ? (
     <StoryboardView state={storyboard} sourceText={source.text} tabs={tabs} gen={gen} />
   ) : (
-    <NarrativeView state={narrative} sourceText={source.text} tabs={tabs} />
+    <NarrativeView state={narrative} sourceText={source.text} tabs={tabs} gen={sceneGen} />
   );
 
   const tree = cinematic ? (
@@ -117,17 +143,28 @@ export function ProjectView({
         <CopilotPanel copilot={copilot} register={register} onRegisterChange={onRegisterChange} onGoTo={goTo} />
       }
     >
-      {tab === 'engine' ? (
-        engineView
-      ) : (
-        <SourceEditor
-          project={project}
-          source={source}
-          tabs={tabs}
-          onBulkText={cinematic ? gen.onBulkText : undefined}
-          notices={cinematic ? <GenerationBar gen={gen} onShowShots={() => setTab('engine')} /> : undefined}
-        />
-      )}
+      <div className={frame.frame}>
+        <EngineLine project={project} onConvert={convert} />
+        <div className={frame.body}>
+          {tab === 'engine' ? (
+            engineView
+          ) : (
+            <SourceEditor
+              project={project}
+              source={source}
+              tabs={tabs}
+              onBulkText={cinematic ? gen.onBulkText : sceneGen.onBulkText}
+              notices={
+                cinematic ? (
+                  <GenerationBar gen={gen} onShowShots={() => setTab('engine')} />
+                ) : (
+                  <SceneGenerationBar gen={sceneGen} onShowScenes={() => setTab('engine')} />
+                )
+              }
+            />
+          )}
+        </div>
+      </div>
     </Workspace>
   );
 }

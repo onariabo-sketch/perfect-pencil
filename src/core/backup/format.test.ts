@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildSamples } from '../samples';
 import { backupFileName, createBackup, FORMAT_VERSION, parseBackup, serializeBackup, type ProjectBundle } from './format';
 
-const [manga, storyboard] = buildSamples({ storyboard: 'La última salida', manga: 'La isla' });
+const [, manga, storyboard] = buildSamples({ storyboard: 'La última salida', manga: 'La isla', testScene: 'Escena de prueba' });
 const bundle = (id: string, extra: Partial<ProjectBundle> = {}): ProjectBundle => ({
   project: { id, name: 'Ñandú: ¿qué?', discipline: 'storyboard', createdAt: 1, updatedAt: 2 },
   sourceText: storyboard!.source,

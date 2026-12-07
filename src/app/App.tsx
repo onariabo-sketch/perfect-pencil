@@ -124,6 +124,7 @@ export function App() {
             register={register}
             onRegisterChange={changeRegister}
             onCopilotCount={onCopilotCount}
+            onProjectChange={setProject}
           />
         </div>
       ) : settingsOpen ? null : (

@@ -8,15 +8,16 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { addScene, assignBeat, deleteScene, moveScene, setTemplate, updateScene } from '../../core/narrative/edit';
-import { generateNarrative } from '../../core/narrative/extract';
-import { DEFAULT_TEMPLATE, TEMPLATE_IDS } from '../../core/narrative/templates';
+import { TEMPLATE_IDS } from '../../core/narrative/templates';
 import type { TemplateId } from '../../core/narrative/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { SaveIndicator } from '../vault/SaveIndicator';
 import { SceneCard } from './SceneCard';
+import { SceneGenerationBar } from './SceneGenerationBar';
+import type { SceneGeneration } from './useSceneGeneration';
 import { TensionChart } from './TensionChart';
 import { CARD_GAP, CARD_WIDTH, PAD_X, trackWidth } from './layout';
 import type { NarrativeState } from './useNarrative';
@@ -26,32 +27,20 @@ interface Props {
   state: NarrativeState;
   sourceText: string;
   tabs: ReactNode;
+  gen: SceneGeneration;
 }
 
 export const narrativeSceneAnchor = (id: string) => `narrative-scene-${id}`;
 
-export function NarrativeView({ state, sourceText, tabs }: Props) {
+export function NarrativeView({ state, sourceText, tabs, gen }: Props) {
   const { narrative, status, apply, undo, canUndo } = state;
-  const [confirming, setConfirming] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const hasText = sourceText.trim().length > 0;
-  const hasScenes = (narrative?.scenes.length ?? 0) > 0;
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const generate = () => {
-    const next = generateNarrative(sourceText, narrative?.templateId ?? DEFAULT_TEMPLATE);
-    setConfirming(false);
-    if (next.scenes.length === 0) {
-      setMessage(t.narrative.noScenes);
-      return;
-    }
-    setMessage(null);
-    apply(next);
-  };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!narrative || !over || active.id === over.id) return;
@@ -91,28 +80,13 @@ export function NarrativeView({ state, sourceText, tabs }: Props) {
           type="button"
           className={`${styles.button} ${styles.primary}`}
           disabled={!hasText || status === 'loading'}
-          onClick={() => (hasScenes ? setConfirming(true) : generate())}
+          onClick={gen.request}
         >
           {narrative ? t.narrative.regenerate : t.narrative.generate}
         </button>
       </div>
 
-      {confirming && (
-        <div className={styles.notice} role="alertdialog" aria-label={t.narrative.regenerate}>
-          <span>{t.narrative.regeneratePrompt}</span>
-          <button type="button" className={styles.button} onClick={() => setConfirming(false)}>
-            {t.storyboard.cancel}
-          </button>
-          <button type="button" className={`${styles.button} ${styles.primary}`} onClick={generate}>
-            {t.narrative.regenerateAction}
-          </button>
-        </div>
-      )}
-      {message && (
-        <div className={styles.notice} role="status">
-          {message}
-        </div>
-      )}
+      <SceneGenerationBar gen={gen} />
 
       {!narrative ? (
         status !== 'loading' && <p className={styles.empty}>{hasText ? t.narrative.empty : t.narrative.needText}</p>

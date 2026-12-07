@@ -38,15 +38,11 @@ export const esCL = {
     samples: {
       storyboard: 'La última salida (ejemplo)',
       manga: 'La isla sin faro (ejemplo)',
+      testScene: 'Escena de prueba',
     },
   },
   source: {
     label: 'Texto fuente',
-    engineLabel: 'Motor',
-    engines: {
-      cinematic: 'Cinematográfico',
-      dramaticCurve: 'Curva Dramática',
-    },
     placeholder: {
       cinematic:
         'Pega o escribe aquí tu guion.\n\nINT. ESTACIÓN DE METRO - NOCHE\n\nUn tren se detiene. MARA baja sola.\n\nMARA\n¿Hay alguien?',
@@ -54,6 +50,9 @@ export const esCL = {
         'Pega o escribe aquí tu guion o tus notas, aunque estén desordenadas.\n\nCada idea, escena o momento importante puede ir en su propio párrafo.',
     },
     importTxt: 'Importar .txt',
+    markNote: 'Marcar como nota',
+    markNoteHint:
+      'Encierra las líneas seleccionadas entre [NOTA] y [/NOTA]: no se convierten en planos ni escenas. Pulsa de nuevo dentro de la nota para quitar la marca.',
     saving: 'Guardando…',
     saved: 'Guardado',
     saveError: 'No se pudo guardar',
@@ -65,6 +64,17 @@ export const esCL = {
       tooLarge: 'El archivo supera 1 MB.',
       readFailed: 'No se pudo leer el archivo.',
     },
+  },
+  engineLine: {
+    cinematic: 'Este proyecto es {discipline}: el texto se divide en escenas y planos.',
+    dramaticCurve: 'Este proyecto es {discipline}: se divide en escenas con curva de tensión, no en planos.',
+    convert: 'Convertir a Storyboard',
+    convertPrompt:
+      'El proyecto pasará a ser Storyboard. El texto y las escenas actuales se conservan, y los planos se generan a partir del texto.',
+    convertAction: 'Convertir',
+    cancel: 'Cancelar',
+    converted: 'Proyecto convertido de {from} a Storyboard: el texto ahora se divide en planos.',
+    undoConvert: 'Volver a {from}',
   },
   storyboard: {
     tabs: {
@@ -142,6 +152,13 @@ export const esCL = {
     regeneratePrompt: 'Regenerar reemplaza las escenas actuales, sus tensiones y beats. Podrás deshacerlo.',
     regenerateAction: 'Regenerar',
     noScenes: 'No se encontraron escenas en el texto.',
+    generated: 'Se generaron {n} escenas a partir del texto.',
+    generatedOne: 'Se generó 1 escena a partir del texto.',
+    byParagraphsNote: 'No encontré encabezados de escena («INT. COCINA - DÍA»), así que cada párrafo es una escena.',
+    ignoredNotes: 'Se dejaron fuera {n} líneas después del cierre del guion: parecen notas.',
+    ignoredNotesOne: 'Se dejó fuera 1 línea después del cierre del guion: parece una nota.',
+    showScenes: 'Ver escenas',
+    stale: 'El texto cambió desde que se generaron las escenas.',
     needText: 'Escribe o pega tu guion o tus notas en la pestaña Texto para generar las escenas.',
     empty: 'Todavía no hay escenas. Genéralas a partir del texto.',
     summary: '{n} escenas',

@@ -35,7 +35,7 @@
 .progress {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .question {
@@ -95,7 +95,7 @@
 .optionHint {
   grid-column: 2;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
@@ -173,7 +173,7 @@
   grid-column: 2;
   margin: 6px 0 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .cancel {
@@ -184,7 +184,7 @@
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 

@@ -79,5 +79,28 @@ video demo de 60 segundos. Cada tarea es una sesión corta de Claude Code.
   exportación o el primer arranque; «Más tarde» lo pospone 7 días).
 - Sin dependencias nuevas ni servicios externos.
 
+## Tarea 10 — Desglose confiable del guion
+- Pegar texto o importar un `.txt` (UTF-8, Windows-1252 o UTF-16 de Word) dispara el
+  mismo desglose automático. Si ya hay planos o escenas, pregunta antes de
+  reemplazarlos; «Regenerar» siempre pide confirmación y se puede deshacer.
+- Parser: un párrafo por línea, `NOMBRE (acotación) diálogo` en una línea, nombre
+  seguido del diálogo cuando ese personaje ya habló, diálogos que empiezan con «...»,
+  tipos de plano escritos («PRIMERÍSIMO PLANO:»), listas, flash cuts, transiciones con
+  adverbio o nota («LENTO FUNDIDO A NEGRO. (…)») y separadores («____»).
+- Lo que viene después de la transición final se deja fuera y se avisa. El usuario
+  puede marcar cualquier bloque con «Marcar como nota» (`[NOTA]` … `[/NOTA]`): nunca
+  se convierte en planos ni escenas.
+- Si no hay estructura de guion: mensaje con el formato esperado y «Dividir por
+  párrafos».
+- Storyboard: grilla de cuadros numerados con tipo de plano, cámara y duración arriba,
+  y el diálogo o la acción debajo. Se mantiene reordenar, dividir, juntar y borrar.
+- Manga, Webtoon, Cómic y Manhua: línea que explica el motor («Este proyecto es Manga:
+  se divide en escenas…») y «Convertir a Storyboard» con confirmación, sin perder el
+  texto; se puede volver al tipo anterior.
+- Proyecto de ejemplo «Escena de prueba» (escena del fundador con los nombres
+  reemplazados por roles).
+- Legibilidad a 1280 y 1920 px: texto mínimo de 13 px, gris secundario más claro,
+  encabezados del árbol sin cortar.
+
 ## Fuera de este mes
 Pantalla 2, Pantalla 3, doble pantalla sincronizada, Supabase, LLM real, colaboración.

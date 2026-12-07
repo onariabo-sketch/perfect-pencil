@@ -31,4 +31,6 @@ export interface NarrativeScene {
 export interface Narrative {
   templateId: TemplateId;
   scenes: NarrativeScene[];
+  /** Fingerprint of the source text the scenes were generated from. */
+  sourceFingerprint?: string;
 }
