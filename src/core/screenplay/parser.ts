@@ -36,6 +36,15 @@ const BLACK_FRAME = /^(?:NEGRO|BLACK|PANTALLA EN NEGRO|BLACK SCREEN)\.?$/i;
 /** "FLASH CUT - TRAUMA:" — a block inside the scene with its own shots. */
 const SECTION_START = /^([\p{Lu}\p{N}][\p{Lu}\p{N} .'’&\/–-]*?)\s*:$/u;
 const SECTION_WORD = /\b(?:FLASH ?CUT|FLASH-?BACK|FLASHFORWARD|MONTAJE|MONTAGE|SECUENCIA|SEQUENCE|SUEÑO|DREAM|INTERCUT)\b/iu;
+/** "____", "* * *", "---": a visual divider, not script. */
+const DIVIDER = /^(?:[_=~#*-]\s*){3,}$/;
+/** Words written before a transition ("LENTO FUNDIDO A NEGRO."). */
+const TRANSITION_ADVERB = /^(?:LENTO|LENTA|RÁPIDO|RAPIDO|SUAVE|SLOW|QUICK|LONG)\s+/i;
+/** A note in parentheses after a transition. */
+const TRAILING_NOTE = /\s*\([^)]*\)\.?$/;
+/** Speech opens with a capital, a Spanish opening mark, a quote, a dash or an ellipsis. */
+const SPEECH_START = /^(?:[\p{Lu}¿¡«"“'(—–-]|\.{2,}|…)/u;
+
 const SECTION_END =
   /^(?:FIN (?:DEL?|DE LA) (?:FLASH ?CUT|FLASH-?BACK|MONTAJE|SECUENCIA|SUEÑO)|END (?:OF )?(?:FLASH ?CUT|FLASH-?BACK|MONTAGE|SEQUENCE|DREAM)|REGRESO AL PRESENTE|BACK TO (?:THE )?PRESENT)\.?$/iu;
 
@@ -84,6 +93,28 @@ function parseCue(line: string): { character: string; extension?: string } | nul
 }
 
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
+
+/** The transition itself, without a leading adverb or a trailing note. */
+const transitionCore = (line: string) => line.replace(TRAILING_NOTE, '').replace(TRANSITION_ADVERB, '');
+
+/**
+ * "ANA Hola." / "Ana Hola." — a name followed straight by speech. Only for a
+ * name that has already spoken, and only when the next word is not shouted
+ * ("ANA Y LEO salen." stays action).
+ */
+function knownSpeech(line: string, speakers: Map<string, string>): { character: string; text: string } | null {
+  if (speakers.size === 0) return null;
+  const words = line.split(' ');
+  for (let n = Math.min(4, words.length - 1); n >= 1; n--) {
+    const character = speakers.get(fold(words.slice(0, n).join(' ')));
+    if (!character) continue;
+    const text = words.slice(n).join(' ');
+    const first = (text.split(' ')[0] ?? '').replace(/^[¿¡«"“'(—–-]+/, '');
+    const shouted = /\p{L}{1}/u.test(first) && first === first.toLocaleUpperCase('es') && !/^[¿¡]/.test(text);
+    return SPEECH_START.test(text) && !shouted ? { character, text: clean(text) } : null;
+  }
+  return null;
+}
 
 /**
  * Speech written on the cue's line: leading "(…)" groups are an extension
@@ -151,6 +182,8 @@ export function parseScreenplayDetailed(source: string): ParseResult {
   let ended = false;
   let endMarker: string | undefined;
   let ignoredAfterEnd = 0;
+  /** Folded name → name as written in its cue, for everyone who has spoken. */
+  const speakers = new Map<string, string>();
 
   const startScene = (heading: string | null) => {
     scene = { heading, elements: [] };
@@ -168,7 +201,10 @@ export function parseScreenplayDetailed(source: string): ParseResult {
     if (action && action.length > 0) push(actionElement(clean(action.join(' '))));
     if (dialogue) {
       dialogue.text = clean(dialogue.text);
-      if (dialogue.text) push({ kind: 'dialogue', line: dialogue });
+      if (dialogue.text) {
+        push({ kind: 'dialogue', line: dialogue });
+        speakers.set(fold(dialogue.character), dialogue.character);
+      }
     }
     action = null;
     dialogue = null;
@@ -180,7 +216,7 @@ export function parseScreenplayDetailed(source: string): ParseResult {
     const line = lines[i] ?? '';
     const next = lines[i + 1] ?? '';
 
-    if (!line) {
+    if (!line || DIVIDER.test(line)) {
       close();
       continue;
     }
@@ -237,10 +273,11 @@ export function parseScreenplayDetailed(source: string): ParseResult {
       continue;
     }
 
-    if (TRANSITION.test(line) || FINAL_TRANSITION.test(line)) {
+    const core = transitionCore(line);
+    if (TRANSITION.test(core) || FINAL_TRANSITION.test(core)) {
       close();
       push({ kind: 'transition', text: line });
-      if (FINAL_TRANSITION.test(line)) {
+      if (FINAL_TRANSITION.test(core)) {
         ended = true;
         endMarker = line;
       }
@@ -289,13 +326,22 @@ export function parseScreenplayDetailed(source: string): ParseResult {
       const paren = cueParen[2] ?? '';
       const speech = cueParen[3] ?? '';
       const introducesCharacter = /^\s*\d/.test(paren) || /\baños\b/i.test(paren);
-      const looksLikeSpeech = /^[\p{Lu}¿¡«"“'(—–-]/u.test(speech);
+      const looksLikeSpeech = SPEECH_START.test(speech);
       if (!introducesCharacter && looksLikeSpeech) {
         close();
         dialogue = inlineSpeech(cueParen[1]!.trim(), paren, speech);
         if (perLine) close();
         continue;
       }
+    }
+
+    // Only at the start of a block: a hard-wrapped action line may begin with a name.
+    const known = action ? null : knownSpeech(line, speakers);
+    if (known) {
+      close();
+      dialogue = { character: known.character, text: known.text };
+      if (perLine) close();
+      continue;
     }
 
     const cue = next ? parseCue(line) : null;
