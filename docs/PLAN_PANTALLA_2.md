@@ -82,5 +82,42 @@ Solo para proyectos de Manga, Webtoon, Cómic y Manhua.
 - Corregido de paso: tras un remontaje del lienzo (cambio de modo de pantalla) el
   repintado completo podía quedar bloqueado.
 
+## Etapa 2C — Capas de dibujo (aprobada por Pepe el 10-12-2026)
+Objetivo: capas funcionales en la demo (decisión A); el video no necesita mostrarlas todas.
+
+Comportamiento:
+- Panel de capas al costado del Estudio; en modo Tablet sola, un cajón que se abre y cierra.
+- Hasta 8 capas. Nombre por defecto "Capa 1", "Capa 2"… (editable).
+- Crear, borrar (con confirmación), renombrar, reordenar arrastrando (@dnd-kit), ocultar,
+  bloquear y opacidad. Áreas táctiles de al menos 44 px y foco visible.
+- Se dibuja en la capa activa; el borrador solo borra en esa capa. Si está bloqueada u
+  oculta, no dibuja y muestra un aviso discreto.
+- Todo pasa por deshacer/rehacer; un arrastre del deslizador de opacidad cuenta como un paso.
+- La Capa Cero sigue aparte y siempre encima; no cuenta entre las 8.
+- Compatibilidad: un dibujo guardado sin capas se abre como "Capa 1". No cambian las tablas
+  de Dexie (el dibujo es un solo registro por proyecto).
+
+Archivos:
+1. `src/core/studio/types.ts`: tipo de capa (id, nombre, visible, bloqueada, opacidad,
+   trazos), capa activa, `MAX_LAYERS = 8`, `emptyDrawing` con una capa.
+2. `src/core/studio/layers.ts` (nuevo): normalizar dibujos sin capas; crear, borrar, mover,
+   ocultar, bloquear, opacidad, renombrar. Funciones puras.
+3. `src/core/studio/history.ts`: trazo y "borrar todo" sobre la capa activa.
+4. `src/core/studio/validate.ts`: acepta dibujos con y sin capas.
+5. `src/core/backup/format.ts`: `FORMAT_VERSION = 3`, lee 1, 2 y 3; normaliza al importar.
+6. `src/storage/projects.ts`: `getDrawing` normaliza dibujos antiguos.
+7. `src/features/studio/render.ts`: cada capa en su propio lienzo fuera de pantalla,
+   combinadas con su opacidad; borrador confinado a su capa.
+8. `src/features/studio/DrawingCanvas.tsx`: trazo en vivo sobre la capa activa.
+9. `src/features/studio/useDrawing.ts`: acciones de capas con deshacer.
+10. `src/features/studio/LayersPanel.tsx` + CSS Module (nuevos).
+11. `src/features/studio/StudioView.tsx` (y la barra flotante si hace falta): ubicación del panel.
+12. `src/i18n/es-CL.ts`: textos.
+13. Tests: normalización, límites, bloqueo, respaldo v2 → v3.
+
+Verificación: `npm run build`, `npm test`, latencia con `?latency` (comparar con 2A:
+mediana 9,1 ms) y prueba en el navegador a 1280 px y en modo Tablet sola. Al terminar:
+anotar "Entregado (2C)" aquí, actualizar `docs/ESTADO.md` y `docs/tareas.md` (1.1), commit.
+
 ## Todavía no
 Perspectiva 0P–3P, maniquíes 3D, color y luz, exportación.
