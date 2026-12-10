@@ -1,0 +1,52 @@
+# Lista de tareas
+
+Fecha: 10-12-2026. Ordenadas por impacto en la demo y el video. Tamaño: S = una sesión corta · M = una sesión · L = varias sesiones.
+Origen: **N** = la hilaron Pepe y Omar · **C** = la propone Claude · **E** = viene de la especificación o los planes.
+Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
+
+## Bloque 0 — Orden de la casa
+| # | Tarea | Tamaño | Origen | Estado |
+|---|---|---|---|---|
+| 0.1 | Guardar en Git los documentos nuevos y el CLAUDE.md actualizado | S | C | ✅ 10-12-2026 (firma local "Pepe") |
+| 0.2 | Crear `docs/ESTADO.md` real (hecho, pendiente, riesgos) a partir del informe y los planes | S | N | 🟢 |
+| 0.3 | Pasar a la especificación las decisiones ya tomadas que siguen como "temas abiertos" (preguntas del onboarding, vertical del demo, .psd, Tantō) | S | E | 🟢 |
+
+## Bloque 1 — Lo que se ve en la demo
+| # | Tarea | Tamaño | Origen | Estado |
+|---|---|---|---|---|
+| 1.1 | **Capas en el Estudio**: crear, ocultar, bloquear, reordenar y opacidad; cambio de esquema en Dexie y respaldo compatible con los archivos actuales | L | N (decisión A) | 🟢 primero se presenta el cambio de esquema en simple |
+| 1.2 | **"Dibujar esta escena"**: desde una escena o plano de la Bóveda, abrir el Estudio con ese contexto (plano, diálogo, tensión) y volver con una miniatura y su estado (sin empezar, boceto, entintado) | M | N (contexto fundacional) | 🟢 después de 1.1 |
+| 1.3 | **Plantillas de página**: B4 y A5 (manga), tira vertical (webtoon) y 16:9 (storyboard). Hoy todo usa A4 | M | E (B) | 🟢 |
+| 1.4 | **Biblioteca con miniaturas y búsqueda** | S | E (B) | 🟢 después de 1.2 |
+| 1.5 | **Rotación del lienzo con dos dedos** | S | E (B) | 🟢 |
+| 1.6 | **Modo Demo**: espacio de trabajo aislado con los proyectos de ejemplo, sin tocar proyectos reales | M | N (aprobado) | 🟢 |
+
+## Bloque 2 — Tantō y onboarding
+| # | Tarea | Tamaño | Origen | Estado |
+|---|---|---|---|---|
+| 2.1 | **Voz de Tantō**: revisar los mensajes actuales para que sean asertivos y con criterio propio, sin ser condescendientes | S | N | 🟢 |
+| 2.2 | **Onboarding reformulado** (6 preguntas de `docs/onboarding-propuesta.md`) | M | N | ⏳ aprobar la propuesta |
+| 2.3 | **Idioma y jerga por proyecto**: preferencia por defecto más campo por proyecto (solo español de Chile por ahora, sin cerrar el diseño) | S | N (A) | 🟢 conviene hacerla junto con 1.1 (ambas tocan el esquema) |
+| 2.4 | **Tantō "real, pero pequeño"**: probar 2 o 3 modelos pequeños con licencia comercial y medir si corren en PC y en tablet | L | N (A) | ⏳ aprobar `docs/tanto-ia-pequena.md` |
+| 2.5 | **Tamagotchi** como forma visual de Tantō (avatar con expresiones) | M | N | ⏳ dirección de arte de Omar |
+
+## Bloque 3 — Pulido
+| # | Tarea | Tamaño | Origen | Estado |
+|---|---|---|---|---|
+| 3.1 | **Dirección de arte**: proponer 3 estilos (paleta y tipografías libres), Omar elige y se aplica con un sistema de estilos único | M | N (Maestro 1) | 🟢 la propuesta; aplicarla espera la elección |
+| 3.2 | **Carga inicial más rápida**: dividir el archivo principal (hoy ~505 KB) | S | C | 🟢 |
+| 3.3 | **Revisión de textos**: erratas, tono chileno, nada de "la autora" (hoy no aparece) | S | N | 🟢 |
+| 3.4 | **Prueba en tablet real** (lápiz, tacto, instalación como app) | S | E | ⏳ requiere una tablet; lo hacen ustedes con una guía mía |
+
+## Bloque 4 — Material para postular
+| # | Tarea | Tamaño | Origen | Estado |
+|---|---|---|---|---|
+| 4.1 | **Nuevo guion del video**: explicativo, convincente, con lo exclusivo de la app | M | N | ⏳ después del bloque 1 |
+| 4.2 | **One-pager ejecutivo** (problema, solución, modelo de negocio, tracción) | S | E | 🟢 |
+| 4.3 | **Carpeta común de postulación** (presentación, presupuesto, equipo) | M | C | ⏳ después de 4.2 |
+
+## Más adelante
+GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundador técnico · Pantalla 3 · exportar a `.psd`.
+
+## Orden recomendado
+0.1 → 0.2 → **1.1 + 2.3** (un solo cambio de esquema) → 1.2 → 1.3 → 2.1 → 1.6 → 4.2 → 3.1 → el resto.
