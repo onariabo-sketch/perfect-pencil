@@ -9,10 +9,11 @@ decidir algo que no esté en este archivo.
 
 ## Alcance actual: Pantalla 1 y Pantalla 2
 - Pantalla 1 (Bóveda de Transmutación): construida (tareas 0 a 10); plan en `docs/PLAN_PANTALLA_1.md`.
-- Pantalla 2 (Estudio de Escena): etapas 2A (lienzo y trazo) y 2B (Capa Cero) entregadas;
-  plan en `docs/PLAN_PANTALLA_2.md`. Trabaja una etapa a la vez y espera la aprobación del
-  fundador antes de pasar a la siguiente. Próximo pendiente aprobado: capas de dibujo
-  funcionales en la demo.
+- Pantalla 2 (Estudio de Escena): etapas 2A (lienzo y trazo), 2B (Capa Cero) y 2C (capas
+  de dibujo, hasta 8, con respaldo v3) entregadas; plan en `docs/PLAN_PANTALLA_2.md`.
+  Trabaja una etapa a la vez y espera la aprobación del fundador antes de pasar a la
+  siguiente. Pendiente de 2C: repetir la medición de latencia con la ventana a la vista.
+  Lo siguiente se elige según el orden de `docs/tareas.md`.
 - No construyas Pantalla 3 (Mesa Editorial) hasta que el fundador lo pida.
 - Objetivo de esta fase: una demo navegable y un video para postular a fondos (Corfo
   Semilla Inicia primero). Prioriza lo que se ve en la demo; no construyas la app completa.
