@@ -5,6 +5,7 @@ import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
 import type { SceneSheets } from '../core/studio/sheets';
 import type { Drawing } from '../core/studio/types';
+import { DEMO_DB_NAME, isDemoMode } from './demoMode';
 
 export const DB_NAME = 'perfect-pencil';
 
@@ -103,4 +104,9 @@ export class PerfectPencilDB extends Dexie {
   }
 }
 
-export const db = new PerfectPencilDB();
+/** Database the app opens: the demo workspace in Demo Mode, the real projects otherwise. */
+export function activeDbName(demo: boolean): string {
+  return demo ? DEMO_DB_NAME : DB_NAME;
+}
+
+export const db = new PerfectPencilDB(activeDbName(isDemoMode()));

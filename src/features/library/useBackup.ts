@@ -31,7 +31,7 @@ function download(fileName: string, text: string) {
 }
 
 /** Export / import of backup files plus the export reminder. */
-export function useBackup(projects: Project[], refresh: () => Promise<void>) {
+export function useBackup(projects: Project[], refresh: () => Promise<void>, demo = false) {
   const [state, setState] = useState<BackupState>(loadBackupState);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [conflict, setConflict] = useState<PendingConflict | null>(null);
@@ -51,8 +51,8 @@ export function useBackup(projects: Project[], refresh: () => Promise<void>) {
       const label = bundles.length === 1 && ids ? bundles[0]!.project.name : t.backup.allProjectsFileLabel;
       const file = backupFileName(label, now);
       download(file, serializeBackup(createBackup(bundles, now)));
-      // A backup only counts for the reminder when it covers every project.
-      if (!ids || projects.length === 1) update(markExported(loadBackupState(), now.getTime()));
+      // A backup only counts for the reminder when it covers every real project (never in Demo Mode).
+      if (!demo && (!ids || projects.length === 1)) update(markExported(loadBackupState(), now.getTime()));
       setNotice({ kind: 'info', text: fill(t.backup.exported, { file }) });
     } catch {
       setNotice({ kind: 'error', text: t.backup.exportFailed });
@@ -130,7 +130,7 @@ export function useBackup(projects: Project[], refresh: () => Promise<void>) {
     clearNotice: () => setNotice(null),
     conflict,
     chooseConflict,
-    remind: shouldRemind(state, Date.now(), projects.length > 0),
+    remind: !demo && shouldRemind(state, Date.now(), projects.length > 0),
     snoozeReminder: () => update(snooze(loadBackupState(), Date.now())),
   };
 }

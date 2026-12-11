@@ -12,11 +12,14 @@ interface Props {
   onOpen: (project: Project) => void;
   /** Preselected discipline for new projects (from the onboarding profile). */
   defaultDiscipline: Discipline;
+  /** True inside Demo Mode (task 1.6): the entry is hidden and there is no backup reminder. */
+  demo: boolean;
+  onEnterDemo: () => void;
 }
 
-export function Library({ onOpen, defaultDiscipline }: Props) {
+export function Library({ onOpen, defaultDiscipline, demo, onEnterDemo }: Props) {
   const { projects, status, refresh, create, rename, remove, addSamples } = useProjects();
-  const backup = useBackup(projects, refresh);
+  const backup = useBackup(projects, refresh, demo);
   const [creating, setCreating] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -61,6 +64,15 @@ export function Library({ onOpen, defaultDiscipline }: Props) {
             aria-hidden="true"
           />
         </div>
+
+        {!demo && idle && (
+          <div className={styles.demoEntry}>
+            <span className={styles.demoHint}>{t.demo.enterHint}</span>
+            <button type="button" className={styles.button} onClick={onEnterDemo}>
+              {t.demo.enter}
+            </button>
+          </div>
+        )}
 
         {backup.remind && idle && (
           <div className={styles.reminder} role="status">

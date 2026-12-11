@@ -22,10 +22,18 @@ import {
   saveProfile,
   saveRegister,
 } from '../storage/preferences';
+import { db } from '../storage/db';
+import { isDemoMode, resetDemoDatabase, saveDemoMode } from '../storage/demoMode';
 import { seedSamplesIfEmpty } from '../storage/samples';
+import { DemoBanner } from './DemoBanner';
 import { TopBar } from './TopBar';
 import { UnsupportedDevice } from './UnsupportedDevice';
 import styles from './App.module.css';
+
+/** Seeds the demo workspace once per page load, even if the effect runs twice (StrictMode). */
+let demoSeeding: Promise<void> | null = null;
+const seedDemoOnce = () =>
+  (demoSeeding ??= seedSamplesIfEmpty().catch(() => undefined)); // without storage the library shows its own error
 
 export function App() {
   const width = useViewportWidth();
@@ -38,6 +46,26 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [copilotCount, setCopilotCount] = useState(0);
   const onCopilotCount = useCallback((n: number) => setCopilotCount(n), []);
+  // Demo Mode is fixed for the life of the page: db.ts already opened its database.
+  const [demo] = useState(isDemoMode);
+  const [demoReady, setDemoReady] = useState(!demo);
+
+  // The demo workspace always starts with the examples (again after a reset).
+  useEffect(() => {
+    if (!demo) return;
+    void seedDemoOnce().then(() => setDemoReady(true));
+  }, [demo]);
+
+  /** Switching workspaces reloads the page so every screen reopens on the right database. */
+  const switchDemo = (on: boolean) => {
+    saveDemoMode(on);
+    window.location.reload();
+  };
+
+  const resetDemo = async () => {
+    await resetDemoDatabase(db);
+    window.location.reload();
+  };
 
   // Once onboarding is done: start the export-reminder count and ask the
   // browser, a single time, to keep our data under storage pressure.
@@ -76,7 +104,7 @@ export function App() {
   /** First launch: example projects go into the empty library before it opens. */
   const acceptOnboarding = async (answers: Answers) => {
     try {
-      await seedSamplesIfEmpty();
+      await (demo ? seedDemoOnce() : seedSamplesIfEmpty());
     } catch {
       // Without storage the library shows its own error.
     }
@@ -109,6 +137,7 @@ export function App() {
           setSettingsOpen(false);
         }}
       />
+      {demo && <DemoBanner onReset={resetDemo} onExit={() => switchDemo(false)} />}
       {profile && settingsOpen && (
         <Settings
           answers={{ ...profile, hardware: mode, register }}
@@ -135,13 +164,15 @@ export function App() {
             onScreenChange={setScreen}
           />
         </div>
-      ) : settingsOpen ? null : (
+      ) : settingsOpen || !demoReady ? null : (
         <Library
           onOpen={(p) => {
             setScreen('vault');
             setProject(p);
           }}
           defaultDiscipline={profile.discipline}
+          demo={demo}
+          onEnterDemo={() => switchDemo(true)}
         />
       )}
     </div>

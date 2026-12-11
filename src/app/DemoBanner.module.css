@@ -1,0 +1,59 @@
+.banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--accent-ink);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.button {
+  flex: none;
+  padding: 5px 12px;
+  border: 1px solid var(--accent-ink);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.1);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.strong {
+  background: var(--accent-ink);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.strong:hover:not(:disabled) {
+  background: var(--accent-ink);
+  filter: brightness(1.3);
+}

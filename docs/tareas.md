@@ -20,7 +20,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | 1.3 | **Plantillas de página**: B4 y A5 (manga), tira vertical (webtoon) y 16:9 (storyboard). Hoy todo usa A4 | M | E (B) | ✅ 10-12-2026 (formato por disciplina y selector por página en blanco; A4 antiguos intactos; sin cambiar las tablas de Dexie; respaldo sigue en v3) |
 | 1.4 | **Biblioteca con miniaturas y búsqueda** | S | E (B) | 🟢 (hoy la Biblioteca no tiene buscador ni miniaturas; las escenas y planos sí tienen miniatura desde la 1.2) |
 | 1.5 | **Rotación del lienzo con dos dedos** | S | E (B) | 🟢 (hoy el lienzo hace zoom y desplazamiento, no rota) |
-| 1.6 | **Modo Demo**: espacio de trabajo aislado con los proyectos de ejemplo, sin tocar proyectos reales | M | N (aprobado) | 🟢 **siguiente** (se puede hacer con una base de datos aparte con las mismas tablas, sin cambiar el esquema congelado) |
+| 1.6 | **Modo Demo**: espacio de trabajo aislado con los proyectos de ejemplo, sin tocar proyectos reales | M | N (aprobado) | ✅ 11-12-2026 (botón «Probar Modo Demo» en la Biblioteca; franja amarilla con «Reiniciar demo» y «Salir»; usa una base de datos aparte con las mismas tablas, sin cambiar el esquema; sin recordatorio de respaldo dentro de la demo; 7 pruebas confirman que no toca los proyectos reales) |
 
 ## Bloque 2 — Tantō y onboarding
 | # | Tarea | Tamaño | Origen | Estado |
@@ -44,7 +44,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
 | 4.1a | **Nuevo guion del video**: explicativo, convincente, con lo exclusivo de la app; no necesita mostrar todas las capas | M | N | ✅ 11-12-2026 (`docs/GUION_VIDEO.md`, 90 s, Storyboard primero; reemplaza a `DEMO_60S.md`) |
-| 4.1b | **Grabación del video** con el guion aprobado | M | N | ⏳ después de 1.6 (Modo Demo) y 3.1 (estilo visual). Pasos de lógica del guion protegidos por `src/core/videoScript.test.ts`; la página de manga del ejemplo abre en B4 |
+| 4.1b | **Grabación del video** con el guion aprobado | M | N | ⏳ después de 3.1 (estilo visual; el Modo Demo 1.6 ya está). Pasos de lógica del guion protegidos por `src/core/videoScript.test.ts`; la página de manga del ejemplo abre en B4 |
 | 4.2 | **One-pager ejecutivo** (problema, solución, modelo de negocio, tracción) | S | E | 🟢 |
 | 4.3 | **Carpeta común de postulación** (presentación, presupuesto, equipo) | M | C | ⏳ después de 4.2 |
 
@@ -53,7 +53,7 @@ GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundad
 
 ## Orden recomendado
 Revisado el 11-12-2026 con las decisiones de esa fecha: primero lo que se ve en el video y en la postulación.
-0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → **1.6** (en curso) → 4.1a ✅ → 3.1 → 4.2 → 2.2 → **4.1b grabación** → 2.4 → 1.4 → 1.5 → 0.3 → 3.2 → 3.3. La 3.4 (tablet) se hace el 12-12-2026; la 0.4 la hacen ustedes cuando hablen con Omar.
+0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → 1.6 ✅ → 4.1a ✅ → 3.1 → 4.2 → 2.2 → **4.1b grabación** → 2.4 → 1.4 → 1.5 → 0.3 → 3.2 → 3.3. La 3.4 (tablet) se hace el 12-12-2026; la 0.4 la hacen ustedes cuando hablen con Omar.
 
 ## Decisiones pendientes de ustedes
 1. **0.4 Preguntas para Omar:** Tamagotchi en Configuración, repositorio en GitHub y nombres de los pinceles de entintado.

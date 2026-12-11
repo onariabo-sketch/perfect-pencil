@@ -158,6 +158,17 @@ export const esCL = {
       testScene: 'Escena de prueba',
     },
   },
+  demo: {
+    enter: 'Probar Modo Demo',
+    enterHint: 'Abre los proyectos de ejemplo en un espacio aparte. Tus proyectos no se tocan.',
+    banner: 'Estás en el Modo Demo: puedes cambiar o borrar lo que quieras. Tus proyectos reales no se tocan.',
+    reset: 'Reiniciar demo',
+    resetConfirm: '¿Reiniciar la demo? Se borran los cambios hechos en el Modo Demo y vuelven los ejemplos originales.',
+    resetAction: 'Sí, reiniciar',
+    cancel: 'Cancelar',
+    exit: 'Salir del Modo Demo',
+    resetFailed: 'No se pudo reiniciar la demo. Cierra las otras pestañas de Perfect Pencil e inténtalo de nuevo.',
+  },
   source: {
     label: 'Texto fuente',
     placeholder: {

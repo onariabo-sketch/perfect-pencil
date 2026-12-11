@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 11-12-2026. Verificado en este computador: `npm run build` correcto y **258 de 258 pruebas** pasan (31 archivos). Lista de tareas: `docs/tareas.md`.
+Última actualización: 11-12-2026. Verificado en este computador: `npm run build` correcto y **270 de 270 pruebas** pasan (33 archivos). Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**
@@ -31,6 +31,12 @@
   - exportar e importar `.json` (formato v3; lee también v1 y v2);
   - pedido de almacenamiento persistente;
   - recordatorio cada 7 días.
+- **Modo Demo (tarea 1.6):**
+  - botón «Probar Modo Demo» en la Biblioteca; se abre un espacio aparte con los 3 proyectos de ejemplo;
+  - franja amarilla visible en todas las pantallas, con «Reiniciar demo» (pide confirmación y vuelve a los ejemplos originales) y «Salir del Modo Demo»;
+  - usa una segunda base de datos con las mismas tablas (sin cambiar el esquema); reiniciar solo puede borrar esa base;
+  - dentro de la demo no aparece el recordatorio de respaldo, y exportar ahí no cuenta como respaldo de los proyectos reales;
+  - la configuración (perfil, registro de Tantō, modo PC o tablet) se comparte entre los dos espacios.
 
 ## Pantalla 2 — Estudio de Escena: etapas 2A, 2B y 2C
 - **2A, lienzo y trazo:**
@@ -78,7 +84,6 @@
   - Tamagotchi como forma de Tantō.
 - **Onboarding:** reformulado (propuesta aprobada el 11-12-2026; falta programarla, tarea 2.2).
 - **Demo y postulación:**
-  - Modo Demo aislado;
   - dirección de arte;
   - guion del video;
   - one-pager.

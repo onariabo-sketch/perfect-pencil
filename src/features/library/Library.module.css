@@ -285,3 +285,16 @@
 .subtle:hover {
   background: var(--surface-2);
 }
+
+/* Demo Mode entry (task 1.6) */
+.demoEntry {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.demoHint {
+  color: var(--text-muted);
+  font-size: 14px;
+}
