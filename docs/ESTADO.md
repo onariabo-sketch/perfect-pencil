@@ -91,7 +91,7 @@
 - **Demo y postulación:**
   - dirección de arte;
   - guion del video;
-  - one-pager.
+  - one-pager: borrador listo (`docs/one-pager.md`, tarea 4.2); faltan los datos marcados [POR CONFIRMAR].
 
 ## Riesgos conocidos
 - **No se ha probado en una tablet física:** lápiz, tacto, instalación como app y el cajón de capas.

@@ -16,3 +16,12 @@ Datos que salieron contradictorios, desactualizados o de fuentes no oficiales. N
 | 10 | Créditos de Microsoft for Startups | USD 1.000 al entrar; USD 5.000 con verificación; "hasta USD 150.000" en marketing | Portal de Microsoft for Startups | Tramos y requisitos de cada tramo |
 
 Regla de trabajo: un dato de esta lista no pasa a los documentos de postulación ni a la memoria de Claude hasta que alguien lo confirme en la fuente oficial.
+
+## Agregados en la tarea 4.2 (one-pager, 11-12-2026)
+| # | Dato dudoso | Qué dicen las fuentes | Dónde verificar | Qué buscar |
+|---|---|---|---|---|
+| 11 | Duración del video demo | La especificación dice 60 s; `GUION_VIDEO.md` (aprobado) dice 90 s | Bases de Semilla Inicia | Si Corfo pide una duración fija |
+| 12 | Qué pasa desde el 25-12-2026 | La especificación: construir con Supabase y dinero propio; `decisiones.md`: sin decidir | Conversación con Omar | Si cambia la regla de $0 y sin servidor |
+| 13 | Tamaño del mercado | Ningún documento trae cifras | Informes de la industria del manga y el webtoon con fuente citable | Una cifra con fuente para el one-pager |
+| 14 | Precio y planes | La especificación habla de suscripción; precio sin decidir | Decisión de Pepe y Omar (tarea 4.3) | Planes, precio en pesos y proyección de usuarios |
+| 15 | Monto, aporte y duración del proyecto | No hay datos propios; los topes de Corfo están en las filas 2 y 3 | Bases vigentes de Semilla Inicia | Cuánto pedir, cuánto aporte propio y por cuántos meses |

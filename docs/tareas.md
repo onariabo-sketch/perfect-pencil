@@ -45,7 +45,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 |---|---|---|---|---|
 | 4.1a | **Nuevo guion del video**: explicativo, convincente, con lo exclusivo de la app; no necesita mostrar todas las capas | M | N | ✅ 11-12-2026 (`docs/GUION_VIDEO.md`, 90 s, Storyboard primero; reemplaza a `DEMO_60S.md`) |
 | 4.1b | **Grabación del video** con el guion aprobado | M | N | ⏳ después de 3.1 (estilo visual; el Modo Demo 1.6 ya está). Pasos de lógica del guion protegidos por `src/core/videoScript.test.ts`; la página de manga del ejemplo abre en B4 |
-| 4.2 | **One-pager ejecutivo** (problema, solución, modelo de negocio, tracción) | S | E | 🟢 |
+| 4.2 | **One-pager ejecutivo** (problema, solución, modelo de negocio, tracción) | S | E | ✅ 11-12-2026 (`docs/one-pager.md`; precios, mercado, monto y equipo quedan marcados [POR CONFIRMAR]) |
 | 4.3 | **Carpeta común de postulación** (presentación, presupuesto, equipo) | M | C | ⏳ después de 4.2 |
 
 ## Más adelante
@@ -53,7 +53,7 @@ GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundad
 
 ## Orden recomendado
 Revisado el 11-12-2026 con las decisiones de esa fecha: primero lo que se ve en el video y en la postulación.
-0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → 1.6 ✅ → 4.1a ✅ → 3.1 🟡 (propuesta lista; aplicarla cuando Omar elija) → 4.2 → 2.2 → **4.1b grabación** → 2.4 → 1.4 → 1.5 → 0.3 → 3.2 → 3.3. La 3.4 (tablet) se hace el 12-12-2026; la 0.4 la hacen ustedes cuando hablen con Omar.
+0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → 1.6 ✅ → 4.1a ✅ → 3.1 🟡 (propuesta lista; aplicarla cuando Omar elija) → 4.2 ✅ → 2.2 → **4.1b grabación** → 2.4 → 1.4 → 1.5 → 0.3 → 3.2 → 3.3. La 3.4 (tablet) se hace el 12-12-2026; la 0.4 la hacen ustedes cuando hablen con Omar.
 
 ## Decisiones pendientes de ustedes
 1. **0.4 Preguntas para Omar:** Tamagotchi en Configuración, repositorio en GitHub y nombres de los pinceles de entintado.
