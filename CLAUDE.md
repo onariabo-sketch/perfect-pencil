@@ -75,3 +75,6 @@ decidir algo que no esté en este archivo.
 - No construyas nada (C) ni `optional_unconfirmed`. No cambies decisiones (A).
 - Los usuarios (Pepe y Omar) no son programadores: explica en lenguaje simple qué
   cambió y qué deben decidir.
+- Una sesión por tarea grande. Al cerrar una tarea, actualiza `docs/tareas.md` y
+  `docs/ESTADO.md`, di cuál es la siguiente tarea de la lista y recomienda seguirla en
+  una sesión nueva (ofrécete a abrirla). Tareas chicas pueden seguir en la misma sesión.
