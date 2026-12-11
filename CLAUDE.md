@@ -12,7 +12,7 @@ decidir algo que no esté en este archivo.
 - Pantalla 2 (Estudio de Escena): etapas 2A (lienzo y trazo), 2B (Capa Cero) y 2C (capas
   de dibujo, hasta 8, con respaldo v3) entregadas; plan en `docs/PLAN_PANTALLA_2.md`.
   Trabaja una etapa a la vez y espera la aprobación del fundador antes de pasar a la
-  siguiente. Pendiente de 2C: repetir la medición de latencia con la ventana a la vista.
+  siguiente.
   Lo siguiente se elige según el orden de `docs/tareas.md`.
 - No construyas Pantalla 3 (Mesa Editorial) hasta que el fundador lo pida.
 - Objetivo de esta fase: una demo navegable y un video para postular a fondos (Corfo

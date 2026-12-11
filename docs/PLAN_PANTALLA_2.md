@@ -146,15 +146,26 @@ anotar "Entregado (2C)" aquí, actualizar `docs/ESTADO.md` y `docs/tareas.md` (1
   activa y capas de arriba con los bordes de la Capa Cero). Mientras se dibuja solo se
   repinta la capa activa, así el costo del trazo no crece con el número de capas.
 
-### Latencia (2C)
-- La medición completa con `?latency` no fue confiable en esta sesión: el navegador de
-  pruebas estaba en segundo plano y entregaba 2 cuadros por segundo (dio ~500 ms, que es
-  solo la espera del cuadro). Hay que repetirla con la ventana a la vista.
-- Costo medido del trabajo nuevo por cuadro (repintar la punta del trazo y apilar las tres
-  imágenes, a 1280 × 800 y forzando que termine el dibujo): 1 capa, mediana 0,6 ms
-  (p95 1,1 ms); 8 capas con 320 trazos, mediana 1,3–1,7 ms (p95 1,9–2,8 ms). Un cuadro a
-  60 Hz dura 16,7 ms, así que se espera una latencia cercana a la de 2A (mediana 9,1 ms)
-  más 1–2 ms. Repintado completo con 8 capas y 320 trazos: 9,2 ms.
+### Latencia medida (2C)
+Medida el 10-12-2026 con `?latency`, el navegador a la vista (61 cuadros por segundo),
+página de 1280 × 800 en modo PC solo y 10 trazos de 60 muestras cada 8 ms por medición
+(600 muestras). Misma medida que en 2A: desde el evento del puntero hasta el cuadro siguiente.
+
+| Caso | Mediana | p95 | Máximo |
+|---|---|---|---|
+| 2A, sin capas (referencia) | 9,1 ms | 16,0 ms | 17,1 ms |
+| 1 capa | 8,4 ms | 15,9 ms | 21,4 ms |
+| 2 capas, dibujando en la de arriba | 8,4 ms | 16,0 ms | 23,4 ms |
+| 4 capas, dibujando en la de arriba | 8,6 ms | 16,0 ms | 22,8 ms |
+| 4 capas, dibujando en una del medio (dos veces) | 8,7–8,8 ms | 16,0–16,1 ms | 23,3–26,2 ms |
+
+- La mediana y el p95 quedan iguales a los de 2A: las capas no hacen más lento el trazo.
+- El máximo sube 5–9 ms, siempre por debajo de dos cuadros. Mientras se medía, el navegador
+  de pruebas mostró pausas propias de hasta 28 ms entre cuadros, así que parte de ese máximo
+  viene del entorno y no de la app. Conviene repetir la medición en una tablet real.
+- Costo agregado por cuadro (repintar la punta del trazo y apilar las tres imágenes):
+  0,6 ms con 1 capa y 1,3–1,7 ms con 8 capas y 320 trazos. Repintado completo con 8 capas
+  y 320 trazos: 9,2 ms.
 
 ## Todavía no
 Perspectiva 0P–3P, maniquíes 3D, color y luz, exportación.
