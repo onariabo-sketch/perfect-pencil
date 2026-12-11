@@ -67,7 +67,7 @@ Revisión completa con Pepe el 11-12-2026: ya no queda ninguna fila en "¿?". Lo
 | Exportar a `.psd` con capas: promesa firme del producto (se presenta así en las postulaciones; no se programa para la demo) | A |
 | Capas en la Pantalla 2: deben funcionar en la demo de la app; el video no necesita mostrarlas todas | A |
 | Video: no existe; el guion `DEMO_60S.md` se reescribió en `GUION_VIDEO.md` (11-12-2026) para que sea explicativo, convenza y muestre lo exclusivo de la app | A |
-| Tipo de obra que encabeza el video: híbrido, Storyboard primero (decisión del fundador del 06-12-2026, en `DEMO_60S.md`; tema abierto de la especificación). Se revisa al escribir el guion nuevo (tarea 4.1) | A (rev. 11-12-2026) |
+| Tipo de obra que encabeza el video: híbrido, Storyboard primero (decisión del fundador del 06-12-2026, en `DEMO_60S.md`; tema abierto de la especificación). Confirmado en el guion nuevo (`GUION_VIDEO.md`) | A (rev. 11-12-2026) |
 | Sin servidor durante la demo | A |
 | Marca "Perfect Pencil": riesgo aceptado (rubro distinto al de Faber-Castell); plan B: cambiar el nombre | A |
 | La demo podrá servir más adelante para recoger opiniones de autores; hoy no es foco y no hay meta de 15 artistas (une dos filas que se contradecían) | A (rev. 11-12-2026) |
