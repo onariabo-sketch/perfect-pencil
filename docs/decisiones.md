@@ -20,7 +20,7 @@
 | Rotación del lienzo con dos dedos | B (C4 original de Omar) |
 | Nombres exactos de los 3 pinceles de entintado | C — hasta que Omar los confirme |
 | Capa Cero: se audita y se extiende (dividir, unir, mover borde, aviso de gesto no reconocido, vínculo a cuadro); prohibido reescribirla | Instrucción de trabajo (10-12-2026) |
-| Maestro 3 (C4–C6) congelado hasta aprobar el esquema único de Dexie (proyectos, cuadros, estados, miniaturas, viñetas, capas) | Instrucción de trabajo (10-12-2026) |
+| Maestro 3 (C4–C6) congelado hasta aprobar el esquema único de Dexie (proyectos, cuadros, estados, miniaturas, viñetas, capas). Aclarado por Pepe el 11-12-2026: lo congelado son los cambios al esquema; las partes de C4–C6 que no lo cambian se pueden hacer (C5, plantillas, ya hecha en la tarea 1.3 sin cambiar el esquema) | Instrucción de trabajo (10-12-2026) |
 
 ## Tantō
 | Decisión | Etiqueta |
