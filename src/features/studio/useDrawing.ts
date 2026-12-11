@@ -13,6 +13,7 @@ import {
   setLayerOpacity,
   setLayerVisible,
 } from '../../core/studio/layers';
+import { sheetKey, type SheetTarget } from '../../core/studio/sheets';
 import { emptyDrawing, type Drawing, type Stroke } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
@@ -23,13 +24,19 @@ type Steps = Pick<History, 'past' | 'future'>;
 
 const layerName = (n: number) => fill(t.studio.layers.defaultName, { n: String(n) });
 
-/** The project's page drawing, autosaved, with undo/redo for the session. */
-export function useDrawing(projectId: string) {
+/**
+ * The project's general page, or the sheet of one scene or shot when `target`
+ * is given; autosaved, with undo/redo for the session. A sheet is only stored
+ * once something is drawn on it.
+ */
+export function useDrawing(projectId: string, target?: SheetTarget) {
   const { value, setValue, status } = useAutosave<Drawing>(
-    `drawing:${projectId}`,
+    target ? `sheet:${projectId}:${sheetKey(target)}` : `drawing:${projectId}`,
     emptyDrawing(layerName(1)),
-    async () => (await projectRepo.getDrawing(projectId)) ?? emptyDrawing(layerName(1)),
-    (d) => projectRepo.saveDrawing(projectId, d),
+    async () =>
+      (target ? (await projectRepo.getSheet(projectId, target))?.drawing : await projectRepo.getDrawing(projectId)) ??
+      emptyDrawing(layerName(1)),
+    (d) => (target ? projectRepo.saveSheet(projectId, target, d) : projectRepo.saveDrawing(projectId, d)),
   );
   const [steps, setSteps] = useState<Steps>({ past: [], future: [] });
   /** Repeated edits with the same key (a slider being dragged) make one undo step. */

@@ -132,6 +132,7 @@ export function App() {
             onCopilotCount={onCopilotCount}
             onProjectChange={setProject}
             screen={screen}
+            onScreenChange={setScreen}
           />
         </div>
       ) : settingsOpen ? null : (

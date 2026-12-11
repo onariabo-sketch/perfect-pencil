@@ -77,6 +77,27 @@ describe('backup format', () => {
     expect(bad).toEqual({ ok: false, error: 'invalid' });
   });
 
+  it('carries scene and shot sheets (still version 3) and rejects broken ones', () => {
+    const blank = {
+      width: 2100,
+      height: 2970,
+      layers: [{ id: 'l1', name: FIRST, visible: true, locked: false, opacity: 1, strokes: [] }],
+      activeLayerId: 'l1',
+    };
+    const sheets = { 'scene:a': { drawing: blank, inked: true, updatedAt: 3 }, 'shot:b': { drawing: blank, inked: false, updatedAt: 4 } };
+    const ok = parseBackup(serializeBackup(createBackup([bundle('a', { sheets })], now)), FIRST);
+    expect(ok.ok && ok.backup.formatVersion).toBe(3);
+    expect(ok.ok && ok.backup.projects[0]?.sheets).toEqual(sheets);
+    // A file without sheets (every older v3 file) is still valid.
+    const none = parseBackup(serializeBackup(createBackup([bundle('a')], now)), FIRST);
+    expect(none.ok && 'sheets' in none.backup.projects[0]!).toBe(false);
+    const bad = parseBackup(
+      serializeBackup(createBackup([bundle('a', { sheets: { 'page:a': sheets['scene:a'] } } as never)], now)),
+      FIRST,
+    );
+    expect(bad).toEqual({ ok: false, error: 'invalid' });
+  });
+
   it('rejects unknown versions', () => {
     const file = { ...createBackup([bundle('a')], now), formatVersion: 4 };
     expect(parseBackup(JSON.stringify(file), FIRST)).toEqual({ ok: false, error: 'unknownVersion' });

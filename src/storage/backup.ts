@@ -32,7 +32,8 @@ export function createBackupStore(db: PerfectPencilDB, copySuffix: string, first
       ...(storyboard ? { storyboard: storyboard.storyboard } : {}),
       ...(narrative ? { narrative: narrative.narrative } : {}),
       // Drawings saved before layers existed leave as one layer (backup v3).
-      ...(drawing ? { drawing: normalizeDrawing(drawing.drawing as Drawing | LegacyDrawing, firstLayerName) } : {}),
+      ...(drawing?.drawing ? { drawing: normalizeDrawing(drawing.drawing as Drawing | LegacyDrawing, firstLayerName) } : {}),
+      ...(drawing?.sheets && Object.keys(drawing.sheets).length > 0 ? { sheets: drawing.sheets } : {}),
       copilot: copilot?.state ?? initialCopilotState,
     };
   }
@@ -73,7 +74,14 @@ export function createBackupStore(db: PerfectPencilDB, copySuffix: string, first
         await db.sources.put({ projectId: id, text: bundle.sourceText, updatedAt: time });
         if (bundle.storyboard) await db.storyboards.put({ projectId: id, storyboard: bundle.storyboard, updatedAt: time });
         if (bundle.narrative) await db.narratives.put({ projectId: id, narrative: bundle.narrative, updatedAt: time });
-        if (bundle.drawing) await db.drawings.put({ projectId: id, drawing: bundle.drawing, updatedAt: time });
+        if (bundle.drawing || bundle.sheets) {
+          await db.drawings.put({
+            projectId: id,
+            ...(bundle.drawing ? { drawing: bundle.drawing } : {}),
+            ...(bundle.sheets ? { sheets: bundle.sheets } : {}),
+            updatedAt: time,
+          });
+        }
         await db.copilot.put({ projectId: id, state: bundle.copilot });
         return id;
       });

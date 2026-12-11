@@ -58,6 +58,43 @@ describe('project repository', () => {
     expect(await repo.getDrawing(p.id)).toBeUndefined();
   });
 
+  it('keeps a sheet per scene or shot apart from the general page', async () => {
+    const p = await repo.create({ name: 'Hojas', discipline: 'manga' });
+    const scene = { kind: 'scene', id: 'sc1' } as const;
+    const shot = { kind: 'shot', id: 'sh1' } as const;
+    const page = emptyDrawing('Capa 1');
+    const sketch = { ...emptyDrawing('Capa 1'), activeLayerId: 'layer-1', width: 2000 };
+    expect(await repo.listSheets(p.id)).toEqual({});
+    expect(await repo.getSheet(p.id, scene)).toBeUndefined();
+
+    clock = 2_000;
+    await repo.saveSheet(p.id, scene, sketch);
+    expect(await repo.getSheet(p.id, scene)).toEqual({ drawing: sketch, inked: false, updatedAt: 2_000 });
+    expect((await repo.get(p.id))!.updatedAt).toBe(2_000);
+    // Only a sheet: the project has no general page yet.
+    expect(await repo.getDrawing(p.id)).toBeUndefined();
+
+    // Saving the general page keeps the sheets, and the other way round.
+    await repo.saveDrawing(p.id, page);
+    await repo.saveSheet(p.id, shot, page);
+    expect(await repo.getDrawing(p.id)).toEqual(page);
+    expect(Object.keys(await repo.listSheets(p.id)).sort()).toEqual(['scene:sc1', 'shot:sh1']);
+
+    // The inked mark survives later saves of the drawing.
+    await repo.setInked(p.id, scene, true, page);
+    await repo.saveSheet(p.id, scene, page);
+    expect(await repo.getSheet(p.id, scene)).toMatchObject({ drawing: page, inked: true });
+    await repo.setInked(p.id, scene, false, page);
+    expect((await repo.getSheet(p.id, scene))!.inked).toBe(false);
+
+    // Marking a sheet never drawn creates it blank.
+    await repo.setInked(p.id, { kind: 'scene', id: 'new' }, true, page);
+    expect(await repo.getSheet(p.id, { kind: 'scene', id: 'new' })).toMatchObject({ drawing: page, inked: true });
+
+    await repo.remove(p.id);
+    expect(await repo.listSheets(p.id)).toEqual({});
+  });
+
   it('deletes a project', async () => {
     const p = await repo.create({ name: 'Temp', discipline: 'manhua' });
     await repo.remove(p.id);

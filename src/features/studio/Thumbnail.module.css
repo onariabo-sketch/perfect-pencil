@@ -1,0 +1,72 @@
+.thumb,
+.blank {
+  display: block;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.blank {
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--bg) 6px 12px);
+}
+
+.preview {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.notStarted {
+  color: var(--text-muted);
+}
+
+.sketch {
+  border-color: #2e86de;
+  color: #8cc4ff;
+}
+
+.inked {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.draw {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.draw:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.draw:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

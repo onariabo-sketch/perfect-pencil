@@ -84,6 +84,28 @@ describe('backup store', () => {
     await other.delete();
   });
 
+  it('carries the scene and shot sheets, even for a project without a general page', async () => {
+    const [first, second] = await repo.list();
+    const blank = { width: 2100, height: 2970, layers: [{ id: 'l1', name: 'Capa 1', visible: true, locked: false, opacity: 1, strokes: [] }], activeLayerId: 'l1' };
+    await repo.saveSheet(first!.id, { kind: 'scene', id: 'sc1' }, blank);
+    await repo.setInked(first!.id, { kind: 'scene', id: 'sc1' }, true, blank);
+    await repo.saveSheet(second!.id, { kind: 'shot', id: 'sh1' }, blank);
+    const parsed = parseBackup(await exportFile(), 'Capa 1');
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.backup.formatVersion).toBe(3);
+
+    const other = new PerfectPencilDB(`backup-sheets-${counter}`);
+    const target = createBackupStore(other, ' (copia)');
+    for (const b of parsed.backup.projects) await target.importBundle(b, 'new');
+    const targetRepo = createProjectRepo(other);
+    expect(await targetRepo.getSheet(first!.id, { kind: 'scene', id: 'sc1' })).toMatchObject({ drawing: blank, inked: true });
+    expect(await targetRepo.getSheet(second!.id, { kind: 'shot', id: 'sh1' })).toMatchObject({ drawing: blank, inked: false });
+    expect(await targetRepo.getDrawing(second!.id)).toBeUndefined();
+    // A project with no sheets exports without the field.
+    expect((await store.exportProjects()).filter((b) => b.sheets)).toHaveLength(2);
+    await other.delete();
+  });
+
   it('exports one project or all of them', async () => {
     const [first] = await repo.list();
     expect(await store.exportProjects([first!.id])).toHaveLength(1);

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 10-12-2026. Verificado en este computador: `npm run build` correcto y **223 de 223 pruebas** pasan (28 archivos). Lista de tareas: `docs/tareas.md`.
+Última actualización: 10-12-2026. Verificado en este computador: `npm run build` correcto y **234 de 234 pruebas** pasan (29 archivos). Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**
@@ -54,14 +54,18 @@
   - panel al costado en PC, cajón en modo Tablet sola;
   - los dibujos y respaldos antiguos se abren como «Capa 1».
   - Latencia medida con 4 capas: mediana 8,7 ms (igual que en 2A).
+- **«Dibujar esta escena» (tarea 1.2):**
+  - cada escena y cada plano de la Bóveda tiene botón, miniatura y estado (sin empezar, boceto, entintado);
+  - el Estudio se abre en una hoja propia de esa escena o plano, con su contexto arriba (tensión y resumen, o tipo de plano, cámara, duración y diálogo) y el botón para volver;
+  - «Entintado» lo marca el usuario; la miniatura se dibuja desde los trazos;
+  - las hojas viven en el registro del dibujo del proyecto (sin cambiar las tablas) y viajan en el respaldo v3.
 
 ## Pantalla 3 — Mesa Editorial y Exportación: no construida
 
 ## Pendiente principal (detalle en `docs/tareas.md`)
 - **Estudio:**
   - plantillas de página (hoy todo es A4);
-  - rotación del lienzo;
-  - flujo «Dibujar esta escena».
+  - rotación del lienzo.
 - **Tantō e idioma:**
   - voz más asertiva;
   - que la interfaz y Tantō cambien de idioma según el proyecto (hoy hay uno solo, así que todavía no se nota);
@@ -81,6 +85,7 @@
 - **Modo Sigilo limitado:** solo reacciona a descartes; no detecta fatiga.
 - **Tantō y personajes:** solo reconoce a los personajes que hablan.
 - **Parser heurístico:** los formatos de guion muy raros pueden cortar mal las escenas. Todo se puede editar.
-- **Carga inicial:** el archivo principal pesa unos 505 KB.
+- **Carga inicial:** el archivo principal pesa unos 527 KB.
+- **Hojas por escena en un solo registro:** con muchas escenas muy dibujadas, el guardado automático se hará más lento; pasarán a su propia tabla cuando se apruebe el esquema único de Dexie.
 - **Modo doble pantalla:** no construido (PC + tableta con pantalla).
 - **Equipo:** sin cofundador técnico.

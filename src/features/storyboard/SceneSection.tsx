@@ -19,6 +19,7 @@ import {
   splitDialogue,
   updateShot,
 } from '../../core/storyboard/edit';
+import { sheetKey, type SceneSheets, type SheetTarget } from '../../core/studio/sheets';
 import type { Storyboard, StoryboardScene } from '../../core/storyboard/types';
 import { t } from '../../i18n';
 import { fill, formatSeconds } from '../../i18n/format';
@@ -31,11 +32,13 @@ interface Props {
   scene: StoryboardScene;
   number: number;
   apply: (next: Storyboard, options?: ApplyOptions) => void;
+  sheets: SceneSheets;
+  onDraw: (target: SheetTarget) => void;
 }
 
 export const sceneAnchor = (id: string) => `scene-${id}`;
 
-export function SceneSection({ storyboard: sb, scene, number, apply }: Props) {
+export function SceneSection({ storyboard: sb, scene, number, apply, sheets, onDraw }: Props) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -80,6 +83,8 @@ export function SceneSection({ storyboard: sb, scene, number, apply }: Props) {
                   onSplit={() => apply(splitDialogue(sb, shot.id))}
                   onMerge={() => apply(mergeWithNext(sb, shot.id))}
                   onDelete={() => apply(deleteShot(sb, shot.id))}
+                  sheet={sheets[sheetKey({ kind: 'shot', id: shot.id })]}
+                  onDraw={() => onDraw({ kind: 'shot', id: shot.id })}
                 />
               ))}
             </div>

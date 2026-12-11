@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { fill, formatSeconds } from '../../i18n/format';
 import { SaveIndicator } from '../vault/SaveIndicator';
 import { GenerationBar } from './GenerationBar';
+import type { SceneSheets, SheetTarget } from '../../core/studio/sheets';
 import { SceneSection } from './SceneSection';
 import type { ShotGeneration } from './useShotGeneration';
 import type { StoryboardState } from './useStoryboard';
@@ -14,9 +15,12 @@ interface Props {
   sourceText: string;
   tabs: ReactNode;
   gen: ShotGeneration;
+  /** Shot sheets, for the thumbnail and status of each card. */
+  sheets: SceneSheets;
+  onDraw: (target: SheetTarget) => void;
 }
 
-export function StoryboardView({ state, sourceText, tabs, gen }: Props) {
+export function StoryboardView({ state, sourceText, tabs, gen, sheets, onDraw }: Props) {
   const { storyboard, status, apply, undo, canUndo } = state;
   const hasText = sourceText.trim().length > 0;
 
@@ -60,6 +64,8 @@ export function StoryboardView({ state, sourceText, tabs, gen }: Props) {
               scene={scene}
               number={i + 1}
               apply={apply}
+              sheets={sheets}
+              onDraw={onDraw}
             />
           ))
         )}

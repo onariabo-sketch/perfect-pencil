@@ -3,6 +3,7 @@ import type { Project } from '../core/project';
 import type { CopilotState } from '../core/copilot/stealth';
 import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
+import type { SceneSheets } from '../core/studio/sheets';
 import type { Drawing } from '../core/studio/types';
 
 export const DB_NAME = 'perfect-pencil';
@@ -28,10 +29,16 @@ export interface ProjectNarrative {
   updatedAt: number;
 }
 
-/** Scene Studio (Screen 2) page drawing of a project. */
+/**
+ * Scene Studio (Screen 2) drawings of a project: the general page and, since
+ * task 1.2, one sheet per scene or shot. Both are fields of the same record,
+ * so the table schema is unchanged.
+ */
 export interface ProjectDrawing {
   projectId: string;
-  drawing: Drawing;
+  /** Absent when only scene sheets were drawn. */
+  drawing?: Drawing;
+  sheets?: SceneSheets;
   updatedAt: number;
 }
 

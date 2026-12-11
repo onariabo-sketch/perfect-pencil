@@ -1,9 +1,12 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useState } from 'react';
+import { sheetStatus, type SceneSheet } from '../../core/studio/sheets';
 import { CAMERA_MOVES, SHOT_TYPES, type CameraMove, type Shot, type ShotType } from '../../core/storyboard/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
+import { StatusBadge, Thumbnail } from '../studio/Thumbnail';
+import thumbStyles from '../studio/Thumbnail.module.css';
 import styles from './Storyboard.module.css';
 
 interface Props {
@@ -15,6 +18,9 @@ interface Props {
   onSplit: () => void;
   onMerge: () => void;
   onDelete: () => void;
+  /** This shot's drawing sheet, if any ("Dibujar este plano"). */
+  sheet: SceneSheet | undefined;
+  onDraw: () => void;
 }
 
 const MIN_DURATION = 0.5;
@@ -45,7 +51,8 @@ function DurationInput({ value, onCommit }: { value: number; onCommit: (v: numbe
   );
 }
 
-export function ShotCard({ shot, label, canSplit, canMerge, onChange, onSplit, onMerge, onDelete }: Props) {
+export function ShotCard({ shot, label, canSplit, canMerge, onChange, onSplit, onMerge, onDelete, sheet, onDraw }: Props) {
+  const status = sheetStatus(sheet);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: shot.id,
   });
@@ -102,9 +109,22 @@ export function ShotCard({ shot, label, canSplit, canMerge, onChange, onSplit, o
         </label>
       </div>
 
-      <div className={styles.frame} aria-hidden="true">
-        <span className={styles.frameNumber}>{label}</span>
-        <span>{t.storyboard.shotTypes[shot.shotType]}</span>
+      {sheet && status !== 'notStarted' ? (
+        <div className={styles.thumbFrame}>
+          <span className={styles.frameNumber}>{label}</span>
+          <Thumbnail drawing={sheet.drawing} width={72} />
+        </div>
+      ) : (
+        <div className={styles.frame} aria-hidden="true">
+          <span className={styles.frameNumber}>{label}</span>
+          <span>{t.storyboard.shotTypes[shot.shotType]}</span>
+        </div>
+      )}
+      <div className={styles.sheetRow}>
+        <StatusBadge status={status} />
+        <button type="button" className={thumbStyles.draw} onClick={onDraw}>
+          {t.studio.sheet.drawShot}
+        </button>
       </div>
 
       {shot.kind === 'dialogue' ? (

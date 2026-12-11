@@ -6,6 +6,7 @@ import { isDiscipline, MAX_PROJECT_NAME_LENGTH, type Project } from '../project'
 import type { DialogueLine } from '../screenplay/types';
 import type { Drawing } from '../studio/types';
 import { normalizeDrawing } from '../studio/layers';
+import { isSceneSheets, normalizeSheets, type SceneSheets } from '../studio/sheets';
 import { isAnyDrawing } from '../studio/validate';
 import { CAMERA_MOVES, SHOT_TYPES, type Shot, type Storyboard, type StoryboardScene } from '../storyboard/types';
 
@@ -17,7 +18,9 @@ import { CAMERA_MOVES, SHOT_TYPES, type Shot, type Storyboard, type StoryboardSc
  * (optional, so every v1 file is also a valid v2 file). v3 stores the drawing
  * as layers; v1–v2 drawings are read as one layer. A project may carry an
  * optional `locale` (any version); one this app doesn't know is dropped so the
- * project follows the general preference.
+ * project follows the general preference. Since task 1.2 a project may also
+ * carry optional `sheets` (one drawing per scene or shot); older v3 readers
+ * simply ignore them.
  */
 export const FORMAT_VERSION = 3;
 export const SUPPORTED_VERSIONS: readonly number[] = [1, 2, 3];
@@ -30,6 +33,8 @@ export interface ProjectBundle {
   storyboard?: Storyboard;
   narrative?: Narrative;
   drawing?: Drawing;
+  /** Scene and shot sheets ("Dibujar esta escena"). */
+  sheets?: SceneSheets;
   copilot: CopilotState;
 }
 
@@ -77,7 +82,8 @@ export function parseBackup(text: string, firstLayerName: string): ParseResult {
   const backup = data as unknown as BackupFile;
   const projects = backup.projects.map((b) => {
     const bundle = { ...b, project: withKnownLocale(b.project) };
-    return bundle.drawing ? { ...bundle, drawing: normalizeDrawing(bundle.drawing, firstLayerName) } : bundle;
+    const withDrawing = bundle.drawing ? { ...bundle, drawing: normalizeDrawing(bundle.drawing, firstLayerName) } : bundle;
+    return withDrawing.sheets ? { ...withDrawing, sheets: normalizeSheets(withDrawing.sheets, firstLayerName) } : withDrawing;
   });
   return { ok: true, backup: { ...backup, projects } };
 }
@@ -196,6 +202,7 @@ function isBundle(v: unknown): v is ProjectBundle {
     isOptional(v.storyboard, isStoryboard) &&
     isOptional(v.narrative, isNarrative) &&
     isOptional(v.drawing, isAnyDrawing) &&
+    isOptional(v.sheets, isSceneSheets) &&
     isCopilotState(v.copilot)
   );
 }

@@ -4,6 +4,7 @@ import { initialCopilotState, type CopilotState } from '../core/copilot/stealth'
 import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
 import { normalizeDrawing } from '../core/studio/layers';
+import { normalizeSheets, sheetKey, type SceneSheet, type SceneSheets, type SheetTarget } from '../core/studio/sheets';
 import type { Drawing, LegacyDrawing } from '../core/studio/types';
 import { t, type Locale } from '../i18n';
 import { fill } from '../i18n/format';
@@ -22,6 +23,24 @@ export interface NewProject {
 
 /** Project persistence. The UI talks to this, never to Dexie directly. */
 export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.now) {
+  const firstLayerName = () => fill(t.studio.layers.defaultName, { n: '1' });
+
+  /** Read-modify-write of one sheet, so the general page and the other sheets are kept. */
+  async function updateSheet(
+    projectId: string,
+    target: SheetTarget,
+    change: (current: SceneSheet | undefined) => Omit<SceneSheet, 'updatedAt'>,
+  ) {
+    const time = now();
+    await db.transaction('rw', db.projects, db.drawings, async () => {
+      const record = await db.drawings.get(projectId);
+      const key = sheetKey(target);
+      const sheets = { ...record?.sheets, [key]: { ...change(record?.sheets?.[key]), updatedAt: time } };
+      await db.drawings.put({ ...record, projectId, sheets, updatedAt: time });
+      await db.projects.update(projectId, { updatedAt: time });
+    });
+  }
+
   return {
     async list(): Promise<Project[]> {
       return db.projects.orderBy('updatedAt').reverse().toArray();
@@ -126,15 +145,38 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
     /** The page drawing; one saved before layers existed opens as "Capa 1". */
     async getDrawing(projectId: string): Promise<Drawing | undefined> {
       const saved = (await db.drawings.get(projectId))?.drawing as Drawing | LegacyDrawing | undefined;
-      return saved && normalizeDrawing(saved, fill(t.studio.layers.defaultName, { n: '1' }));
+      return saved && normalizeDrawing(saved, firstLayerName());
     },
 
+    /** Saves the general page; the scene sheets in the same record are kept. */
     async saveDrawing(projectId: string, drawing: Drawing): Promise<void> {
       const time = now();
       await db.transaction('rw', db.projects, db.drawings, async () => {
-        await db.drawings.put({ projectId, drawing, updatedAt: time });
+        const record = await db.drawings.get(projectId);
+        await db.drawings.put({ ...record, projectId, drawing, updatedAt: time });
         await db.projects.update(projectId, { updatedAt: time });
       });
+    },
+
+    /** Every scene and shot sheet of the project (for the thumbnails in the Vault). */
+    async listSheets(projectId: string): Promise<SceneSheets> {
+      const sheets = (await db.drawings.get(projectId))?.sheets;
+      return sheets ? normalizeSheets(sheets, firstLayerName()) : {};
+    },
+
+    async getSheet(projectId: string, target: SheetTarget): Promise<SceneSheet | undefined> {
+      const sheet = (await db.drawings.get(projectId))?.sheets?.[sheetKey(target)];
+      return sheet && { ...sheet, drawing: normalizeDrawing(sheet.drawing, firstLayerName()) };
+    },
+
+    /** Saves a sheet's drawing; its "inked" mark is kept. */
+    async saveSheet(projectId: string, target: SheetTarget, drawing: Drawing): Promise<void> {
+      await updateSheet(projectId, target, (s) => ({ drawing, inked: s?.inked ?? false }));
+    },
+
+    /** Marks or unmarks a sheet as inked; a sheet not drawn yet starts from `blank`. */
+    async setInked(projectId: string, target: SheetTarget, inked: boolean, blank: Drawing): Promise<void> {
+      await updateSheet(projectId, target, (s) => ({ drawing: s?.drawing ?? blank, inked }));
     },
 
     async getCopilotState(projectId: string): Promise<CopilotState> {

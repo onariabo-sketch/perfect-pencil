@@ -12,6 +12,8 @@ import type { ReactNode } from 'react';
 import { addScene, assignBeat, deleteScene, moveScene, setTemplate, updateScene } from '../../core/narrative/edit';
 import { TEMPLATE_IDS } from '../../core/narrative/templates';
 import type { TemplateId } from '../../core/narrative/types';
+import type { ReadingDirection } from '../../core/studio/panels';
+import { sheetKey, type SceneSheets, type SheetTarget } from '../../core/studio/sheets';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { SaveIndicator } from '../vault/SaveIndicator';
@@ -28,11 +30,15 @@ interface Props {
   sourceText: string;
   tabs: ReactNode;
   gen: SceneGeneration;
+  /** Scene sheets, for the thumbnail and status of each card. */
+  sheets: SceneSheets;
+  onDraw: (target: SheetTarget) => void;
+  direction: ReadingDirection;
 }
 
 export const narrativeSceneAnchor = (id: string) => `narrative-scene-${id}`;
 
-export function NarrativeView({ state, sourceText, tabs, gen }: Props) {
+export function NarrativeView({ state, sourceText, tabs, gen, sheets, onDraw, direction }: Props) {
   const { narrative, status, apply, undo, canUndo } = state;
   const hasText = sourceText.trim().length > 0;
 
@@ -112,6 +118,9 @@ export function NarrativeView({ state, sourceText, tabs, gen }: Props) {
                         }
                         onBeat={(beatId) => apply(assignBeat(narrative, scene.id, beatId))}
                         onDelete={() => apply(deleteScene(narrative, scene.id))}
+                        sheet={sheets[sheetKey({ kind: 'scene', id: scene.id })]}
+                        direction={direction}
+                        onDraw={() => onDraw({ kind: 'scene', id: scene.id })}
                       />
                     </div>
                   ))}

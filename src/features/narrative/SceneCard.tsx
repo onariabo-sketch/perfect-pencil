@@ -4,6 +4,9 @@ import { TEMPLATES, expectedScene } from '../../core/narrative/templates';
 import { MAX_TENSION, MIN_TENSION, type NarrativeScene, type TemplateId } from '../../core/narrative/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
+import type { ReadingDirection } from '../../core/studio/panels';
+import type { SceneSheet } from '../../core/studio/sheets';
+import { SheetPreview } from '../studio/Thumbnail';
 import { beatName } from './beatName';
 import styles from './Narrative.module.css';
 
@@ -15,9 +18,13 @@ interface Props {
   onChange: (patch: Partial<Pick<NarrativeScene, 'title' | 'summary' | 'tension'>>, coalesce?: string) => void;
   onBeat: (beatId: string | undefined) => void;
   onDelete: () => void;
+  /** This scene's drawing sheet, if any ("Dibujar esta escena"). */
+  sheet: SceneSheet | undefined;
+  direction: ReadingDirection;
+  onDraw: () => void;
 }
 
-export function SceneCard({ scene, number, count, templateId, onChange, onBeat, onDelete }: Props) {
+export function SceneCard({ scene, number, count, templateId, onChange, onBeat, onDelete, sheet, direction, onDraw }: Props) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: scene.id,
   });
@@ -93,6 +100,8 @@ export function SceneCard({ scene, number, count, templateId, onChange, onBeat, 
         rows={4}
         onChange={(e) => onChange({ summary: e.target.value }, `summary:${scene.id}`)}
       />
+
+      <SheetPreview sheet={sheet} label={t.studio.sheet.drawScene} width={64} direction={direction} onDraw={onDraw} />
     </article>
   );
 }

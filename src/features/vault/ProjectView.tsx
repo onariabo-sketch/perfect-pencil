@@ -5,6 +5,7 @@ import { engineFor } from '../../core/engine';
 import { usesDrawers, type LayoutMode, type PanelsOpen } from '../../core/layout';
 import type { Discipline, Project } from '../../core/project';
 import type { Screen } from '../../core/screens';
+import { sheetContext, sheetKey, type SceneSheets, type SheetTarget } from '../../core/studio/sheets';
 import { StudioView } from '../studio/StudioView';
 import { defaultLocale, t, type Locale } from '../../i18n';
 import { loadProfile } from '../../storage/preferences';
@@ -40,6 +41,8 @@ interface Props {
   /** The project changed outside this view (e.g. converted to another type). */
   onProjectChange: (project: Project) => void;
   screen: Screen;
+  /** Switches between the Vault and the Studio ("Dibujar esta escena" opens the Studio). */
+  onScreenChange: (screen: Screen) => void;
 }
 
 const ANCHORS = ['shot-', 'scene-', 'narrative-scene-'];
@@ -74,6 +77,7 @@ export function ProjectView({
   onCopilotCount,
   onProjectChange,
   screen,
+  onScreenChange,
 }: Props) {
   const source = useSourceText(project.id);
   const storyboard = useStoryboard(project.id);
@@ -84,6 +88,31 @@ export function ProjectView({
   const [tab, setTab] = useState<ViewTab>('text');
   const gen = useShotGeneration(storyboard, source.text);
   const sceneGen = useSceneGeneration(narrative, source.text);
+
+  // "Dibujar esta escena": the Studio opens on the sheet of one scene or shot.
+  const [sheetTarget, setSheetTarget] = useState<SheetTarget | null>(null);
+  const [sheets, setSheets] = useState<SceneSheets>({});
+  const drawSheet = (target: SheetTarget) => {
+    setSheetTarget(target);
+    onScreenChange('studio');
+  };
+  useEffect(() => {
+    if (screen !== 'vault') return;
+    let cancelled = false;
+    // Back in the Vault: fresh thumbnails, and the card just drawn comes into view.
+    projectRepo.listSheets(project.id).then((s) => !cancelled && setSheets(s), () => undefined);
+    if (sheetTarget) {
+      const id = sheetTarget.id;
+      setSheetTarget(null);
+      setTab('engine');
+      requestAnimationFrame(() => requestAnimationFrame(() => highlightTargets([id])));
+    }
+    return () => {
+      cancelled = true;
+    };
+    // Only when the screen changes; sheetTarget is read, not watched.
+  }, [screen, project.id]);
+  const sheetsProps = { sheets, onDraw: drawSheet };
 
   // Converting to Storyboard: keep the text and scenes, make the shots right away.
   const convertPending = useRef(false);
@@ -140,9 +169,16 @@ export function ProjectView({
   );
 
   const engineView = cinematic ? (
-    <StoryboardView state={storyboard} sourceText={source.text} tabs={tabs} gen={gen} />
+    <StoryboardView state={storyboard} sourceText={source.text} tabs={tabs} gen={gen} {...sheetsProps} />
   ) : (
-    <NarrativeView state={narrative} sourceText={source.text} tabs={tabs} gen={sceneGen} />
+    <NarrativeView
+      state={narrative}
+      sourceText={source.text}
+      tabs={tabs}
+      gen={sceneGen}
+      {...sheetsProps}
+      direction={project.discipline === 'manga' ? 'rtl' : 'ltr'}
+    />
   );
 
   const tree = cinematic ? (
@@ -161,10 +197,20 @@ export function ProjectView({
     >
       {screen === 'studio' ? (
         <StudioView
+          key={sheetTarget ? sheetKey(sheetTarget) : 'page'}
           projectId={project.id}
           mode={mode}
           discipline={project.discipline}
           scenes={cinematic ? undefined : (narrative.narrative?.scenes ?? [])}
+          sheet={
+            sheetTarget
+              ? {
+                  target: sheetTarget,
+                  context: sheetContext(sheetTarget, narrative.narrative, storyboard.storyboard),
+                  onBack: () => onScreenChange('vault'),
+                }
+              : undefined
+          }
         />
       ) : (
         <div className={frame.frame}>

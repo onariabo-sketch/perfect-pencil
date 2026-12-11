@@ -167,5 +167,28 @@ página de 1280 × 800 en modo PC solo y 10 trazos de 60 muestras cada 8 ms por 
   0,6 ms con 1 capa y 1,3–1,7 ms con 8 capas y 320 trazos. Repintado completo con 8 capas
   y 320 trazos: 9,2 ms.
 
+## Tarea 1.2 — «Dibujar esta escena» (aprobada por Pepe el 10-12-2026)
+
+### Entregado (1.2)
+- Cada tarjeta de escena (Curva Dramática) y de plano (Storyboard) tiene una miniatura, su
+  estado y el botón «Dibujar esta escena» o «Dibujar este plano».
+- El botón abre el Estudio en una **hoja propia** de esa escena o plano, separada de la
+  página general del proyecto. Arriba, una franja muestra el contexto: número y título de
+  la escena, tensión y resumen; o número de plano, tipo, cámara, duración, encabezado y
+  diálogo. La franja tiene «← Volver a la Bóveda» y la casilla «Entintado».
+- Estado: «Sin empezar» (hoja vacía), «Boceto» (tiene trazos) y «Entintado» (lo marca el
+  usuario y lo puede desmarcar; solo se puede marcar si hay trazos).
+- La miniatura se dibuja al momento desde los trazos (no se guarda como imagen); los
+  trazos finos se engruesan un poco solo en la miniatura para que se vean.
+- Al volver, la Bóveda muestra la tarjeta recién dibujada y la destaca un momento.
+- La pestaña «Estudio» de arriba sigue abriendo la página general del proyecto.
+- Datos: las hojas se guardan en el mismo registro del dibujo del proyecto (las tablas de
+  Dexie no cambian) y viajan en el respaldo como campo opcional (sigue en la versión 3).
+  Si se borra una escena o un plano, su hoja queda guardada: al deshacer el borrado vuelve.
+- Las hojas usan la página A4 hasta la tarea 1.3 (plantillas de página).
+- Riesgo: todas las hojas de un proyecto viven en un solo registro; con muchas escenas muy
+  dibujadas el guardado se hará más lento. Cuando se apruebe el esquema único de Dexie,
+  pasarán a su propia tabla.
+
 ## Todavía no
 Perspectiva 0P–3P, maniquíes 3D, color y luz, exportación.

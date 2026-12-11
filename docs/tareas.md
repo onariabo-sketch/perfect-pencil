@@ -15,9 +15,9 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
 | 1.1 | **Capas en el Estudio**: crear, ocultar, bloquear, reordenar y opacidad; respaldo compatible con los archivos actuales (sin cambiar las tablas de Dexie) | L | N (decisión A) | ✅ 10-12-2026 (etapa 2C; latencia mediana 8,7 ms con 4 capas) |
-| 1.2 | **"Dibujar esta escena"**: desde una escena o plano de la Bóveda, abrir el Estudio con ese contexto (plano, diálogo, tensión) y volver con una miniatura y su estado (sin empezar, boceto, entintado) | M | N (contexto fundacional) | 🟢 después de 1.1 |
+| 1.2 | **"Dibujar esta escena"**: desde una escena o plano de la Bóveda, abrir el Estudio con ese contexto (plano, diálogo, tensión) y volver con una miniatura y su estado (sin empezar, boceto, entintado) | M | N (contexto fundacional) | ✅ 10-12-2026 (hoja propia por escena y plano, miniatura y estado; sin cambiar las tablas de Dexie; respaldo sigue en v3) |
 | 1.3 | **Plantillas de página**: B4 y A5 (manga), tira vertical (webtoon) y 16:9 (storyboard). Hoy todo usa A4 | M | E (B) | 🟢 |
-| 1.4 | **Biblioteca con miniaturas y búsqueda** | S | E (B) | 🟢 después de 1.2 |
+| 1.4 | **Biblioteca con miniaturas y búsqueda** | S | E (B) | 🟢 |
 | 1.5 | **Rotación del lienzo con dos dedos** | S | E (B) | 🟢 |
 | 1.6 | **Modo Demo**: espacio de trabajo aislado con los proyectos de ejemplo, sin tocar proyectos reales | M | N (aprobado) | 🟢 |
 
@@ -34,7 +34,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
 | 3.1 | **Dirección de arte**: proponer 3 estilos (paleta y tipografías libres), Omar elige y se aplica con un sistema de estilos único | M | N (Maestro 1) | 🟢 la propuesta; aplicarla espera la elección |
-| 3.2 | **Carga inicial más rápida**: dividir el archivo principal (hoy ~505 KB) | S | C | 🟢 |
+| 3.2 | **Carga inicial más rápida**: dividir el archivo principal (hoy ~527 KB) | S | C | 🟢 |
 | 3.3 | **Revisión de textos**: erratas, tono chileno, nada de "la autora" (hoy no aparece) | S | N | 🟢 |
 | 3.4 | **Prueba en tablet real** (lápiz, tacto, instalación como app) | S | E | ⏳ requiere una tablet; lo hacen ustedes con una guía mía |
 
@@ -49,4 +49,4 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundador técnico · Pantalla 3 · exportar a `.psd`.
 
 ## Orden recomendado
-0.1 → 0.2 → 1.1 ✅ → 2.3 ✅ → **1.2** → 1.3 → 2.1 → 1.6 → 4.2 → 3.1 → el resto.
+0.1 → 0.2 → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → **1.3** → 2.1 → 1.6 → 4.2 → 3.1 → el resto.

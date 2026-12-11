@@ -412,3 +412,24 @@
   font-weight: 700;
   letter-spacing: 0;
 }
+
+/* "Dibujar este plano" (task 1.2): the drawn sheet replaces the empty frame. */
+.thumbFrame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  overflow: hidden;
+  text-transform: uppercase;
+}
+
+.sheetRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

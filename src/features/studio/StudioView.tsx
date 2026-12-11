@@ -7,6 +7,7 @@ import { usesDrawers } from '../../core/layout';
 import { activeLayer } from '../../core/studio/layers';
 import { HIGH_LATENCY_MS, LatencyMeter, type LatencyStats } from '../../core/studio/latency';
 import type { PillPlacement } from '../../core/studio/pill';
+import { hasStrokes, type SheetContext, type SheetTarget } from '../../core/studio/sheets';
 import { PALETTE, SIZES } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
@@ -16,6 +17,7 @@ import { DrawingCanvas, type Brush } from './DrawingCanvas';
 import { FloatingPill } from './FloatingPill';
 import { Layer0Controls, sceneLabel } from './Layer0Controls';
 import { LayersPanel } from './LayersPanel';
+import { SceneContext } from './SceneContext';
 import layerStyles from './LayersPanel.module.css';
 import { SizeAndColor } from './ToolControls';
 import { useDrawing } from './useDrawing';
@@ -27,6 +29,12 @@ interface Props {
   discipline: Discipline;
   /** Scenes of the Screen 1 narrative; undefined for Storyboard, which has no Capa Cero. */
   scenes: readonly NarrativeScene[] | undefined;
+  /** Drawing the sheet of one scene or shot ("Dibujar esta escena") instead of the general page. */
+  sheet?: {
+    target: SheetTarget;
+    context: SheetContext | undefined;
+    onBack: () => void;
+  };
 }
 
 const TOAST_MS = 3500;
@@ -41,8 +49,8 @@ const showLatency = () => {
 };
 
 /** Screen 2 (Scene Studio): one page to draw on, with Capa Cero paneling for sequential art. */
-export function StudioView({ projectId, mode, discipline, scenes }: Props) {
-  const state = useDrawing(projectId);
+export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props) {
+  const state = useDrawing(projectId, sheet?.target);
   const [brush, setBrush] = useState<Brush>({
     tool: 'brush',
     color: PALETTE[0],
@@ -159,6 +167,15 @@ export function StudioView({ projectId, mode, discipline, scenes }: Props) {
 
   return (
     <div className={styles.view}>
+      {sheet && (
+        <SceneContext
+          projectId={projectId}
+          target={sheet.target}
+          context={sheet.context}
+          drawn={hasStrokes(state.drawing)}
+          onBack={sheet.onBack}
+        />
+      )}
       {!tablet && (
         <div className={styles.toolbar} role="toolbar" aria-label={t.studio.toolsLabel}>
           <div className={styles.group}>
