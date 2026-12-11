@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 10-12-2026. Verificado en este computador: `npm run build` correcto y **217 de 217 pruebas** pasan (27 archivos). Lista de tareas: `docs/tareas.md`.
+Última actualización: 10-12-2026. Verificado en este computador: `npm run build` correcto y **223 de 223 pruebas** pasan (28 archivos). Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**
@@ -21,6 +21,11 @@
   - 3 registros;
   - Modo Sigilo tras 3 descartes.
 - **Onboarding obligatorio:** 6 preguntas, perfil editable y Configuración.
+- **Idioma y jerga:**
+  - preferencia general (pregunta del onboarding y Configuración);
+  - cada proyecto puede seguir la preferencia general o fijar su propio idioma (selector «Idioma de este proyecto» en la Bóveda);
+  - por ahora solo existe español de Chile; agregar otro es sumar un archivo de textos en `src/i18n/`;
+  - el dato viaja en el respaldo (sigue en v3); un idioma desconocido se ignora.
 - **Respaldo:**
   - exportar e importar `.json` (formato v3; lee también v1 y v2);
   - pedido de almacenamiento persistente;
@@ -59,7 +64,7 @@
   - flujo «Dibujar esta escena».
 - **Tantō e idioma:**
   - voz más asertiva;
-  - idioma y jerga por proyecto;
+  - que la interfaz y Tantō cambien de idioma según el proyecto (hoy hay uno solo, así que todavía no se nota);
   - IA pequeña;
   - Tamagotchi como forma de Tantō.
 - **Onboarding:** reformulado (propuesta en revisión).

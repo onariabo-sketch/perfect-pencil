@@ -5,7 +5,7 @@ import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
 import { normalizeDrawing } from '../core/studio/layers';
 import type { Drawing, LegacyDrawing } from '../core/studio/types';
-import { t } from '../i18n';
+import { t, type Locale } from '../i18n';
 import { fill } from '../i18n/format';
 import { db as defaultDb, type PerfectPencilDB } from './db';
 
@@ -55,6 +55,12 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
     /** Changes the project's type; text, shots and scenes are all kept. */
     async setDiscipline(id: string, discipline: Discipline): Promise<Project | undefined> {
       await db.projects.update(id, { discipline, updatedAt: now() });
+      return db.projects.get(id);
+    },
+
+    /** Sets the project's own language, or `undefined` to follow the general preference. */
+    async setLocale(id: string, locale: Locale | undefined): Promise<Project | undefined> {
+      await db.projects.update(id, { locale, updatedAt: now() });
       return db.projects.get(id);
     },
 

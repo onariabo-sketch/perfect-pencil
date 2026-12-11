@@ -26,7 +26,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 |---|---|---|---|---|
 | 2.1 | **Voz de Tantō**: revisar los mensajes actuales para que sean asertivos y con criterio propio, sin ser condescendientes | S | N | 🟢 |
 | 2.2 | **Onboarding reformulado** (6 preguntas de `docs/onboarding-propuesta.md`) | M | N | ⏳ aprobar la propuesta |
-| 2.3 | **Idioma y jerga por proyecto**: preferencia por defecto más campo por proyecto (solo español de Chile por ahora, sin cerrar el diseño) | S | N (A) | 🟢 independiente de 1.1 (ninguna de las dos cambia las tablas de Dexie) |
+| 2.3 | **Idioma y jerga por proyecto**: preferencia por defecto más campo por proyecto (solo español de Chile por ahora, sin cerrar el diseño) | S | N (A) | ✅ 10-12-2026 (selector «Idioma de este proyecto» en la Bóveda; sin cambiar las tablas de Dexie; respaldo sigue en v3) |
 | 2.4 | **Tantō "real, pero pequeño"**: probar 2 o 3 modelos pequeños con licencia comercial y medir si corren en PC y en tablet | L | N (A) | ⏳ aprobar `docs/tanto-ia-pequena.md` |
 | 2.5 | **Tamagotchi** como forma visual de Tantō (avatar con expresiones) | M | N | ⏳ dirección de arte de Omar |
 
@@ -49,4 +49,4 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundador técnico · Pantalla 3 · exportar a `.psd`.
 
 ## Orden recomendado
-0.1 → 0.2 → 1.1 ✅ → **2.3** → 1.2 → 1.3 → 2.1 → 1.6 → 4.2 → 3.1 → el resto.
+0.1 → 0.2 → 1.1 ✅ → 2.3 ✅ → **1.2** → 1.3 → 2.1 → 1.6 → 4.2 → 3.1 → el resto.

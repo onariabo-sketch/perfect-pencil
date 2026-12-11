@@ -1,3 +1,5 @@
+import type { Locale } from '../i18n';
+
 /** Graphic disciplines supported by Perfect Pencil (spec: native_presets). */
 export type Discipline = 'manga' | 'webtoon' | 'comic' | 'manhua' | 'storyboard';
 
@@ -13,6 +15,8 @@ export interface Project {
   id: string;
   name: string;
   discipline: Discipline;
+  /** Language and variant of this project; absent = follows the general preference. */
+  locale?: Locale;
   /** Epoch milliseconds. */
   createdAt: number;
   updatedAt: number;

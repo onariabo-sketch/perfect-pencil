@@ -6,7 +6,8 @@ import { usesDrawers, type LayoutMode, type PanelsOpen } from '../../core/layout
 import type { Discipline, Project } from '../../core/project';
 import type { Screen } from '../../core/screens';
 import { StudioView } from '../studio/StudioView';
-import { t } from '../../i18n';
+import { defaultLocale, t, type Locale } from '../../i18n';
+import { loadProfile } from '../../storage/preferences';
 import { CopilotPanel } from '../copilot/CopilotPanel';
 import { useCopilot } from '../copilot/useCopilot';
 import { NarrativeTree, scrollToNarrativeScene } from '../narrative/NarrativeTree';
@@ -21,6 +22,7 @@ import { useShotGeneration } from '../storyboard/useShotGeneration';
 import { useStoryboard } from '../storyboard/useStoryboard';
 import { projectRepo } from '../../storage/projects';
 import { EngineLine } from './EngineLine';
+import { ProjectLanguage } from './ProjectLanguage';
 import frame from './EngineLine.module.css';
 import { SourceEditor } from './SourceEditor';
 import { ViewTabs, type ViewTab } from './ViewTabs';
@@ -90,6 +92,10 @@ export function ProjectView({
     if (!updated) return;
     convertPending.current = engineFor(discipline) === 'cinematic';
     onProjectChange(updated);
+  };
+  const setLocale = async (locale: Locale | undefined) => {
+    const updated = await projectRepo.setLocale(project.id, locale);
+    if (updated) onProjectChange(updated);
   };
   useEffect(() => {
     if (!cinematic || !convertPending.current || storyboard.status === 'loading') return;
@@ -162,7 +168,13 @@ export function ProjectView({
         />
       ) : (
         <div className={frame.frame}>
-          <EngineLine project={project} onConvert={convert} />
+          <EngineLine project={project} onConvert={convert}>
+            <ProjectLanguage
+              project={project}
+              preferred={loadProfile()?.dialect ?? defaultLocale}
+              onChange={setLocale}
+            />
+          </EngineLine>
           <div className={frame.body}>
             {tab === 'engine' ? (
               engineView

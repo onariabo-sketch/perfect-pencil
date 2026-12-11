@@ -2,6 +2,7 @@ import { REGISTERS, type Register } from '../copilot/types';
 import { engineFor, type Engine } from '../engine';
 import { CANVAS_SHARE, type LayoutMode } from '../layout';
 import { isDiscipline, type Discipline } from '../project';
+import { LOCALES, type Locale } from '../../i18n';
 
 /**
  * Setup questionnaire of the mandatory onboarding (spec: didactic_onboarding).
@@ -10,9 +11,12 @@ import { isDiscipline, type Discipline } from '../project';
 export type Experience = 'beginner' | 'someWorks' | 'professional';
 export const EXPERIENCES: readonly Experience[] = ['beginner', 'someWorks', 'professional'];
 
-/** Only Chilean Spanish exists today; the question is kept so more can be added. */
-export type Dialect = 'es-CL';
-export const DIALECTS: readonly Dialect[] = ['es-CL'];
+/**
+ * General language preference. Same list as the UI locales, so a new locale
+ * shows up here too. Only Chilean Spanish exists today.
+ */
+export type Dialect = Locale;
+export const DIALECTS: readonly Dialect[] = LOCALES;
 
 export interface Answers {
   discipline: Discipline;

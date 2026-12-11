@@ -1,6 +1,7 @@
 import type { CopilotState } from '../copilot/stealth';
 import { TEMPLATE_IDS } from '../narrative/templates';
 import type { Narrative, NarrativeScene } from '../narrative/types';
+import { isLocale } from '../../i18n';
 import { isDiscipline, MAX_PROJECT_NAME_LENGTH, type Project } from '../project';
 import type { DialogueLine } from '../screenplay/types';
 import type { Drawing } from '../studio/types';
@@ -14,7 +15,9 @@ import { CAMERA_MOVES, SHOT_TYPES, type Shot, type Storyboard, type StoryboardSc
  *
  * v1: text, shots, scenes and Tantō state. v2 adds the Scene Studio drawing
  * (optional, so every v1 file is also a valid v2 file). v3 stores the drawing
- * as layers; v1–v2 drawings are read as one layer.
+ * as layers; v1–v2 drawings are read as one layer. A project may carry an
+ * optional `locale` (any version); one this app doesn't know is dropped so the
+ * project follows the general preference.
  */
 export const FORMAT_VERSION = 3;
 export const SUPPORTED_VERSIONS: readonly number[] = [1, 2, 3];
@@ -72,9 +75,10 @@ export function parseBackup(text: string, firstLayerName: string): ParseResult {
   const ids = data.projects.map((b) => (b as ProjectBundle).project.id);
   if (new Set(ids).size !== ids.length) return { ok: false, error: 'invalid' };
   const backup = data as unknown as BackupFile;
-  const projects = backup.projects.map((b) =>
-    b.drawing ? { ...b, drawing: normalizeDrawing(b.drawing, firstLayerName) } : b,
-  );
+  const projects = backup.projects.map((b) => {
+    const bundle = { ...b, project: withKnownLocale(b.project) };
+    return bundle.drawing ? { ...bundle, drawing: normalizeDrawing(bundle.drawing, firstLayerName) } : bundle;
+  });
   return { ok: true, backup: { ...backup, projects } };
 }
 
@@ -105,6 +109,12 @@ const isOptional = <T>(v: unknown, check: (x: unknown) => x is T) => v === undef
 const isArrayOf = <T>(v: unknown, check: (x: unknown) => x is T): v is T[] => Array.isArray(v) && v.every(check);
 const oneOf = (list: readonly string[]) => (v: unknown) => isString(v) && list.includes(v);
 
+function withKnownLocale(project: Project): Project {
+  if (project.locale === undefined || isLocale(project.locale)) return project;
+  const { locale: _unknown, ...rest } = project;
+  return rest;
+}
+
 function isProject(v: unknown): v is Project {
   return (
     isObject(v) &&
@@ -114,6 +124,7 @@ function isProject(v: unknown): v is Project {
     v.name.trim().length > 0 &&
     v.name.length <= MAX_PROJECT_NAME_LENGTH &&
     isDiscipline(v.discipline) &&
+    isOptional(v.locale, isString) &&
     isNumber(v.createdAt) &&
     isNumber(v.updatedAt)
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { engineFor } from '../../core/engine';
 import type { Discipline, Project } from '../../core/project';
 import { t } from '../../i18n';
@@ -9,10 +9,12 @@ interface Props {
   project: Project;
   /** Changes the project's type (text and cards are kept). */
   onConvert: (discipline: Discipline) => Promise<void>;
+  /** Other project settings shown at the end of the line. */
+  children?: ReactNode;
 }
 
 /** Says which engine the project uses and why; offers turning it into a storyboard. */
-export function EngineLine({ project, onConvert }: Props) {
+export function EngineLine({ project, onConvert, children }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [convertedFrom, setConvertedFrom] = useState<Discipline | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,6 +71,7 @@ export function EngineLine({ project, onConvert }: Props) {
           </button>
         )
       )}
+      {children}
     </div>
   );
 }

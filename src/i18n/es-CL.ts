@@ -160,6 +160,11 @@ export const esCL = {
     converted: 'Proyecto convertido de {from} a Storyboard: el texto ahora se divide en planos.',
     undoConvert: 'Volver a {from}',
   },
+  projectLanguage: {
+    label: 'Idioma de este proyecto',
+    followDefault: 'Igual que la preferencia general ({name})',
+    hint: 'Cada proyecto puede usar otro idioma o jerga. La preferencia general se cambia en Configuración.',
+  },
   storyboard: {
     tabs: {
       text: 'Texto',

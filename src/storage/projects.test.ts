@@ -74,6 +74,22 @@ describe('project repository', () => {
   });
 });
 
+describe('project language', () => {
+  it('starts following the general preference, then keeps its own and can go back', async () => {
+    const p = await repo.create({ name: 'Ronin', discipline: 'manga' });
+    expect(p.locale).toBeUndefined();
+
+    clock = 2_000;
+    const set = await repo.setLocale(p.id, 'es-CL');
+    expect(set?.locale).toBe('es-CL');
+    expect(set?.updatedAt).toBe(2_000);
+    expect((await repo.get(p.id))?.locale).toBe('es-CL');
+
+    const cleared = await repo.setLocale(p.id, undefined);
+    expect(cleared && 'locale' in cleared).toBe(false);
+  });
+});
+
 describe('source text', () => {
   it('is empty for a new project', async () => {
     const p = await repo.create({ name: 'Guion', discipline: 'storyboard' });

@@ -22,6 +22,28 @@ describe('backup format', () => {
     expect(backup.exportedAt).toBe(now.toISOString());
   });
 
+  it("keeps a project's language and drops one this app doesn't know", () => {
+    const known = bundle('a');
+    known.project = { ...known.project, locale: 'es-CL' };
+    const unknown = JSON.parse(JSON.stringify(bundle('b')));
+    unknown.project.locale = 'xx-YY';
+    const text = serializeBackup({ ...createBackup([known], now), projects: [known, unknown] });
+    const parsed = parseBackup(text, FIRST);
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.backup.projects[0]!.project.locale).toBe('es-CL');
+    expect('locale' in parsed.backup.projects[1]!.project).toBe(false);
+    expect(parsed.backup.projects[1]!.project.name).toBe('Ñandú: ¿qué?');
+  });
+
+  it('rejects a project language that is not text', () => {
+    const b = JSON.parse(JSON.stringify(bundle('a')));
+    b.project.locale = 7;
+    expect(parseBackup(serializeBackup({ ...createBackup([], now), projects: [b] }), FIRST)).toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+  });
+
   it('rejects text that is not JSON or not a backup', () => {
     expect(parseBackup('{ roto', FIRST)).toEqual({ ok: false, error: 'notJson' });
     expect(parseBackup('[1,2]', FIRST)).toEqual({ ok: false, error: 'notBackup' });
