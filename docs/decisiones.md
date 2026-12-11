@@ -29,7 +29,7 @@
 | Tres registros: Formal, Intermedio, Informal (chileno por defecto) | ¿? |
 | Silencio tras 3 descartes seguidos, señal mínima, reactivación manual | ¿? |
 | Reglas deterministas tras `CopilotProvider` | A (regla no negociable) |
-| Onboarding obligatorio de 6 preguntas, editable en Configuración | ¿? — texto de las preguntas pendiente; no se programa hasta recibirlo aprobado |
+| Onboarding obligatorio de 6 preguntas, editable en Configuración | A — preguntas de `docs/onboarding-propuesta.md` aprobadas por Pepe (11-12-2026); tarea 2.2 |
 | Banco de 144 mensajes (8 × 6 categorías × 3 registros): lo redacta Claude en el chat de arquitectura, lo revisa Pepe y Claude Code solo importa el archivo de datos | Instrucción de trabajo (10-12-2026) |
 | Modo Tamagotchi solo si el usuario lo activa | ¿? |
 
@@ -61,6 +61,14 @@
 | Video: no existe; solo el guion `DEMO_60S.md`. Se reescribe para que sea explicativo, convenza y muestre lo exclusivo de la app | A |
 | Sin servidor durante la demo | A |
 | Marca "Perfect Pencil": riesgo aceptado (rubro distinto al de Faber-Castell); plan B: cambiar el nombre | A |
+
+## Aprobaciones de Pepe (11-12-2026)
+| Decisión | Etiqueta |
+|---|---|
+| Onboarding reformulado según `docs/onboarding-propuesta.md` (6 preguntas; idioma y Tamagotchi pasan a Configuración). Mover el Tamagotchi fuera del cuestionario cambia la especificación: avisar a Omar | Aprobado por Pepe |
+| Arquitectura de Tantō en 4 capas según `docs/tanto-ia-pequena.md` (video: capas 1, 2 y 4; demo: capa 3 con IA pequeña en PC). Agregar un modelo o librería sigue pidiendo permiso | Aprobado por Pepe |
+| La dirección de arte del Tamagotchi (2.5) se decide junto con el estilo visual (3.1) | Aprobado por Pepe |
+| Prueba en tablet real (3.4): se hace el 12-12-2026 | Instrucción de trabajo |
 
 | Exportar a `.psd` con capas: promesa firme del producto (se presenta así en las postulaciones; no se programa para la demo) | A |
 | Tantō "real, pero pequeño": IA pequeña local dedicada a la app, combinada con reglas y textos preprogramados; emula solo lo necesario para la demo y el video. **Cambia la regla anterior de "cero LLM"** | A (diseño técnico por aprobar) |

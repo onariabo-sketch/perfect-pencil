@@ -24,7 +24,7 @@ decidir algo que no esté en este archivo.
 - `docs/tareas.md`: lista priorizada de tareas. Al cerrar una tarea, márcala y actualiza
   esta lista.
 - `docs/especificacion_maestra_unificada.json`: visión completa del producto.
-- Propuestas en revisión (no implementar hasta aprobación): `docs/onboarding-propuesta.md`,
+- Propuestas aprobadas por Pepe el 11-12-2026 (tareas 2.2 y 2.4): `docs/onboarding-propuesta.md`,
   `docs/tanto-ia-pequena.md`.
 - `docs/borradores/`: material desactualizado; no lo uses como fuente.
 
@@ -59,8 +59,8 @@ decidir algo que no esté en este archivo.
 ## Copiloto Tantō
 - Hoy: reglas deterministas detrás de `CopilotProvider` (`src/core/copilot/`).
 - Decidido: Tantō será "real, pero pequeño" (IA pequeña local + reglas + textos
-  preprogramados). El diseño técnico está en revisión: no agregues modelos ni librerías
-  de IA hasta que se apruebe.
+  preprogramados). Arquitectura aprobada el 11-12-2026 (`docs/tanto-ia-pequena.md`).
+  Igual pide permiso antes de agregar un modelo o una librería de IA (es dependencia nueva).
 - Personalidad: asertivo, con criterio propio, no condescendiente. El Tamagotchi es una
   forma más cercana de Tantō, no un módulo aparte.
 

@@ -73,11 +73,10 @@
 - **Estudio:**
   - rotación del lienzo.
 - **Tantō e idioma:**
-  - voz más asertiva;
   - que la interfaz y Tantō cambien de idioma según el proyecto (hoy hay uno solo, así que todavía no se nota);
   - IA pequeña;
   - Tamagotchi como forma de Tantō.
-- **Onboarding:** reformulado (propuesta en revisión).
+- **Onboarding:** reformulado (propuesta aprobada el 11-12-2026; falta programarla, tarea 2.2).
 - **Demo y postulación:**
   - Modo Demo aislado;
   - dirección de arte;

@@ -1,4 +1,4 @@
-# Tantō "real, pero pequeño" — propuesta de arquitectura (C, para aprobar)
+# Tantō "real, pero pequeño" — propuesta de arquitectura (aprobada por Pepe el 11-12-2026)
 
 Fecha: 10-12-2026. Decisión base (A): Tantō combina una IA pequeña que corre dentro de la app con reglas y textos preprogramados, y emula solo lo necesario para la demo y el video.
 

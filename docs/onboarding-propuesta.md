@@ -1,4 +1,4 @@
-# Onboarding — propuesta de reformulación (C, para aprobar)
+# Onboarding — propuesta de reformulación (aprobada por Pepe el 11-12-2026)
 
 Fecha: 10-12-2026. Base: las 6 preguntas que hoy están en el código (`src/core/onboarding/profile.ts`).
 
