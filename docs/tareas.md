@@ -44,7 +44,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
 | 4.1a | **Nuevo guion del video**: explicativo, convincente, con lo exclusivo de la app; no necesita mostrar todas las capas | M | N | ✅ 11-12-2026 (`docs/GUION_VIDEO.md`, 90 s, Storyboard primero; reemplaza a `DEMO_60S.md`) |
-| 4.1b | **Grabación del video** con el guion aprobado | M | N | ⏳ después de 1.6 (Modo Demo) y 3.1 (estilo visual) |
+| 4.1b | **Grabación del video** con el guion aprobado | M | N | ⏳ después de 1.6 (Modo Demo) y 3.1 (estilo visual). Pasos de lógica del guion protegidos por `src/core/videoScript.test.ts`; la página de manga del ejemplo abre en B4 |
 | 4.2 | **One-pager ejecutivo** (problema, solución, modelo de negocio, tracción) | S | E | 🟢 |
 | 4.3 | **Carpeta común de postulación** (presentación, presupuesto, equipo) | M | C | ⏳ después de 4.2 |
 
