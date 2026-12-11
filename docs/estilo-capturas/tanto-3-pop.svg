@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <pattern id="trama" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="2" fill="#1b1424" opacity=".35"/>
+    </pattern>
+  </defs>
+  <rect width="160" height="160" fill="#1b1424"/>
+  <!-- globo de diálogo como cuerpo -->
+  <path d="M30 40 q0 -14 14 -14 h72 q14 0 14 14 v52 q0 14 -14 14 h-42 l-22 22 l4 -22 h-12 q-14 0 -14 -14z" fill="#ff5c93" stroke="#f7f0ff" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M30 70 q0 22 14 22 h72 q14 0 14 -22 v22 q0 14 -14 14 h-42 l-22 22 l4 -22 h-12 q-14 0 -14 -14z" fill="url(#trama)"/>
+  <!-- ojos grandes con brillo -->
+  <ellipse cx="62" cy="62" rx="10" ry="13" fill="#1b1424"/>
+  <ellipse cx="98" cy="62" rx="10" ry="13" fill="#1b1424"/>
+  <circle cx="65" cy="57" r="3.5" fill="#f7f0ff"/>
+  <circle cx="101" cy="57" r="3.5" fill="#f7f0ff"/>
+  <path d="M72 86 q8 6 16 0" stroke="#1b1424" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- líneas de acción -->
+  <path d="M138 30 l12 -8 M140 46 l14 0 M138 62 l12 8" stroke="#ffb020" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <rect width="160" height="160" fill="#0f1215"/>
+  <!-- grilla de mesa de luz -->
+  <g stroke="#222830" stroke-width="1">
+    <path d="M0 40h160M0 80h160M0 120h160M40 0v160M80 0v160M120 0v160"/>
+  </g>
+  <!-- cuerpo: visor redondeado de línea fina -->
+  <rect x="36" y="44" width="88" height="70" rx="18" fill="#171b20" stroke="#4fd1e8" stroke-width="3"/>
+  <!-- antena con punta de lápiz -->
+  <path d="M80 44 v-14" stroke="#4fd1e8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M74 30 l6 -10 l6 10z" fill="#4fd1e8"/>
+  <!-- ojos y boca -->
+  <circle cx="63" cy="76" r="6" fill="#e6ebf0"/>
+  <circle cx="97" cy="76" r="6" fill="#e6ebf0"/>
+  <path d="M68 96 h24" stroke="#96a1ad" stroke-width="3" stroke-linecap="round"/>
+  <!-- marcas de registro -->
+  <path d="M28 126 h10 M33 121 v10 M122 126 h10 M127 121 v10" stroke="#4fd1e8" stroke-width="2"/>
+</svg>

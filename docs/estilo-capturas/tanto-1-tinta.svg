@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <rect width="160" height="160" fill="#f3eee4"/>
+  <!-- sello hanko: cuadrado rojo con bordes gastados -->
+  <rect x="30" y="30" width="100" height="100" rx="14" fill="#b8321f"/>
+  <rect x="38" y="38" width="84" height="84" rx="9" fill="none" stroke="#fbf8f1" stroke-width="3"/>
+  <!-- cejas y ojos a pincel -->
+  <path d="M56 66 q8 -6 16 -1" stroke="#fbf8f1" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M88 65 q8 -5 16 1" stroke="#fbf8f1" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M60 80 l8 0" stroke="#fbf8f1" stroke-width="6" stroke-linecap="round"/>
+  <path d="M92 80 l8 0" stroke="#fbf8f1" stroke-width="6" stroke-linecap="round"/>
+  <path d="M70 102 q10 3 20 0" stroke="#fbf8f1" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <!-- gota de tinta -->
+  <path d="M132 120 q6 10 0 16 q-6 -6 0 -16z" fill="#1d1b18"/>
+</svg>

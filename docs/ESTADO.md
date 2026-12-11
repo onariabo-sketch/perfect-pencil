@@ -73,6 +73,11 @@
   - la tira se abre mostrando su comienzo y en la Bóveda se ve solo su parte de arriba;
   - los dibujos A4 que ya existían se abren igual; sin cambiar las tablas ni el respaldo (sigue en v3).
 
+## Dirección de arte (tarea 3.1): propuesta lista
+- 3 estilos en `docs/estilo-propuesta.md`: Tinta y Papel (claro), Mesa de Luz (oscuro técnico) y Tramado Pop (oscuro expresivo). Cada uno trae su paleta con el contraste medido, tipografías del sistema y un boceto del avatar de Tantō;
+- capturas reales de la Biblioteca, la Bóveda y el Estudio en `docs/estilo-capturas/`;
+- todavía no se aplica ninguno: espera la elección de Omar, y con eso se decide también el Tamagotchi (tarea 2.5).
+
 ## Pantalla 3 — Mesa Editorial y Exportación: no construida
 
 ## Pendiente principal (detalle en `docs/tareas.md`)
