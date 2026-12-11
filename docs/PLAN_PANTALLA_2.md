@@ -185,10 +185,31 @@ página de 1280 × 800 en modo PC solo y 10 trazos de 60 muestras cada 8 ms por 
 - Datos: las hojas se guardan en el mismo registro del dibujo del proyecto (las tablas de
   Dexie no cambian) y viajan en el respaldo como campo opcional (sigue en la versión 3).
   Si se borra una escena o un plano, su hoja queda guardada: al deshacer el borrado vuelve.
-- Las hojas usan la página A4 hasta la tarea 1.3 (plantillas de página).
+- Las hojas usaban la página A4 hasta la tarea 1.3; desde entonces nacen con la plantilla de su disciplina.
 - Riesgo: todas las hojas de un proyecto viven en un solo registro; con muchas escenas muy
   dibujadas el guardado se hará más lento. Cuando se apruebe el esquema único de Dexie,
   pasarán a su propia tabla.
+
+## Tarea 1.3 — Plantillas de página (aprobada por Pepe el 10-12-2026)
+
+### Entregado (1.3)
+- Cinco formatos: B4 (2570 × 3640) y A5 (1480 × 2100) para manga, A4 (2100 × 2970), tira
+  vertical (1600 × 9600, de 1 de ancho por 6 de largo) y 16:9 (2880 × 1620). Las medidas de
+  papel van en décimas de milímetro, igual que la A4 de antes.
+- Formato por defecto de una página nueva: Manga B4; Webtoon y Manhua, tira vertical (la
+  especificación dice «vertical o paginado»); Cómic A4 (medida europea); Storyboard 16:9,
+  incluidas las hojas de cada plano.
+- Selector «Formato de página» arriba del panel de Capas (al costado en PC, en el cajón en
+  modo Tablet sola). Solo se cambia con la página en blanco (sin trazos ni Capa Cero); si
+  no, aparece bloqueado con una nota. El cambio es un paso de deshacer y la vista se ajusta
+  a la nueva página.
+- La tira vertical se abre a buen tamaño mostrando su comienzo (como si midiera 1,5 anchos)
+  y se recorre desplazando; en las tarjetas de la Bóveda se ve solo su parte de arriba.
+- Datos: cada dibujo ya guardaba su ancho y alto, así que no cambian las tablas de Dexie ni
+  el respaldo (sigue en v3). Los dibujos A4 que ya existían se abren igual.
+- Código: `src/core/studio/templates.ts`; pruebas en `templates.test.ts` y `studio.test.ts`.
+- Pendiente: el corte de la tira en archivos numerados al exportar (Pantalla 3) y otras
+  proporciones de storyboard (2.39:1, 4:3) o la medida de cómic americano si Omar las pide.
 
 ## Todavía no
 Perspectiva 0P–3P, maniquíes 3D, color y luz, exportación.

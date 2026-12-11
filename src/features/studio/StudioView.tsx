@@ -8,6 +8,7 @@ import { activeLayer } from '../../core/studio/layers';
 import { HIGH_LATENCY_MS, LatencyMeter, type LatencyStats } from '../../core/studio/latency';
 import type { PillPlacement } from '../../core/studio/pill';
 import { hasStrokes, type SheetContext, type SheetTarget } from '../../core/studio/sheets';
+import { canChangeTemplate, defaultTemplate, templateOf } from '../../core/studio/templates';
 import { PALETTE, SIZES } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
@@ -50,7 +51,8 @@ const showLatency = () => {
 
 /** Screen 2 (Scene Studio): one page to draw on, with Capa Cero paneling for sequential art. */
 export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props) {
-  const state = useDrawing(projectId, sheet?.target);
+  const template = defaultTemplate(discipline);
+  const state = useDrawing(projectId, sheet?.target, template);
   const [brush, setBrush] = useState<Brush>({
     tool: 'brush',
     color: PALETTE[0],
@@ -87,6 +89,10 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     }
     return map;
   }, [panels, scenes]);
+
+  // A new page format (or undoing one) shows the whole new page.
+  const { width: pageWidth, height: pageHeight } = state.drawing;
+  useEffect(() => setFitRequest((n) => n + 1), [pageWidth, pageHeight]);
 
   useEffect(() => {
     if (!toast) return;
@@ -159,6 +165,11 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
         drawing={state.drawing}
         actions={state}
         paneling={paneling}
+        page={{
+          template: templateOf(state.drawing),
+          canChange: canChangeTemplate(state.drawing),
+          onChange: state.setTemplate,
+        }}
         onClose={drawer ? () => setLayersOpen(false) : undefined}
         side={drawer && pill.side === 'right' ? 'left' : 'right'}
       />
@@ -171,6 +182,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
         <SceneContext
           projectId={projectId}
           target={sheet.target}
+          template={template}
           context={sheet.context}
           drawn={hasStrokes(state.drawing)}
           onBack={sheet.onBack}

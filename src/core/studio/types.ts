@@ -44,7 +44,7 @@ export interface Layer {
 }
 
 export interface Drawing {
-  /** Page size in page units (A4 proportions). */
+  /** Page size in page units, set by the page template (pages made before task 1.3 are A4). */
   width: number;
   height: number;
   /** Bottom to top. Always at least one. */
@@ -84,10 +84,13 @@ export const newLayer = (id: string, name: string, strokes: Stroke[] = []): Laye
   strokes,
 });
 
-/** A blank page with one layer named `firstLayerName`. */
-export const emptyDrawing = (firstLayerName: string): Drawing => ({
-  width: PAGE_WIDTH,
-  height: PAGE_HEIGHT,
+/** A blank page with one layer named `firstLayerName`; A4 unless a page size is given (see templates.ts). */
+export const emptyDrawing = (
+  firstLayerName: string,
+  page: { width: number; height: number } = { width: PAGE_WIDTH, height: PAGE_HEIGHT },
+): Drawing => ({
+  width: page.width,
+  height: page.height,
   layers: [newLayer(FIRST_LAYER_ID, firstLayerName)],
   activeLayerId: FIRST_LAYER_ID,
 });

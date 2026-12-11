@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SheetContext, SheetTarget } from '../../core/studio/sheets';
+import { templateSize, type PageTemplateId } from '../../core/studio/templates';
 import { emptyDrawing } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill, formatSeconds } from '../../i18n/format';
@@ -9,6 +10,8 @@ import styles from './SceneContext.module.css';
 interface Props {
   projectId: string;
   target: SheetTarget;
+  /** Format of the sheet if it is marked before anything is saved. */
+  template: PageTemplateId;
   /** Undefined when the scene or shot was deleted in the Vault. */
   context: SheetContext | undefined;
   /** The sheet has strokes (only then can it be marked as inked). */
@@ -17,7 +20,7 @@ interface Props {
 }
 
 /** Strip above a scene or shot sheet: what is being drawn, the "inked" mark and the way back. */
-export function SceneContext({ projectId, target, context, drawn, onBack }: Props) {
+export function SceneContext({ projectId, target, template, context, drawn, onBack }: Props) {
   const [inked, setInked] = useState(false);
 
   useEffect(() => {
@@ -31,7 +34,7 @@ export function SceneContext({ projectId, target, context, drawn, onBack }: Prop
   const toggle = () => {
     const next = !inked;
     setInked(next);
-    void projectRepo.setInked(projectId, target, next, emptyDrawing(fill(t.studio.layers.defaultName, { n: '1' })));
+    void projectRepo.setInked(projectId, target, next, emptyDrawing(fill(t.studio.layers.defaultName, { n: '1' }), templateSize(template)));
   };
 
   return (

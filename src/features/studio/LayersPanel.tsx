@@ -11,6 +11,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import { useRef, useState } from 'react';
 import { activeLayer, canAddLayer, canRemoveLayer } from '../../core/studio/layers';
+import { TEMPLATE_IDS, type PageTemplateId } from '../../core/studio/templates';
 import { MAX_LAYER_NAME_LENGTH, MAX_LAYERS, type Drawing, type Layer } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
@@ -27,6 +28,8 @@ interface Props {
   actions: Actions;
   /** Show the note that Capa Cero sits above every layer. */
   paneling: boolean;
+  /** Page format: its template (undefined for an unknown size) and whether the page is still blank enough to change it. */
+  page: { template: PageTemplateId | undefined; canChange: boolean; onChange: (id: PageTemplateId) => void };
   /** Tablet mode: the panel is a drawer with a close button. */
   onClose?: () => void;
   /** Edge the drawer opens from (away from the floating bar). */
@@ -36,7 +39,7 @@ interface Props {
 const L = t.studio.layers;
 
 /** Layers panel: top layer first. Pick, show/hide, lock, reorder, rename, opacity, add and delete. */
-export function LayersPanel({ drawing, actions, paneling, onClose, side = 'right' }: Props) {
+export function LayersPanel({ drawing, actions, paneling, page, onClose, side = 'right' }: Props) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -68,6 +71,8 @@ export function LayersPanel({ drawing, actions, paneling, onClose, side = 'right
           </button>
         )}
       </header>
+
+      <PageFormat drawing={drawing} page={page} />
 
       <button
         type="button"
@@ -282,5 +287,35 @@ function LockIcon({ closed }: { closed: boolean }) {
       <rect x="5" y="11" width="14" height="10" rx="2" />
       <path d={closed ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2'} />
     </svg>
+  );
+}
+
+/** "Formato de página": only a blank page (no strokes, no Capa Cero) can change shape. */
+function PageFormat({ drawing, page }: { drawing: Drawing; page: Props['page'] }) {
+  const P = t.studio.page;
+  return (
+    <div className={styles.format}>
+      <label className={styles.formatRow}>
+        <span>{P.label}</span>
+        <select
+          className={styles.select}
+          value={page.template ?? 'custom'}
+          disabled={!page.canChange}
+          onChange={(e) => page.onChange(e.target.value as PageTemplateId)}
+        >
+          {TEMPLATE_IDS.map((id) => (
+            <option key={id} value={id}>
+              {P.templates[id]}
+            </option>
+          ))}
+          {!page.template && (
+            <option value="custom" disabled>
+              {fill(P.custom, { width: String(drawing.width), height: String(drawing.height) })}
+            </option>
+          )}
+        </select>
+      </label>
+      {!page.canChange && <p className={styles.note}>{P.locked}</p>}
+    </div>
   );
 }

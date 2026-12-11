@@ -7,6 +7,7 @@ import type { Discipline, Project } from '../../core/project';
 import type { Screen } from '../../core/screens';
 import { sheetContext, sheetKey, type SceneSheets, type SheetTarget } from '../../core/studio/sheets';
 import { StudioView } from '../studio/StudioView';
+import { defaultTemplate, templateSize } from '../../core/studio/templates';
 import { defaultLocale, t, type Locale } from '../../i18n';
 import { loadProfile } from '../../storage/preferences';
 import { CopilotPanel } from '../copilot/CopilotPanel';
@@ -178,6 +179,7 @@ export function ProjectView({
       gen={sceneGen}
       {...sheetsProps}
       direction={project.discipline === 'manga' ? 'rtl' : 'ltr'}
+      page={templateSize(defaultTemplate(project.discipline))}
     />
   );
 

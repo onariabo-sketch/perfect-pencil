@@ -1,16 +1,24 @@
 import { useEffect, useRef } from 'react';
 import { layoutPanels, type ReadingDirection } from '../../core/studio/panels';
 import { sheetStatus, type SceneSheet } from '../../core/studio/sheets';
-import { PAGE_HEIGHT, PAGE_WIDTH, type Drawing } from '../../core/studio/types';
+import { isTall, type PageSize } from '../../core/studio/templates';
+import type { Drawing } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { LayerStack } from './render';
 import styles from './Thumbnail.module.css';
 
 const MIN_THUMB_STROKE_PX = 1.2;
+/** A webtoon strip is too long for a card: only its top, this many widths long, is shown. */
+const STRIP_THUMB_RATIO = 1.5;
+
+/** Thumbnail height in CSS px for a page of this shape. */
+const thumbHeight = (page: PageSize, width: number) =>
+  Math.round(width * (isTall(page) ? STRIP_THUMB_RATIO : page.height / page.width));
 
 /**
  * A small picture of a drawing, painted from its vector strokes (nothing is
- * stored as an image). `width` is in CSS pixels; the height follows the page.
+ * stored as an image). `width` is in CSS pixels; the height follows the page
+ * (a webtoon strip shows only its top).
  */
 export function Thumbnail({
   drawing,
@@ -22,7 +30,7 @@ export function Thumbnail({
   direction?: ReadingDirection;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const height = Math.round((width * drawing.height) / drawing.width);
+  const height = thumbHeight(drawing, width);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -77,6 +85,7 @@ export function SheetPreview({
   sheet,
   label,
   width,
+  page,
   direction,
   onDraw,
 }: {
@@ -84,6 +93,8 @@ export function SheetPreview({
   /** Button text. */
   label: string;
   width: number;
+  /** Format of a sheet not drawn yet (shape of the empty placeholder). */
+  page: PageSize;
   direction?: ReadingDirection;
   onDraw: () => void;
 }) {
@@ -91,7 +102,7 @@ export function SheetPreview({
   return (
     <div className={styles.preview}>
       {status === 'notStarted' || !sheet ? (
-        <span className={styles.blank} style={{ width, height: Math.round((width * PAGE_HEIGHT) / PAGE_WIDTH) }} aria-hidden="true" />
+        <span className={styles.blank} style={{ width, height: thumbHeight(page, width) }} aria-hidden="true" />
       ) : (
         <Thumbnail drawing={sheet.drawing} width={width} direction={direction} />
       )}

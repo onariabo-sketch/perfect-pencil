@@ -83,6 +83,18 @@ export const esCL = {
       blockedHidden: '«{name}» está oculta. Muéstrala en el panel de capas para dibujar.',
       layer0Note: 'La Capa Cero va siempre encima y no cuenta entre las capas.',
     },
+    page: {
+      label: 'Formato de página',
+      templates: {
+        b4: 'B4 (manga)',
+        a5: 'A5 (manga)',
+        a4: 'A4',
+        strip: 'Tira vertical (webtoon)',
+        wide: '16:9 (storyboard)',
+      },
+      custom: 'Otro ({width} × {height})',
+      locked: 'El formato solo se cambia en una página en blanco, sin trazos ni viñetas.',
+    },
     latency: {
       title: 'Latencia del trazo',
       none: 'Dibuja unos trazos para medir.',

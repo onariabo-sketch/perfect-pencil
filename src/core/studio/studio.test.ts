@@ -6,7 +6,7 @@ import { LatencyMeter, latencyStats, percentile } from './latency';
 import { appendPoint, strokeBounds, usesPressure, widthAt } from './stroke';
 import { emptyDrawing, type Drawing, type Stroke, type StrokePoint } from './types';
 import { isDrawing } from './validate';
-import { fitPage, pageVisible, MAX_SCALE, MIN_SCALE, panBy, pinch, toPage, toScreen, wheel, zoomAt } from './view';
+import { fitPage, pageVisible, STRIP_FIT_RATIO, MAX_SCALE, MIN_SCALE, panBy, pinch, toPage, toScreen, wheel, zoomAt } from './view';
 
 const blank = () => emptyDrawing('Capa 1');
 const ids = (d: Drawing) => d.layers[0]!.strokes.map((s) => s.id);
@@ -37,6 +37,27 @@ describe('view transform', () => {
     close(f.scale, 760 / 2970);
     close(f.y, 20);
     close(f.x, (1000 - 2100 * f.scale) / 2);
+  });
+
+  it('fits a landscape 16:9 page by its width', () => {
+    const f = fitPage({ width: 1000, height: 800 }, { width: 2880, height: 1620 }, 20);
+    close(f.scale, 960 / 2880);
+    close(f.x, 20);
+    close(f.y, (800 - 1620 * f.scale) / 2);
+  });
+
+  it('shows the top of a webtoon strip at a usable size instead of shrinking it whole', () => {
+    const strip = { width: 1600, height: 9600 };
+    const f = fitPage({ width: 1000, height: 800 }, strip, 20);
+    close(f.scale, 760 / (1600 * STRIP_FIT_RATIO));
+    close(f.y, 20);
+    close(f.x, (1000 - 1600 * f.scale) / 2);
+    // Far larger than fitting the whole strip, and the strip continues below the view.
+    expect(f.scale).toBeGreaterThan((760 / 9600) * 3);
+    expect(f.y + strip.height * f.scale).toBeGreaterThan(800);
+    // A narrow viewport is limited by its width.
+    const narrow = fitPage({ width: 400, height: 1000 }, strip, 20);
+    close(narrow.scale, 360 / 1600);
   });
 
   it('zooms around an anchor, keeping that page point still', () => {

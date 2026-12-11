@@ -14,6 +14,7 @@ import {
   setLayerVisible,
 } from '../../core/studio/layers';
 import { sheetKey, type SheetTarget } from '../../core/studio/sheets';
+import { setTemplate, templateSize, type PageTemplateId } from '../../core/studio/templates';
 import { emptyDrawing, type Drawing, type Stroke } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
@@ -27,15 +28,17 @@ const layerName = (n: number) => fill(t.studio.layers.defaultName, { n: String(n
 /**
  * The project's general page, or the sheet of one scene or shot when `target`
  * is given; autosaved, with undo/redo for the session. A sheet is only stored
- * once something is drawn on it.
+ * once something is drawn on it. A page never saved starts blank with the
+ * `template` size; a saved page keeps its own size (old pages stay A4).
  */
-export function useDrawing(projectId: string, target?: SheetTarget) {
+export function useDrawing(projectId: string, target: SheetTarget | undefined, template: PageTemplateId) {
+  const blank = () => emptyDrawing(layerName(1), templateSize(template));
   const { value, setValue, status } = useAutosave<Drawing>(
     target ? `sheet:${projectId}:${sheetKey(target)}` : `drawing:${projectId}`,
-    emptyDrawing(layerName(1)),
+    blank(),
     async () =>
       (target ? (await projectRepo.getSheet(projectId, target))?.drawing : await projectRepo.getDrawing(projectId)) ??
-      emptyDrawing(layerName(1)),
+      blank(),
     (d) => (target ? projectRepo.saveSheet(projectId, target, d) : projectRepo.saveDrawing(projectId, d)),
   );
   const [steps, setSteps] = useState<Steps>({ past: [], future: [] });
@@ -79,6 +82,8 @@ export function useDrawing(projectId: string, target?: SheetTarget) {
     /** Empties the active layer. */
     clear: () => edit(clearDrawing),
     setLayer0: (layer0: Layer0, key: string | null = null) => edit((d) => ({ ...d, layer0 }), key),
+    /** Changes a blank page's format (no-op once it has strokes or Capa Cero). */
+    setTemplate: (id: PageTemplateId) => edit((d) => setTemplate(d, id)),
     addLayer: () => edit((d) => addLayer(d, newId(), nextLayerName(d, layerName))),
     removeLayer: (id: string) => edit((d) => removeLayer(d, id)),
     renameLayer: (id: string, name: string) => edit((d) => renameLayer(d, id, name)),

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 10-12-2026. Verificado en este computador: `npm run build` correcto y **234 de 234 pruebas** pasan (29 archivos). Lista de tareas: `docs/tareas.md`.
+Última actualización: 10-12-2026. Verificado en este computador: `npm run build` correcto y **243 de 243 pruebas** pasan (30 archivos). Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**
@@ -33,7 +33,7 @@
 
 ## Pantalla 2 — Estudio de Escena: etapas 2A, 2B y 2C
 - **2A, lienzo y trazo:**
-  - página A4 con trazos vectoriales con presión;
+  - página con trazos vectoriales con presión (A4 hasta la tarea 1.3; ahora según la plantilla);
   - pincel y borrador;
   - deshacer y rehacer (200 pasos, con gestos de 2 y 3 dedos);
   - zoom y desplazamiento;
@@ -59,12 +59,17 @@
   - el Estudio se abre en una hoja propia de esa escena o plano, con su contexto arriba (tensión y resumen, o tipo de plano, cámara, duración y diálogo) y el botón para volver;
   - «Entintado» lo marca el usuario; la miniatura se dibuja desde los trazos;
   - las hojas viven en el registro del dibujo del proyecto (sin cambiar las tablas) y viajan en el respaldo v3.
+- **Plantillas de página (tarea 1.3):**
+  - B4 y A5 (manga), A4, tira vertical (webtoon) y 16:9 (storyboard);
+  - por defecto: Manga B4; Webtoon y Manhua, tira vertical; Cómic A4; Storyboard 16:9 (también las hojas de cada plano);
+  - se elige por página en «Formato de página» (panel de Capas, en PC y tablet), solo mientras la página está en blanco; se puede deshacer;
+  - la tira se abre mostrando su comienzo y en la Bóveda se ve solo su parte de arriba;
+  - los dibujos A4 que ya existían se abren igual; sin cambiar las tablas ni el respaldo (sigue en v3).
 
 ## Pantalla 3 — Mesa Editorial y Exportación: no construida
 
 ## Pendiente principal (detalle en `docs/tareas.md`)
 - **Estudio:**
-  - plantillas de página (hoy todo es A4);
   - rotación del lienzo.
 - **Tantō e idioma:**
   - voz más asertiva;

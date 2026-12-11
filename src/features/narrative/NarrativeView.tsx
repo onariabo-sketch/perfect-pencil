@@ -14,6 +14,7 @@ import { TEMPLATE_IDS } from '../../core/narrative/templates';
 import type { TemplateId } from '../../core/narrative/types';
 import type { ReadingDirection } from '../../core/studio/panels';
 import { sheetKey, type SceneSheets, type SheetTarget } from '../../core/studio/sheets';
+import type { PageSize } from '../../core/studio/templates';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { SaveIndicator } from '../vault/SaveIndicator';
@@ -34,11 +35,13 @@ interface Props {
   sheets: SceneSheets;
   onDraw: (target: SheetTarget) => void;
   direction: ReadingDirection;
+  /** Format a new scene sheet starts with (shape of the empty thumbnail). */
+  page: PageSize;
 }
 
 export const narrativeSceneAnchor = (id: string) => `narrative-scene-${id}`;
 
-export function NarrativeView({ state, sourceText, tabs, gen, sheets, onDraw, direction }: Props) {
+export function NarrativeView({ state, sourceText, tabs, gen, sheets, onDraw, direction, page }: Props) {
   const { narrative, status, apply, undo, canUndo } = state;
   const hasText = sourceText.trim().length > 0;
 
@@ -120,6 +123,7 @@ export function NarrativeView({ state, sourceText, tabs, gen, sheets, onDraw, di
                         onDelete={() => apply(deleteScene(narrative, scene.id))}
                         sheet={sheets[sheetKey({ kind: 'scene', id: scene.id })]}
                         direction={direction}
+                        page={page}
                         onDraw={() => onDraw({ kind: 'scene', id: scene.id })}
                       />
                     </div>

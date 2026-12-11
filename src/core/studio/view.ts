@@ -33,11 +33,21 @@ export const toScreen = (v: View, p: Vec): Vec => ({
   y: p.y * v.scale + v.y,
 });
 
-/** Whole page visible and centred, with a margin in screen pixels. */
+/** A tall strip is fitted as if it were this many widths long, so its top fills the view. */
+export const STRIP_FIT_RATIO = 1.5;
+
+/**
+ * Whole page visible and centred, with a margin in screen pixels. A page more
+ * than twice as tall as wide (webtoon strip) would shrink to a sliver: its top
+ * is shown instead, centred across and scrolled to the start.
+ */
 export function fitPage(viewport: Size, page: Size, margin = 24): View {
-  const scale = clampScale(
-    Math.min((viewport.width - margin * 2) / page.width, (viewport.height - margin * 2) / page.height),
-  );
+  const fitWidth = (viewport.width - margin * 2) / page.width;
+  if (page.height > page.width * 2) {
+    const scale = clampScale(Math.min(fitWidth, (viewport.height - margin * 2) / (page.width * STRIP_FIT_RATIO)));
+    return { scale, x: (viewport.width - page.width * scale) / 2, y: margin };
+  }
+  const scale = clampScale(Math.min(fitWidth, (viewport.height - margin * 2) / page.height));
   return {
     scale,
     x: (viewport.width - page.width * scale) / 2,

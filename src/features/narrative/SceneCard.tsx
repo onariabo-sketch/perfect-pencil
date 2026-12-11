@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import type { ReadingDirection } from '../../core/studio/panels';
 import type { SceneSheet } from '../../core/studio/sheets';
+import type { PageSize } from '../../core/studio/templates';
 import { SheetPreview } from '../studio/Thumbnail';
 import { beatName } from './beatName';
 import styles from './Narrative.module.css';
@@ -21,10 +22,11 @@ interface Props {
   /** This scene's drawing sheet, if any ("Dibujar esta escena"). */
   sheet: SceneSheet | undefined;
   direction: ReadingDirection;
+  page: PageSize;
   onDraw: () => void;
 }
 
-export function SceneCard({ scene, number, count, templateId, onChange, onBeat, onDelete, sheet, direction, onDraw }: Props) {
+export function SceneCard({ scene, number, count, templateId, onChange, onBeat, onDelete, sheet, direction, page, onDraw }: Props) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: scene.id,
   });
@@ -101,7 +103,7 @@ export function SceneCard({ scene, number, count, templateId, onChange, onBeat, 
         onChange={(e) => onChange({ summary: e.target.value }, `summary:${scene.id}`)}
       />
 
-      <SheetPreview sheet={sheet} label={t.studio.sheet.drawScene} width={64} direction={direction} onDraw={onDraw} />
+      <SheetPreview sheet={sheet} label={t.studio.sheet.drawScene} width={64} page={page} direction={direction} onDraw={onDraw} />
     </article>
   );
 }
