@@ -30,7 +30,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | 2.3 | **Idioma y jerga por proyecto**: preferencia por defecto más campo por proyecto (solo español de Chile por ahora, sin cerrar el diseño) | S | N (A) | ✅ 10-12-2026 (selector «Idioma de este proyecto» en la Bóveda; sin cambiar las tablas de Dexie; respaldo sigue en v3) |
 | 2.4 | **Tantō "real, pero pequeño"**: probar 2 o 3 modelos pequeños con licencia comercial y medir si corren en PC y en tablet | L | N (A) | 🟢 arquitectura aprobada 11-12-2026 (agregar el modelo o su librería se pide antes) |
 | 2.5 | **Tamagotchi** como forma visual de Tantō (avatar con expresiones) | M | N | ⏳ se decide junto con el estilo de la 3.1 (elige Omar) |
-| 2.6 | **Respuestas preparadas de Tantō para el video** (capa 4 de `docs/tanto-ia-pequena.md`): guiones fijos ligados a los proyectos de ejemplo | M | C | ⏳ solo si el guion nuevo (4.1a) las usa |
+| 2.6 | **Respuestas preparadas de Tantō para el video** (capa 4 de `docs/tanto-ia-pequena.md`): guiones fijos ligados a los proyectos de ejemplo | M | C | No se necesita para el video (el guion aprobado usa solo los avisos que ya existen); queda para después |
 
 ## Bloque 3 — Pulido
 | # | Tarea | Tamaño | Origen | Estado |
@@ -43,8 +43,8 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 ## Bloque 4 — Material para postular
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
-| 4.1a | **Nuevo guion del video**: explicativo, convincente, con lo exclusivo de la app; no necesita mostrar todas las capas | M | N | 🟢 en curso (revisión guiada con Pepe, 11-12-2026) |
-| 4.1b | **Grabación del video** con el guion aprobado | M | N | ⏳ después de 1.6 (Modo Demo) y 3.1 (estilo visual); y de 2.6 si el guion la usa |
+| 4.1a | **Nuevo guion del video**: explicativo, convincente, con lo exclusivo de la app; no necesita mostrar todas las capas | M | N | ✅ 11-12-2026 (`docs/GUION_VIDEO.md`, 90 s, Storyboard primero; reemplaza a `DEMO_60S.md`) |
+| 4.1b | **Grabación del video** con el guion aprobado | M | N | ⏳ después de 1.6 (Modo Demo) y 3.1 (estilo visual) |
 | 4.2 | **One-pager ejecutivo** (problema, solución, modelo de negocio, tracción) | S | E | 🟢 |
 | 4.3 | **Carpeta común de postulación** (presentación, presupuesto, equipo) | M | C | ⏳ después de 4.2 |
 
@@ -53,7 +53,7 @@ GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundad
 
 ## Orden recomendado
 Revisado el 11-12-2026 con las decisiones de esa fecha: primero lo que se ve en el video y en la postulación.
-0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → **1.6** (en curso) → **4.1a guion** → 3.1 → 4.2 → 2.2 → 2.6 (si el guion la usa) → **4.1b grabación** → 2.4 → 1.4 → 1.5 → 0.3 → 3.2 → 3.3. La 3.4 (tablet) se hace el 12-12-2026; la 0.4 la hacen ustedes cuando hablen con Omar.
+0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → **1.6** (en curso) → 4.1a ✅ → 3.1 → 4.2 → 2.2 → **4.1b grabación** → 2.4 → 1.4 → 1.5 → 0.3 → 3.2 → 3.3. La 3.4 (tablet) se hace el 12-12-2026; la 0.4 la hacen ustedes cuando hablen con Omar.
 
 ## Decisiones pendientes de ustedes
 1. **0.4 Preguntas para Omar:** Tamagotchi en Configuración, repositorio en GitHub y nombres de los pinceles de entintado.

@@ -1,5 +1,7 @@
 # Demo de 60 segundos — guion de grabación
 
+> **Reemplazado** el 11-12-2026 por `GUION_VIDEO.md` (90 s, aprobado por Pepe). Se conserva como historial.
+
 Vertical: **híbrido, Storyboard primero** (decisión del fundador, 2026-12-06).
 Mensaje: *Perfect Pencil no dibuja por ti: ordena tu historia y la audita con precisión.*
 
