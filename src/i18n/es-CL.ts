@@ -363,53 +363,60 @@ export const esCL = {
     goTo: 'Ir a la escena',
     goToShot: 'Ir al plano',
     dismiss: 'Descartar',
-    none: 'Sin observaciones.',
+    none: 'Sin observaciones por ahora.',
     waiting: 'Genera planos o escenas para que el Tantō revise la obra.',
-    silenced: 'El Tantō está en silencio.',
+    silenced: 'El Tantō está en silencio porque descartaste 3 observaciones seguidas. Vuelve cuando lo llames.',
     summon: 'Llamar al Tantō',
     indicator: 'Tantō: {n} observaciones',
     indicatorOne: 'Tantō: 1 observación',
     messages: {
       flatTension: {
         formal:
-          'Las escenas {from} a {to} mantienen una tensión de {range}. El tramo no progresa; conviene introducir un cambio de fuerza o un obstáculo.',
+          'Las escenas {from} a {to} se mantienen en tensión {range}. El tramo no avanza: introduzca un obstáculo, una revelación o un cambio de fuerza.',
         intermediate:
-          'Escenas {from} a {to}: la tensión se queda en {range}. Ese tramo se siente plano; falta algo que lo mueva.',
+          'Escenas {from} a {to}: la tensión no sale de {range}. El tramo está plano; agrega un obstáculo o una revelación.',
         informal:
-          'Ojo con las escenas {from} a {to}: la tensión no se mueve de {range}. Está plano el tramo, hay que meterle algo que lo remezca.',
+          'Escenas {from} a {to}: la tensión no se mueve de {range}. El tramo está plano; métele un obstáculo o una revelación que lo remezca.',
       },
       missingBeats: {
-        formal: 'Faltan {count} beats de la estructura {template}: {beats}. Sin ellos, el arco queda incompleto.',
-        intermediate: 'A la estructura {template} le faltan {count} beats: {beats}.',
-        informal: 'Te faltan {count} beats de {template}: {beats}. Así el arco queda cojo.',
+        formal:
+          'Faltan {count} beats de la estructura {template}: {beats}. Sin ellos, el arco queda incompleto; asígnelos a escenas existentes o agregue las que faltan.',
+        intermediate:
+          'Faltan {count} beats de {template}: {beats}. El arco queda incompleto; asígnalos a una escena o crea las que faltan.',
+        informal:
+          'Faltan {count} beats de {template}: {beats}. Así el arco queda cojo; asígnalos a una escena o agrega las que faltan.',
       },
       missingBeat: {
-        formal: 'Falta el beat {beats} de la estructura {template}. Sin él, el arco queda incompleto.',
-        intermediate: 'A la estructura {template} le falta un beat: {beats}.',
-        informal: 'Te falta el beat {beats} de {template}. Así el arco queda cojo.',
+        formal:
+          'Falta el beat {beats} de la estructura {template}. Sin él, el arco queda incompleto; asígnelo a una escena existente o agregue una nueva.',
+        intermediate:
+          'Falta el beat {beats} de {template}. El arco queda incompleto; asígnalo a una escena o crea una nueva.',
+        informal:
+          'Falta el beat {beats} de {template}. Así el arco queda cojo; asígnalo a una escena o agrega una nueva.',
       },
       dialogueOverflow: {
         formal:
-          'El plano {shot} dura {duration} s, pero su diálogo requiere unos {needed} s. Extienda el plano o divida el diálogo.',
+          'El plano {shot} dura {duration} s, pero su diálogo requiere unos {needed} s. No cabe: extienda el plano o divida el diálogo.',
         intermediate:
-          'Plano {shot}: el diálogo necesita unos {needed} s y el plano dura {duration} s. Alarga el plano o divide el diálogo.',
+          'Plano {shot}: el diálogo necesita unos {needed} s y el plano dura {duration} s. No cabe; alarga el plano o divide el diálogo.',
         informal:
           'El plano {shot} dura {duration} s y el diálogo pide como {needed} s. No cabe: alárgalo o divide el diálogo.',
       },
       characterGap: {
         formal:
-          '{name} no aparece entre las escenas {from} y {to}. Una ausencia tan larga debilita su peso en la historia.',
+          '{name} no aparece entre las escenas {from} y {to}. Una ausencia tan larga le quita peso en la historia: dele una aparición breve en ese tramo o justifique la ausencia.',
         intermediate:
-          '{name} desaparece entre las escenas {from} y {to}. Es mucho tiempo fuera para un personaje que vuelve.',
-        informal: '{name} se pierde de la escena {from} a la {to}. Mucho rato fuera pa’ alguien que después vuelve.',
+          '{name} desaparece entre las escenas {from} y {to}. Es demasiado tiempo fuera para un personaje que vuelve: dale una aparición breve en ese tramo.',
+        informal:
+          '{name} se pierde de la escena {from} a la {to}. Mucho rato fuera pa’ alguien que después vuelve; dale una pasada corta en ese tramo.',
       },
       characterGone: {
         formal:
-          '{name} deja de aparecer después de la escena {last} y no regresa en las {count} escenas restantes. Conviene cerrar su arco o justificar su salida.',
+          '{name} deja de aparecer después de la escena {last} y no regresa en las {count} escenas restantes. Su arco queda abierto: ciérrelo o deje explícita su salida.',
         intermediate:
-          '{name} no vuelve a aparecer después de la escena {last} ({count} escenas). Cierra su arco o deja clara su salida.',
+          '{name} no vuelve a aparecer después de la escena {last} ({count} escenas). Su arco queda abierto: ciérralo o deja clara su salida.',
         informal:
-          '{name} se esfuma después de la escena {last} y no vuelve más. Ciérrale el arco o deja clara su salida.',
+          '{name} se esfuma después de la escena {last} y no vuelve en las {count} que quedan. Queda colgando: ciérrale el arco o deja clara su salida.',
       },
     },
   },

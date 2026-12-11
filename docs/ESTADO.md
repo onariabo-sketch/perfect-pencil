@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 10-12-2026. Verificado en este computador: `npm run build` correcto y **243 de 243 pruebas** pasan (30 archivos). Lista de tareas: `docs/tareas.md`.
+Última actualización: 11-12-2026. Verificado en este computador: `npm run build` correcto y **258 de 258 pruebas** pasan (31 archivos). Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**
@@ -19,7 +19,8 @@
 - **Tantō:**
   - 4 reglas deterministas (tensión plana, beats faltantes, diálogo que no cabe, personaje ausente);
   - 3 registros;
-  - Modo Sigilo tras 3 descartes.
+  - Modo Sigilo tras 3 descartes (el panel explica por qué calla);
+  - voz revisada (tarea 2.1): cada mensaje da el dato, la consecuencia y la acción; los 3 registros dicen lo mismo con distinto tono; sin elogios, afecto ni temas personales (pruebas en `voice.test.ts`).
 - **Onboarding obligatorio:** 6 preguntas, perfil editable y Configuración.
 - **Idioma y jerga:**
   - preferencia general (pregunta del onboarding y Configuración);

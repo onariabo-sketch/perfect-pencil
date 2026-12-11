@@ -13,7 +13,7 @@ const obs = (message: Observation['message'], params: Observation['params']): Ob
 describe('formatObservation', () => {
   it('fills flat tension with a range', () => {
     expect(formatObservation(obs('flatTension', { from: 3, to: 5, min: 5, max: 6 }), 'intermediate')).toBe(
-      'Escenas 3 a 5: la tensión se queda en 5–6. Ese tramo se siente plano; falta algo que lo mueva.',
+      'Escenas 3 a 5: la tensión no sale de 5–6. El tramo está plano; agrega un obstáculo o una revelación.',
     );
   });
 
@@ -22,15 +22,15 @@ describe('formatObservation', () => {
       obs('missingBeats', { template: 'threeAct', beats: 'midpoint,climax', count: 2 }),
       'formal',
     );
-    expect(text).toBe('Faltan 2 beats de la estructura 3 actos: Punto medio, Clímax. Sin ellos, el arco queda incompleto.');
+    expect(text).toBe('Faltan 2 beats de la estructura 3 actos: Punto medio, Clímax. Sin ellos, el arco queda incompleto; asígnelos a escenas existentes o agregue las que faltan.');
   });
 
   it('uses the singular for a single missing beat', () => {
     const one = obs('missingBeats', { template: 'threeAct', beats: 'midpoint', count: 1 });
     expect(formatObservation(one, 'formal')).toBe(
-      'Falta el beat Punto medio de la estructura 3 actos. Sin él, el arco queda incompleto.',
+      'Falta el beat Punto medio de la estructura 3 actos. Sin él, el arco queda incompleto; asígnelo a una escena existente o agregue una nueva.',
     );
-    expect(formatObservation(one, 'intermediate')).toBe('A la estructura 3 actos le falta un beat: Punto medio.');
+    expect(formatObservation(one, 'intermediate')).toBe('Falta el beat Punto medio de 3 actos. El arco queda incompleto; asígnalo a una escena o crea una nueva.');
   });
 
   it('uses a decimal comma for durations', () => {
