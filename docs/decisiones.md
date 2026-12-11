@@ -1,93 +1,96 @@
 # Decisiones
 
-(A) decisión firme de Omar · (B) propuesta aceptada por Omar · (C) sin confirmar: no se construye.
-"¿?" = el contexto fundacional no trae etiqueta; Omar o Pepe deben asignarla.
+(A) decisión firme: no se cambia · (B) propuesta aceptada por Omar o por Pepe: se construye · (C) sin confirmar: no se construye.
+"Instrucción de trabajo" = regla sobre cómo trabaja Claude, no sobre el producto.
+"Reemplazada", "Resuelta" o "Cumplida" = ya no vale; la fila queda como historial.
+"Sin decidir" = tema abierto; no se construye nada hasta decidirlo.
+Revisión completa con Pepe el 11-12-2026: ya no queda ninguna fila en "¿?". Los cambios de esa revisión dicen "(rev. 11-12-2026)".
 
 ## Producto
 | Decisión | Etiqueta |
 |---|---|
 | Autoría 100 % humana; la IA no dibuja ni genera arte | A (regla no negociable) |
-| Sin backend, sin LLM, sin servicios de pago en esta fase | A (regla no negociable) |
-| Solo tablets y PC; celulares excluidos | ¿? |
-| Tres pantallas: Bóveda de Transmutación, Estudio de Escena, Mesa Editorial y Exportación | ¿? |
-| Narrativa serializada (Manga, Webtoon, Manhua, Cómic) en Pantalla 1, con curva de tensión y 5 plantillas: 3 Actos, Kishōtenketsu, Camino del Héroe, del Villano, del Ermitaño | A/B (confirmado por Pepe, 10-12-2026; falta precisar cuál) |
+| Sin servidor ni servicios de pago en esta fase. Solo se permite una IA pequeña que funcione dentro del equipo, y solo para Tantō (antes decía "sin LLM") | A (regla no negociable; rev. 11-12-2026) |
+| Solo tablets y PC; celulares excluidos (la app avisa bajo 768 px) | A (rev. 11-12-2026) |
+| Tres pantallas: Bóveda de Transmutación, Estudio de Escena, Mesa Editorial y Exportación. La Pantalla 3 no se construye en esta fase | A (rev. 11-12-2026) |
+| Narrativa serializada (Manga, Webtoon, Manhua, Cómic) en Pantalla 1, con curva de tensión y 5 plantillas: 3 Actos, Kishōtenketsu, Camino del Héroe, del Villano, del Ermitaño | A (confirmado por Pepe el 10-12-2026; rev. 11-12-2026) |
 | Flujo Storyboard (desglose por plano, densidad de diálogo, planos en silencio y de corte), separado de la narrativa serializada | A |
-| No alterar las reglas del motor de tensión ni el esquema de datos hasta revisar el esquema | Instrucción de trabajo (10-12-2026) |
-| Lienzo por modo de hardware (tabla en `CLAUDE.md`) | ¿? |
-| Estudio de Escena: 8 capas, 100 deshacer, presión, rechazo de palma, estabilizador | ¿? |
+| Lienzo por modo de hardware según la especificación (`core_philosophy_and_ux.os_like_modular_architecture.adaptive_studio_layout`): "PC solo" y "Tablet sola" | A (rev. 11-12-2026) |
+| Modo "doble pantalla" (PC + tableta con pantalla) | Después de la demo (rev. 11-12-2026) |
+| Estudio de Escena: 8 capas, 200 pasos de deshacer, presión, rechazo de palma (antes decía 100 pasos) | B (rev. 11-12-2026) |
+| Estabilizador de trazo | C — no hace falta para la demo (rev. 11-12-2026) |
 | Lista de proyectos con miniaturas y búsqueda | B (C6 original de Omar) |
-| Plantillas de página B4, A5, tira webtoon y 16:9 | B (C5 original de Omar) |
+| Plantillas de página B4, A5, tira webtoon y 16:9 (A4 se mantiene) | B (C5 original de Omar) — hecha en la tarea 1.3 |
 | Rotación del lienzo con dos dedos | B (C4 original de Omar) |
 | Nombres exactos de los 3 pinceles de entintado | C — hasta que Omar los confirme |
 | Capa Cero: se audita y se extiende (dividir, unir, mover borde, aviso de gesto no reconocido, vínculo a cuadro); prohibido reescribirla | Instrucción de trabajo (10-12-2026) |
-| Maestro 3 (C4–C6) congelado hasta aprobar el esquema único de Dexie (proyectos, cuadros, estados, miniaturas, viñetas, capas). Aclarado por Pepe el 11-12-2026: lo congelado son los cambios al esquema; las partes de C4–C6 que no lo cambian se pueden hacer (C5, plantillas, ya hecha en la tarea 1.3 sin cambiar el esquema) | Instrucción de trabajo (10-12-2026) |
+| No alterar las reglas del motor de tensión ni el esquema de Dexie (proyectos, cuadros, estados, miniaturas, viñetas, capas) hasta aprobar un esquema único (Maestro 3, C4–C6). Aclarado por Pepe el 11-12-2026: lo congelado son los cambios al esquema; las partes de C4–C6 que no lo cambian se pueden hacer (C5, plantillas, ya hecha en la tarea 1.3 sin cambiar el esquema). Antes eran dos filas; se unieron | Instrucción de trabajo (10-12-2026; rev. 11-12-2026) |
 
 ## Tantō
 | Decisión | Etiqueta |
 |---|---|
-| Sobrio, directo, no complaciente; no simula afecto | ¿? |
-| Tres registros: Formal, Intermedio, Informal (chileno por defecto) | ¿? |
-| Silencio tras 3 descartes seguidos, señal mínima, reactivación manual | ¿? |
-| Reglas deterministas tras `CopilotProvider` | A (regla no negociable) |
-| Onboarding obligatorio de 6 preguntas, editable en Configuración | A — preguntas de `docs/onboarding-propuesta.md` aprobadas por Pepe (11-12-2026); tarea 2.2 |
-| Banco de 144 mensajes (8 × 6 categorías × 3 registros): lo redacta Claude en el chat de arquitectura, lo revisa Pepe y Claude Code solo importa el archivo de datos | Instrucción de trabajo (10-12-2026) |
-| Modo Tamagotchi solo si el usuario lo activa | ¿? |
+| Asertivo y con criterio propio. No adula, no finge cariño y no se mete en la vida personal; critica la obra, no a la persona (une "sobrio, directo, no complaciente" y "asistente con rol y criterio propios" del 10-12-2026) | A (rev. 11-12-2026) |
+| Tres registros: Formal, Intermedio, Informal. La jerga sale de la preferencia de idioma (por defecto o por proyecto) | A (rev. 11-12-2026) |
+| Modo Sigilo: silencio tras 3 descartes seguidos, señal mínima, reactivación manual | B (rev. 11-12-2026) |
+| Modo Sigilo por cansancio o concentración (lo pide la especificación) | C — después de la demo (rev. 11-12-2026) |
+| Las reglas fijas siguen siendo la base: deciden qué decir. La IA pequeña solo ayuda a redactar y a conversar. Todo pasa por `CopilotProvider`; si la IA no carga, Tantō funciona igual con las reglas (antes decía solo "reglas deterministas") | A (regla no negociable; rev. 11-12-2026) |
+| Onboarding obligatorio de 6 preguntas, editable en Configuración; preguntas de `docs/onboarding-propuesta.md` (tarea 2.2) | A el onboarding obligatorio · B las preguntas (aprobadas por Pepe el 11-12-2026) |
+| Tamagotchi apagado por defecto; se activa en Configuración. Pendiente: avisar a Omar, porque la especificación lo pone en el cuestionario | A (rev. 11-12-2026) |
+| Banco de 144 mensajes (8 × 6 categorías × 3 registros) redactado por Claude e importado como archivo de datos | Reemplazada (10-12-2026): se archivó; la demo usa los mensajes que ya están en la app |
 
 ## Datos, derechos y exportación
 | Decisión | Etiqueta |
 |---|---|
-| Todo privado por defecto | ¿? |
+| Todo privado por defecto: nada sale del equipo sin que la persona lo decida | A (rev. 11-12-2026) |
 | Aporte voluntario a una base común (por proyecto, capa, trazo u otro) | C — requiere revisión legal; no se construye |
 | Diseño de niveles de aporte a la base común | C |
-| Prometer exportación `.psd` | C |
+| Prometer exportación `.psd` | Reemplazada por la A del 10-12-2026: promesa firme, no se programa para la demo |
 | Exportación `.clip` (formato cerrado), solo como investigación | C |
+| Mínimo de obras propias para que la app aprenda el estilo de color del autor ("ADN de autor"; tema abierto de la especificación) | Sin decidir — después de la demo (Pantalla 3) |
 
 ## Respaldo, demo y medición (Maestro 4, 10-12-2026)
 | Decisión | Etiqueta |
 |---|---|
-| Respaldo `.perfectpencil` (ZIP con JSON e imágenes): usar la librería ZIP que ya tenga el repo; si no hay, se autoriza `fflate` (MIT). Prohibido escribir ZIP a mano | Aprobado por Pepe |
-| Lighthouse se mide a mano en Chrome DevTools (incógnito); no se agrega como dependencia | Aprobado por Pepe |
-| Modo Demo usa un espacio de trabajo aislado en Dexie; nunca borra ni sobrescribe proyectos reales | Aprobado por Pepe |
-| Modo Demo y tests de Tantō se desacoplan si faltan las 6 preguntas o el banco de mensajes | Aprobado por Pepe |
+| Respaldo `.perfectpencil` (ZIP con JSON e imágenes) con la librería `fflate` | Reemplazada (10-12-2026): se mantiene el formato `.json` actual |
+| Lighthouse se mide a mano en Chrome DevTools (incógnito); no se agrega como dependencia | B |
+| Modo Demo usa un espacio de trabajo aislado en Dexie; nunca borra ni sobrescribe proyectos reales | B |
+| Modo Demo y tests de Tantō se desacoplan si faltan las 6 preguntas o el banco de mensajes | Resuelta (rev. 11-12-2026): las preguntas están aprobadas y la demo usa los mensajes que ya están en la app |
 
 ## Decisiones con Omar y Pepe (10-12-2026)
 | Decisión | Etiqueta |
 |---|---|
-| El proyecto no existe en GitHub. Se creará un repositorio privado más adelante; antes, dejar documentación y estructura ordenadas | A |
-| Banco de 144 mensajes de Tantō (`docs/borradores/tanto-banco-archivado.md`): se archiva para más adelante; la demo usa los mensajes que ya existen en el código | A |
-| Tantō: asistente con rol y criterio propios; orienta con asertividad, tiene implicancias y no es condescendiente | A |
+| El proyecto no existe en GitHub. Se creará un repositorio privado más adelante; antes, dejar documentación y estructura ordenadas. Pendiente: preguntar a Omar si ya tiene un repositorio | A |
+| Tantō "real, pero pequeño": IA pequeña local dedicada a la app, combinada con reglas y textos preprogramados; emula solo lo necesario para la demo y el video. Cambió la regla anterior de "cero LLM". Arquitectura aprobada el 11-12-2026 (`docs/tanto-ia-pequena.md`) | A |
+| Tamagotchi: no es un módulo aparte, es una forma de Tantō más cercana y centrada en el usuario (como un asistente animado en pantalla), siempre integrado con Tantō. Cercano en la forma, pero con las mismas reglas de Tantō: no adula ni finge cariño | A (rev. 11-12-2026) |
+| Idioma y jerga: varios idiomas y variantes regionales. Hay una preferencia por defecto y otra por proyecto (cada proyecto puede usar otra jerga). Aplica a la interfaz, a Tantō, a la voz y a los textos de la obra. Es totalmente manual y editable | A |
 | Respaldo: se mantiene el formato `.json` actual; no se rehace como `.perfectpencil` ni se agrega `fflate` | A |
+| Exportar a `.psd` con capas: promesa firme del producto (se presenta así en las postulaciones; no se programa para la demo) | A |
 | Capas en la Pantalla 2: deben funcionar en la demo de la app; el video no necesita mostrarlas todas | A |
 | Video: no existe; solo el guion `DEMO_60S.md`. Se reescribe para que sea explicativo, convenza y muestre lo exclusivo de la app | A |
+| Tipo de obra que encabeza el video: híbrido, Storyboard primero (decisión del fundador del 06-12-2026, en `DEMO_60S.md`; tema abierto de la especificación). Se revisa al escribir el guion nuevo (tarea 4.1) | A (rev. 11-12-2026) |
 | Sin servidor durante la demo | A |
 | Marca "Perfect Pencil": riesgo aceptado (rubro distinto al de Faber-Castell); plan B: cambiar el nombre | A |
+| La demo podrá servir más adelante para recoger opiniones de autores; hoy no es foco y no hay meta de 15 artistas (une dos filas que se contradecían) | A (rev. 11-12-2026) |
+| Prioridad: que Claude entienda el software completo antes de definir el video; las entrevistas quedan en pausa; el foco pasa a los fondos e incubadoras disponibles | Instrucción de trabajo — se marca cumplida al aprobar el guion nuevo |
+| Financiamiento: foco en fondos bien definidos (Corfo Semilla Inicia primero; Sercotec Capital Semilla y Start-Up Chile Build después). Ruta en `docs/ruta-postulacion.md` | A |
+| Falta un cofundador técnico: es prioridad buscarlo | A |
+| Microsoft for Startups: postular cuando Tantō necesite la nube | A |
+| Fuera de foco: aceleradoras extranjeras con sede física | A |
+| Datos contradictorios: se anotan en `docs/verificar-a-mano.md` y no se usan hasta confirmarlos | Instrucción de trabajo |
 
 ## Aprobaciones de Pepe (11-12-2026)
 | Decisión | Etiqueta |
 |---|---|
-| Onboarding reformulado según `docs/onboarding-propuesta.md` (6 preguntas; idioma y Tamagotchi pasan a Configuración). Mover el Tamagotchi fuera del cuestionario cambia la especificación: avisar a Omar | Aprobado por Pepe |
-| Arquitectura de Tantō en 4 capas según `docs/tanto-ia-pequena.md` (video: capas 1, 2 y 4; demo: capa 3 con IA pequeña en PC). Agregar un modelo o librería sigue pidiendo permiso | Aprobado por Pepe |
-| La dirección de arte del Tamagotchi (2.5) se decide junto con el estilo visual (3.1) | Aprobado por Pepe |
+| Onboarding reformulado según `docs/onboarding-propuesta.md` (6 preguntas; idioma y Tamagotchi pasan a Configuración). Mover el Tamagotchi fuera del cuestionario cambia la especificación: avisar a Omar | B |
+| Arquitectura de Tantō en 4 capas según `docs/tanto-ia-pequena.md` (video: capas 1, 2 y 4; demo: capa 3 con IA pequeña en PC). Agregar un modelo o librería sigue pidiendo permiso | B |
+| La dirección de arte del Tamagotchi (2.5) se decide junto con el estilo visual (3.1) | B |
 | Prueba en tablet real (3.4): se hace el 12-12-2026 | Instrucción de trabajo |
-
-| Exportar a `.psd` con capas: promesa firme del producto (se presenta así en las postulaciones; no se programa para la demo) | A |
-| Tantō "real, pero pequeño": IA pequeña local dedicada a la app, combinada con reglas y textos preprogramados; emula solo lo necesario para la demo y el video. **Cambia la regla anterior de "cero LLM"** | A (diseño técnico por aprobar) |
-| La demo también debe servir para recoger opiniones de autores (algunos fondos piden testimonios o encuestas de ~15 artistas) | A |
-
-| Tamagotchi: no es un módulo aparte, es una forma de Tantō más cercana y centrada en el usuario (como un asistente animado en pantalla), siempre integrado con Tantō | A |
-| Idioma y jerga: varios idiomas y variantes regionales. Hay una preferencia por defecto y otra por proyecto (cada proyecto puede usar otra jerga). Aplica a la interfaz, a Tantō, a la voz y a los textos de la obra. Es totalmente manual y editable | A |
-| Prioridad actual: que Claude entienda el software completo antes de definir el video; las entrevistas quedan en pausa; el foco pasa a los fondos e incubadoras disponibles | Instrucción de trabajo |
-
-| Financiamiento: foco en fondos bien definidos (Corfo Semilla Inicia primero; Sercotec Capital Semilla y Start-Up Chile Build después). Ruta en `docs/ruta-postulacion.md` | A |
-| Falta un cofundador técnico: es prioridad buscarlo | A |
-| Microsoft for Startups: postular cuando Tantō necesite la nube | A |
-| Fuera de foco: requisito de "15 artistas", aceleradoras extranjeras con sede física | A |
-| Datos contradictorios: se anotan en `docs/verificar-a-mano.md` y no se usan hasta confirmarlos | Instrucción de trabajo |
-
-Reemplaza lo dicho más arriba sobre el respaldo `.perfectpencil`, `fflate` y el banco de mensajes.
 
 ## Negocio
 | Decisión | Etiqueta |
 |---|---|
 | Cero usuarios de pago hasta postular a Semilla Inicia | A (regla no negociable) |
 | Presupuesto $0 en infraestructura y APIs hasta el 25-12-2026 | A (regla no negociable) |
+| Qué cambia después del 25-12-2026 (la especificación menciona Supabase para la Fase 1). Hasta decidirlo, sigue sin servidor | Sin decidir (rev. 11-12-2026) |
+| Precios por suscripción, proyección de primeros usuarios y estructura del equipo para postular (temas abiertos de la especificación) | Sin decidir — se trabajan en las tareas 4.2 y 4.3 |
+| Reparto de tareas de construcción con un colaborador (tema abierto de la especificación) | Sin decidir — depende del cofundador técnico |
