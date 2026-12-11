@@ -9,7 +9,8 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 |---|---|---|---|---|
 | 0.1 | Guardar en Git los documentos nuevos y el CLAUDE.md actualizado | S | C | ✅ 10-12-2026 (firma local "Pepe") |
 | 0.2 | Crear `docs/ESTADO.md` real (hecho, pendiente, riesgos) a partir del informe y los planes | S | N | ✅ 10-12-2026 |
-| 0.3 | Pasar a la especificación las decisiones ya tomadas que siguen como "temas abiertos" (preguntas del onboarding, vertical del demo, .psd, Tantō) | S | E | 🟢 |
+| 0.3 | Pasar a la especificación las decisiones ya tomadas que siguen como "temas abiertos" (preguntas del onboarding, vertical del demo, .psd, Tantō) y lo de la revisión del 11-12-2026 (IA pequeña local, 200 pasos de deshacer, estabilizador en C, Tamagotchi en Configuración, Modo Sigilo por cansancio en C). Corregir también la regla 3 de `CLAUDE.md` ("se calla si detecta fatiga": hoy solo reacciona a 3 descartes) | S | E | 🟢 |
+| 0.4 | **Preguntas para Omar**: avisarle que el Tamagotchi sale del cuestionario y pasa a Configuración; preguntarle si ya tiene un repositorio en GitHub; pedirle los nombres de los 3 pinceles de entintado | S | N | 🟢 la hacen ustedes |
 
 ## Bloque 1 — Lo que se ve en la demo
 | # | Tarea | Tamaño | Origen | Estado |
@@ -29,6 +30,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | 2.3 | **Idioma y jerga por proyecto**: preferencia por defecto más campo por proyecto (solo español de Chile por ahora, sin cerrar el diseño) | S | N (A) | ✅ 10-12-2026 (selector «Idioma de este proyecto» en la Bóveda; sin cambiar las tablas de Dexie; respaldo sigue en v3) |
 | 2.4 | **Tantō "real, pero pequeño"**: probar 2 o 3 modelos pequeños con licencia comercial y medir si corren en PC y en tablet | L | N (A) | 🟢 arquitectura aprobada 11-12-2026 (agregar el modelo o su librería se pide antes) |
 | 2.5 | **Tamagotchi** como forma visual de Tantō (avatar con expresiones) | M | N | ⏳ se decide junto con el estilo de la 3.1 (elige Omar) |
+| 2.6 | **Respuestas preparadas de Tantō para el video** (capa 4 de `docs/tanto-ia-pequena.md`): guiones fijos ligados a los proyectos de ejemplo | M | C | ⏳ solo si el guion nuevo (4.1a) las usa |
 
 ## Bloque 3 — Pulido
 | # | Tarea | Tamaño | Origen | Estado |
@@ -41,18 +43,21 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 ## Bloque 4 — Material para postular
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
-| 4.1 | **Nuevo guion del video**: explicativo, convincente, con lo exclusivo de la app | M | N | ⏳ después del bloque 1 (faltan 1.4, 1.5 y 1.6) |
+| 4.1a | **Nuevo guion del video**: explicativo, convincente, con lo exclusivo de la app; no necesita mostrar todas las capas | M | N | 🟢 en curso (revisión guiada con Pepe, 11-12-2026) |
+| 4.1b | **Grabación del video** con el guion aprobado | M | N | ⏳ después de 1.6 (Modo Demo) y 3.1 (estilo visual); y de 2.6 si el guion la usa |
 | 4.2 | **One-pager ejecutivo** (problema, solución, modelo de negocio, tracción) | S | E | 🟢 |
 | 4.3 | **Carpeta común de postulación** (presentación, presupuesto, equipo) | M | C | ⏳ después de 4.2 |
 
 ## Más adelante
-GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundador técnico · Pantalla 3 · exportar a `.psd`.
+GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundador técnico · Pantalla 3 · exportar a `.psd` · modo doble pantalla (PC + tableta con pantalla) · Modo Sigilo por cansancio o concentración.
 
 ## Orden recomendado
-0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → **1.6** → 4.2 → 3.1 → 2.2 → 2.4 → el resto. La 3.4 (tablet) se hace el 12-12-2026.
+Revisado el 11-12-2026 con las decisiones de esa fecha: primero lo que se ve en el video y en la postulación.
+0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → **1.6** (en curso) → **4.1a guion** → 3.1 → 4.2 → 2.2 → 2.6 (si el guion la usa) → **4.1b grabación** → 2.4 → 1.4 → 1.5 → 0.3 → 3.2 → 3.3. La 3.4 (tablet) se hace el 12-12-2026; la 0.4 la hacen ustedes cuando hablen con Omar.
 
 ## Decisiones pendientes de ustedes
-1. **3.1 Estilo visual:** Omar elige uno de los 3 estilos cuando estén propuestos; ahí se decide también el Tamagotchi (2.5).
-2. **3.4 Prueba en tablet:** el 12-12-2026, con una guía que preparo antes.
+1. **0.4 Preguntas para Omar:** Tamagotchi en Configuración, repositorio en GitHub y nombres de los pinceles de entintado.
+2. **3.1 Estilo visual:** Omar elige uno de los 3 estilos cuando estén propuestos; ahí se decide también el Tamagotchi (2.5).
+3. **3.4 Prueba en tablet:** el 12-12-2026, con una guía que preparo antes.
 
 Aprobado el 11-12-2026: onboarding (2.2) y arquitectura de Tantō (2.4).
