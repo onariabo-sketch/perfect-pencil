@@ -119,5 +119,42 @@ Verificación: `npm run build`, `npm test`, latencia con `?latency` (comparar co
 mediana 9,1 ms) y prueba en el navegador a 1280 px y en modo Tablet sola. Al terminar:
 anotar "Entregado (2C)" aquí, actualizar `docs/ESTADO.md` y `docs/tareas.md` (1.1), commit.
 
+### Entregado (2C)
+- Panel "Capas" a la derecha del lienzo en PC (y en PC + tableta). En modo Tablet sola,
+  una pestaña "Capas · <capa activa>" en el borde abre un cajón; la pestaña y el cajón van
+  al lado contrario de la barra flotante, que sigue con sus botones de siempre.
+- Hasta 8 capas ("1 de 8"). "Nueva capa" la crea justo encima de la activa, con el primer
+  nombre libre ("Capa 2", "Capa 3"…). Renombrar (máximo 40 caracteres; un nombre vacío se
+  ignora). Borrar pide confirmación; la última capa no se puede borrar.
+- Cada fila: asa para arrastrar (@dnd-kit, también con teclado), nombre (tocarlo elige la
+  capa activa), ojo (ocultar/mostrar) y candado (bloquear). Debajo, para la capa activa:
+  opacidad 0–100 %, Renombrar y Borrar capa. Todo de 44 px o más y con foco visible.
+- Se dibuja solo en la capa activa y el borrador solo borra en ella. En una capa bloqueada
+  u oculta el trazo no empieza, el cursor cambia y aparece un aviso discreto (en tacto,
+  solo si no fue un gesto de dos dedos).
+- El botón "Borrar todo" de la barra pasa a llamarse **"Vaciar capa"**: borra los trazos de
+  la capa activa (no de toda la página) y no funciona en una capa bloqueada. Se cambió el
+  nombre para no confundirlo con "Borrar capa" del panel, que elimina la capa.
+- Deshacer/rehacer cubre crear, borrar, renombrar, reordenar, ocultar, bloquear y opacidad;
+  un arrastre de la opacidad es un solo paso. Elegir la capa activa no es un paso.
+- La Capa Cero sigue aparte, siempre encima de todas las capas, y no cuenta entre las 8.
+- Compatibilidad: un dibujo guardado antes de 2C se abre como "Capa 1" (probado en el
+  navegador con un dibujo antiguo guardado a mano). Las tablas de Dexie no cambiaron.
+- Respaldo en versión 3 con las capas; se siguen leyendo las versiones 1 y 2. Al exportar,
+  un dibujo antiguo sale ya convertido a capas.
+- Pintado: la página se arma con tres imágenes guardadas en memoria (capas de abajo, capa
+  activa y capas de arriba con los bordes de la Capa Cero). Mientras se dibuja solo se
+  repinta la capa activa, así el costo del trazo no crece con el número de capas.
+
+### Latencia (2C)
+- La medición completa con `?latency` no fue confiable en esta sesión: el navegador de
+  pruebas estaba en segundo plano y entregaba 2 cuadros por segundo (dio ~500 ms, que es
+  solo la espera del cuadro). Hay que repetirla con la ventana a la vista.
+- Costo medido del trabajo nuevo por cuadro (repintar la punta del trazo y apilar las tres
+  imágenes, a 1280 × 800 y forzando que termine el dibujo): 1 capa, mediana 0,6 ms
+  (p95 1,1 ms); 8 capas con 320 trazos, mediana 1,3–1,7 ms (p95 1,9–2,8 ms). Un cuadro a
+  60 Hz dura 16,7 ms, así que se espera una latencia cercana a la de 2A (mediana 9,1 ms)
+  más 1–2 ms. Repintado completo con 8 capas y 320 trazos: 9,2 ms.
+
 ## Todavía no
 Perspectiva 0P–3P, maniquíes 3D, color y luz, exportación.

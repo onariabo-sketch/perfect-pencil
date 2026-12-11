@@ -4,7 +4,8 @@ import type { Narrative, NarrativeScene } from '../narrative/types';
 import { isDiscipline, MAX_PROJECT_NAME_LENGTH, type Project } from '../project';
 import type { DialogueLine } from '../screenplay/types';
 import type { Drawing } from '../studio/types';
-import { isDrawing } from '../studio/validate';
+import { normalizeDrawing } from '../studio/layers';
+import { isAnyDrawing } from '../studio/validate';
 import { CAMERA_MOVES, SHOT_TYPES, type Shot, type Storyboard, type StoryboardScene } from '../storyboard/types';
 
 /**
@@ -12,10 +13,11 @@ import { CAMERA_MOVES, SHOT_TYPES, type Shot, type Storyboard, type StoryboardSc
  * reader for older versions; unknown versions are rejected, never guessed.
  *
  * v1: text, shots, scenes and Tantō state. v2 adds the Scene Studio drawing
- * (optional, so every v1 file is also a valid v2 file).
+ * (optional, so every v1 file is also a valid v2 file). v3 stores the drawing
+ * as layers; v1–v2 drawings are read as one layer.
  */
-export const FORMAT_VERSION = 2;
-export const SUPPORTED_VERSIONS: readonly number[] = [1, 2];
+export const FORMAT_VERSION = 3;
+export const SUPPORTED_VERSIONS: readonly number[] = [1, 2, 3];
 export const FORMAT_ID = 'perfect-pencil-backup';
 
 /** Everything that belongs to one project. */
@@ -48,8 +50,12 @@ export type BackupError = 'notJson' | 'notBackup' | 'unknownVersion' | 'invalid'
 
 export type ParseResult = { ok: true; backup: BackupFile } | { ok: false; error: BackupError };
 
-/** Parses and fully validates a backup file before anything is written. */
-export function parseBackup(text: string): ParseResult {
+/**
+ * Parses and fully validates a backup file before anything is written. Drawings
+ * from older versions come back with their strokes in one layer named
+ * `firstLayerName`.
+ */
+export function parseBackup(text: string, firstLayerName: string): ParseResult {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -65,7 +71,11 @@ export function parseBackup(text: string): ParseResult {
   if (!data.projects.every(isBundle)) return { ok: false, error: 'invalid' };
   const ids = data.projects.map((b) => (b as ProjectBundle).project.id);
   if (new Set(ids).size !== ids.length) return { ok: false, error: 'invalid' };
-  return { ok: true, backup: data as unknown as BackupFile };
+  const backup = data as unknown as BackupFile;
+  const projects = backup.projects.map((b) =>
+    b.drawing ? { ...b, drawing: normalizeDrawing(b.drawing, firstLayerName) } : b,
+  );
+  return { ok: true, backup: { ...backup, projects } };
 }
 
 /** ASCII file name: perfect-pencil-<name>-YYYY-MM-DD.json */
@@ -174,7 +184,7 @@ function isBundle(v: unknown): v is ProjectBundle {
     isString(v.sourceText) &&
     isOptional(v.storyboard, isStoryboard) &&
     isOptional(v.narrative, isNarrative) &&
-    isOptional(v.drawing, isDrawing) &&
+    isOptional(v.drawing, isAnyDrawing) &&
     isCopilotState(v.copilot)
   );
 }

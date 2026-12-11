@@ -30,12 +30,36 @@ export interface Stroke {
   panelId?: string;
 }
 
+/** One drawing layer. Its strokes (and the eraser) never touch other layers. */
+export interface Layer {
+  id: string;
+  /** Shown in the layers panel ("Capa 1"…); editable. */
+  name: string;
+  visible: boolean;
+  /** A locked layer can't be drawn on or erased. */
+  locked: boolean;
+  /** 0–1, applied when the layers are combined. */
+  opacity: number;
+  strokes: Stroke[];
+}
+
 export interface Drawing {
   /** Page size in page units (A4 proportions). */
   width: number;
   height: number;
+  /** Bottom to top. Always at least one. */
+  layers: Layer[];
+  /** Layer that receives new strokes. */
+  activeLayerId: string;
+  /** Layer 0 panel layout (Manga, Webtoon, Comic, Manhua). Absent until the first cut. Always above every layer. */
+  layer0?: Layer0;
+}
+
+/** Drawing as saved before stage 2C (one implicit layer). Still read from storage and backups. */
+export interface LegacyDrawing {
+  width: number;
+  height: number;
   strokes: Stroke[];
-  /** Layer 0 panel layout (Manga, Webtoon, Comic, Manhua). Absent until the first cut. */
   layer0?: Layer0;
 }
 
@@ -45,10 +69,27 @@ export const PAGE_HEIGHT = 2970;
 export const MIN_SIZE = 1;
 export const MAX_SIZE = 120;
 
-export const emptyDrawing = (): Drawing => ({
+/** Most drawing layers per page (Capa Cero is separate and doesn't count). */
+export const MAX_LAYERS = 8;
+export const MAX_LAYER_NAME_LENGTH = 40;
+/** Id of the first layer of a new or converted drawing. */
+export const FIRST_LAYER_ID = 'layer-1';
+
+export const newLayer = (id: string, name: string, strokes: Stroke[] = []): Layer => ({
+  id,
+  name,
+  visible: true,
+  locked: false,
+  opacity: 1,
+  strokes,
+});
+
+/** A blank page with one layer named `firstLayerName`. */
+export const emptyDrawing = (firstLayerName: string): Drawing => ({
   width: PAGE_WIDTH,
   height: PAGE_HEIGHT,
-  strokes: [],
+  layers: [newLayer(FIRST_LAYER_ID, firstLayerName)],
+  activeLayerId: FIRST_LAYER_ID,
 });
 
 /** Brush colours offered in the toolbar (the user can also pick any colour). */

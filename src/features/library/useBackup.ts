@@ -85,7 +85,7 @@ export function useBackup(projects: Project[], refresh: () => Promise<void>) {
       setNotice({ kind: 'error', text: t.backup.errors.readFailed });
       return;
     }
-    const parsed = parseBackup(text);
+    const parsed = parseBackup(text, fill(t.studio.layers.defaultName, { n: '1' }));
     if (!parsed.ok) {
       setNotice({ kind: 'error', text: t.backup.errors[parsed.error] });
       return;

@@ -1,5 +1,5 @@
 import { MAX_GUTTER, type Cut, type Layer0, type PanelNode } from './panels';
-import { MAX_SIZE, MIN_SIZE, type Drawing, type Stroke, type StrokePoint } from './types';
+import { MAX_LAYER_NAME_LENGTH, MAX_LAYERS, MAX_SIZE, MIN_SIZE, type Drawing, type Layer, type LegacyDrawing, type Stroke, type StrokePoint } from './types';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -26,19 +26,42 @@ export function isStroke(v: unknown): v is Stroke {
   );
 }
 
-/** Checks a drawing read from a backup file before it is stored. */
-export function isDrawing(v: unknown): v is Drawing {
+const isPage = (v: Record<string, unknown>) =>
+  isNum(v.width) && v.width > 0 && isNum(v.height) && v.height > 0 && (v.layer0 === undefined || isLayer0(v.layer0));
+
+export function isLayer(v: unknown): v is Layer {
   return (
     isObject(v) &&
-    isNum(v.width) &&
-    v.width > 0 &&
-    isNum(v.height) &&
-    v.height > 0 &&
+    typeof v.id === 'string' &&
+    v.id.length > 0 &&
+    typeof v.name === 'string' &&
+    v.name.length <= MAX_LAYER_NAME_LENGTH &&
+    typeof v.visible === 'boolean' &&
+    typeof v.locked === 'boolean' &&
+    isNum(v.opacity) &&
+    v.opacity >= 0 &&
+    v.opacity <= 1 &&
     Array.isArray(v.strokes) &&
-    v.strokes.every(isStroke) &&
-    (v.layer0 === undefined || isLayer0(v.layer0))
+    v.strokes.every(isStroke)
   );
 }
+
+/** Checks a layered drawing (stage 2C onwards) read from a backup file. */
+export function isDrawing(v: unknown): v is Drawing {
+  if (!isObject(v) || !isPage(v) || !Array.isArray(v.layers)) return false;
+  const layers = v.layers;
+  if (layers.length < 1 || layers.length > MAX_LAYERS || !layers.every(isLayer)) return false;
+  const ids = new Set(layers.map((l) => l.id));
+  return ids.size === layers.length && typeof v.activeLayerId === 'string' && ids.has(v.activeLayerId);
+}
+
+/** Checks a drawing saved before layers existed (backup versions 2 and earlier). */
+export function isLegacyDrawing(v: unknown): v is LegacyDrawing {
+  return isObject(v) && isPage(v) && !('layers' in v) && Array.isArray(v.strokes) && v.strokes.every(isStroke);
+}
+
+/** Either shape; normalize with `normalizeDrawing` before use. */
+export const isAnyDrawing = (v: unknown): v is Drawing | LegacyDrawing => isDrawing(v) || isLegacyDrawing(v);
 
 const isVec = (v: unknown) => isObject(v) && isNum(v.x) && isNum(v.y);
 

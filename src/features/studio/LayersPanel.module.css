@@ -1,0 +1,279 @@
+/* Layers panel (stage 2C): a column beside the canvas on PC, a drawer in tablet mode.
+   Every control is at least 44 px tall for touch. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 232px;
+  flex: none;
+  padding: 10px;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--surface-1);
+  font-size: 14px;
+}
+
+.drawer {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(300px, 45%);
+  box-shadow: 0 0 24px rgb(0 0 0 / 0.5);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.panel button:focus-visible,
+.panel input:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.button,
+.add,
+.iconButton,
+.name,
+.input {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.button,
+.add,
+.iconButton,
+.name {
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled),
+.add:hover:not(:disabled),
+.iconButton:hover:not(:disabled),
+.name:hover {
+  background: var(--surface-2);
+}
+
+.button:disabled,
+.add:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button {
+  padding: 0 12px;
+}
+
+.add {
+  width: 100%;
+}
+
+.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+
+.handle {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.off {
+  color: var(--text-muted);
+}
+
+.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--surface-1);
+}
+
+.layer.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-1));
+}
+
+.dragging {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  padding: 2px 8px;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+
+.name span {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dim {
+  color: var(--text-muted);
+}
+
+.flags {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.activeName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.opacity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.opacity input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--accent);
+}
+
+.value {
+  min-width: 44px;
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* Tablet mode: the tab on the canvas edge that opens the drawer. */
+.tab {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  min-width: 44px;
+  min-height: 88px;
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  border-right: none;
+  border-radius: 8px 0 0 8px;
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--surface-2);
+}
+
+.tabLeft {
+  right: auto;
+  left: 0;
+  border-right: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+}
+
+.drawerLeft {
+  right: auto;
+  left: 0;
+}

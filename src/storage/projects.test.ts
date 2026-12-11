@@ -3,6 +3,7 @@ import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PerfectPencilDB } from './db';
 import { InvalidProjectNameError, createProjectRepo, type ProjectRepo } from './projects';
+import { emptyDrawing } from '../core/studio/types';
 
 let db: PerfectPencilDB;
 let repo: ProjectRepo;
@@ -47,8 +48,11 @@ describe('project repository', () => {
   it('stores a drawing per project and deletes it with the project', async () => {
     const p = await repo.create({ name: 'Dibujo', discipline: 'manga' });
     expect(await repo.getDrawing(p.id)).toBeUndefined();
-    const drawing = { width: 2100, height: 2970, strokes: [] };
+    const drawing = emptyDrawing('Capa 1');
     await repo.saveDrawing(p.id, drawing);
+    expect(await repo.getDrawing(p.id)).toEqual(drawing);
+    // A drawing saved before layers existed opens as "Capa 1".
+    await repo.saveDrawing(p.id, { width: 2100, height: 2970, strokes: [] } as never);
     expect(await repo.getDrawing(p.id)).toEqual(drawing);
     await repo.remove(p.id);
     expect(await repo.getDrawing(p.id)).toBeUndefined();

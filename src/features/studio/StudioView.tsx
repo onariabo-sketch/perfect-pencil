@@ -4,6 +4,7 @@ import type { NarrativeScene } from '../../core/narrative/types';
 import type { Discipline } from '../../core/project';
 import { layoutPanels, removePanel, setGutter, setPanelScene, type ReadingDirection } from '../../core/studio/panels';
 import { usesDrawers } from '../../core/layout';
+import { activeLayer } from '../../core/studio/layers';
 import { HIGH_LATENCY_MS, LatencyMeter, type LatencyStats } from '../../core/studio/latency';
 import type { PillPlacement } from '../../core/studio/pill';
 import { PALETTE, SIZES } from '../../core/studio/types';
@@ -14,6 +15,8 @@ import { SaveIndicator } from '../vault/SaveIndicator';
 import { DrawingCanvas, type Brush } from './DrawingCanvas';
 import { FloatingPill } from './FloatingPill';
 import { Layer0Controls, sceneLabel } from './Layer0Controls';
+import { LayersPanel } from './LayersPanel';
+import layerStyles from './LayersPanel.module.css';
 import { SizeAndColor } from './ToolControls';
 import { useDrawing } from './useDrawing';
 import styles from './Studio.module.css';
@@ -48,6 +51,8 @@ export function StudioView({ projectId, mode, discipline, scenes }: Props) {
   const [fitRequest, setFitRequest] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
   const [pill, setPill] = useState<PillPlacement>(loadPill);
+  /** Tablet mode: the layers drawer (opposite the floating bar). */
+  const [layersOpen, setLayersOpen] = useState(false);
   const meter = useMemo(() => new LatencyMeter(), []);
   const tablet = usesDrawers(mode);
   const loading = state.status === 'loading';
@@ -59,6 +64,7 @@ export function StudioView({ projectId, mode, discipline, scenes }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const direction: ReadingDirection = discipline === 'manga' ? 'rtl' : 'ltr';
+  const current = activeLayer(state.drawing);
   const layer0 = state.drawing.layer0;
   const panels = useMemo(
     () => (layer0 ? layoutPanels(layer0, state.drawing, direction) : []),
@@ -139,6 +145,18 @@ export function StudioView({ projectId, mode, discipline, scenes }: Props) {
     );
   }
 
+  function layersPanel(drawer: boolean) {
+    return (
+      <LayersPanel
+        drawing={state.drawing}
+        actions={state}
+        paneling={paneling}
+        onClose={drawer ? () => setLayersOpen(false) : undefined}
+        side={drawer && pill.side === 'right' ? 'left' : 'right'}
+      />
+    );
+  }
+
   return (
     <div className={styles.view}>
       {!tablet && (
@@ -195,7 +213,7 @@ export function StudioView({ projectId, mode, discipline, scenes }: Props) {
             type="button"
             className={styles.tool}
             onClick={() => setConfirmClear(true)}
-            disabled={state.drawing.strokes.length === 0}
+            disabled={current.strokes.length === 0 || current.locked}
           >
             {t.studio.clear}
           </button>
@@ -207,7 +225,7 @@ export function StudioView({ projectId, mode, discipline, scenes }: Props) {
 
       {confirmClear && (
         <div className={styles.notice} role="alertdialog" aria-label={t.studio.clear}>
-          <span>{t.studio.clearPrompt}</span>
+          <span>{fill(t.studio.clearPrompt, { name: current.name })}</span>
           <button type="button" className={styles.tool} onClick={() => setConfirmClear(false)}>
             {t.studio.cancel}
           </button>
@@ -224,6 +242,7 @@ export function StudioView({ projectId, mode, discipline, scenes }: Props) {
         </div>
       )}
 
+      <div className={styles.body}>
       <div className={styles.stage} data-pill-host>
         {!loading && (
           <DrawingCanvas
@@ -242,6 +261,13 @@ export function StudioView({ projectId, mode, discipline, scenes }: Props) {
             onLayer0={(next) => state.setLayer0(next)}
             onCutRejected={(reason) =>
               setToast(reason === 'shape' ? t.studio.layer0.rejectedShape : t.studio.layer0.rejectedPanel)
+            }
+            onBlocked={(reason) =>
+              setToast(
+                fill(reason === 'locked' ? t.studio.layers.blockedLocked : t.studio.layers.blockedHidden, {
+                  name: current.name,
+                }),
+              )
             }
           />
         )}
@@ -265,6 +291,24 @@ export function StudioView({ projectId, mode, discipline, scenes }: Props) {
           </div>
         )}
         {showLatency() && <LatencyPanel meter={meter} />}
+        {tablet && !layersOpen && (
+          <button
+            type="button"
+            className={`${layerStyles.tab} ${pill.side === 'right' ? layerStyles.tabLeft : ''}`}
+            onClick={() => setLayersOpen(true)}
+            aria-expanded={false}
+            aria-label={t.studio.layers.open}
+            title={t.studio.layers.open}
+            data-canvas-ui
+          >
+            {t.studio.layers.title} · {current.name}
+          </button>
+        )}
+        {tablet && layersOpen && (
+          layersPanel(true)
+        )}
+      </div>
+      {!tablet && layersPanel(false)}
       </div>
 
       {!tablet && <p className={styles.hint}>{layer0Mode ? t.studio.layer0.hint : t.studio.hint}</p>}

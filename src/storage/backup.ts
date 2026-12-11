@@ -2,7 +2,10 @@ import { initialCopilotState } from '../core/copilot/stealth';
 import type { ProjectBundle } from '../core/backup/format';
 import { newId } from '../core/id';
 import { MAX_PROJECT_NAME_LENGTH } from '../core/project';
+import { normalizeDrawing } from '../core/studio/layers';
+import type { Drawing, LegacyDrawing } from '../core/studio/types';
 import { t } from '../i18n';
+import { fill } from '../i18n/format';
 import { db as defaultDb, type PerfectPencilDB } from './db';
 
 /** How an imported project is written. 'new' is only valid when its id is free. */
@@ -10,7 +13,7 @@ export type ImportMode = 'new' | 'replace' | 'copy';
 
 /** Reads and writes whole projects for backup files. */
 /** copySuffix is appended to the name of a project imported as a copy. */
-export function createBackupStore(db: PerfectPencilDB, copySuffix: string) {
+export function createBackupStore(db: PerfectPencilDB, copySuffix: string, firstLayerName = fill(t.studio.layers.defaultName, { n: '1' })) {
   const tables = [db.projects, db.sources, db.storyboards, db.narratives, db.copilot, db.drawings];
 
   async function readBundle(id: string): Promise<ProjectBundle | undefined> {
@@ -28,7 +31,8 @@ export function createBackupStore(db: PerfectPencilDB, copySuffix: string) {
       sourceText: source?.text ?? '',
       ...(storyboard ? { storyboard: storyboard.storyboard } : {}),
       ...(narrative ? { narrative: narrative.narrative } : {}),
-      ...(drawing ? { drawing: drawing.drawing } : {}),
+      // Drawings saved before layers existed leave as one layer (backup v3).
+      ...(drawing ? { drawing: normalizeDrawing(drawing.drawing as Drawing | LegacyDrawing, firstLayerName) } : {}),
       copilot: copilot?.state ?? initialCopilotState,
     };
   }

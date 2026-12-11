@@ -14,7 +14,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 ## Bloque 1 — Lo que se ve en la demo
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
-| 1.1 | **Capas en el Estudio**: crear, ocultar, bloquear, reordenar y opacidad; cambio de esquema en Dexie y respaldo compatible con los archivos actuales | L | N (decisión A) | 🟢 primero se presenta el cambio de esquema en simple |
+| 1.1 | **Capas en el Estudio**: crear, ocultar, bloquear, reordenar y opacidad; respaldo compatible con los archivos actuales (sin cambiar las tablas de Dexie) | L | N (decisión A) | ✅ 10-12-2026 (etapa 2C; falta repetir la medición de latencia con la ventana a la vista) |
 | 1.2 | **"Dibujar esta escena"**: desde una escena o plano de la Bóveda, abrir el Estudio con ese contexto (plano, diálogo, tensión) y volver con una miniatura y su estado (sin empezar, boceto, entintado) | M | N (contexto fundacional) | 🟢 después de 1.1 |
 | 1.3 | **Plantillas de página**: B4 y A5 (manga), tira vertical (webtoon) y 16:9 (storyboard). Hoy todo usa A4 | M | E (B) | 🟢 |
 | 1.4 | **Biblioteca con miniaturas y búsqueda** | S | E (B) | 🟢 después de 1.2 |
@@ -49,4 +49,4 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundador técnico · Pantalla 3 · exportar a `.psd`.
 
 ## Orden recomendado
-0.1 → 0.2 → **1.1** → 2.3 → 1.2 → 1.3 → 2.1 → 1.6 → 4.2 → 3.1 → el resto.
+0.1 → 0.2 → 1.1 ✅ → **2.3** → 1.2 → 1.3 → 2.1 → 1.6 → 4.2 → 3.1 → el resto.

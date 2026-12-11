@@ -1,18 +1,34 @@
 import { useRef, useState } from 'react';
+import { newId } from '../../core/id';
 import type { Layer0 } from '../../core/studio/panels';
-import { addStroke, commit, redo as redoStep, undo as undoStep, type History } from '../../core/studio/history';
+import { addStroke, clearDrawing, commit, redo as redoStep, undo as undoStep, type History } from '../../core/studio/history';
+import {
+  addLayer,
+  moveLayer,
+  nextLayerName,
+  removeLayer,
+  renameLayer,
+  setActiveLayer,
+  setLayerLocked,
+  setLayerOpacity,
+  setLayerVisible,
+} from '../../core/studio/layers';
 import { emptyDrawing, type Drawing, type Stroke } from '../../core/studio/types';
+import { t } from '../../i18n';
+import { fill } from '../../i18n/format';
 import { projectRepo } from '../../storage/projects';
 import { useAutosave } from '../vault/useAutosave';
 
 type Steps = Pick<History, 'past' | 'future'>;
 
+const layerName = (n: number) => fill(t.studio.layers.defaultName, { n: String(n) });
+
 /** The project's page drawing, autosaved, with undo/redo for the session. */
 export function useDrawing(projectId: string) {
   const { value, setValue, status } = useAutosave<Drawing>(
     `drawing:${projectId}`,
-    emptyDrawing(),
-    async () => (await projectRepo.getDrawing(projectId)) ?? emptyDrawing(),
+    emptyDrawing(layerName(1)),
+    async () => (await projectRepo.getDrawing(projectId)) ?? emptyDrawing(layerName(1)),
     (d) => projectRepo.saveDrawing(projectId, d),
   );
   const [steps, setSteps] = useState<Steps>({ past: [], future: [] });
@@ -27,23 +43,51 @@ export function useDrawing(projectId: string) {
     setValue(next.present);
   };
 
-  const setLayer0 = (layer0: Layer0, key: string | null = null) => {
+  /** One undoable edit; with a key, repeats of the same gesture replace the last step. */
+  const edit = (change: (d: Drawing) => Drawing, key: string | null = null) => {
     if (key !== null && key === lastKey.current && steps.past.length > 0) {
       // Same gesture as the last step: replace it instead of stacking another.
-      setValue({ ...value, layer0 });
+      const next = change(value);
+      if (next !== value) setValue(next);
       return;
     }
-    run((h) => commit(h, { ...h.present, layer0 }), key);
+    run((h) => {
+      const next = change(h.present);
+      return next === h.present ? h : commit(h, next);
+    }, key);
   };
+
+  /** Undo and redo keep the layer you are on when it still exists (choosing a layer is not a step). */
+  const travel = (step: (h: History) => History) =>
+    run((h) => {
+      const next = step(h);
+      if (next === h) return h;
+      return { ...next, present: setActiveLayer(next.present, h.present.activeLayerId) };
+    });
 
   return {
     drawing: value,
     status,
-    addStroke: (stroke: Stroke) => run((h) => commit(h, addStroke(h.present, stroke))),
-    clear: () => run((h) => (h.present.strokes.length ? commit(h, { ...h.present, strokes: [] }) : h)),
-    setLayer0,
-    undo: () => run(undoStep),
-    redo: () => run(redoStep),
+    addStroke: (stroke: Stroke) => edit((d) => addStroke(d, stroke)),
+    /** Empties the active layer. */
+    clear: () => edit(clearDrawing),
+    setLayer0: (layer0: Layer0, key: string | null = null) => edit((d) => ({ ...d, layer0 }), key),
+    addLayer: () => edit((d) => addLayer(d, newId(), nextLayerName(d, layerName))),
+    removeLayer: (id: string) => edit((d) => removeLayer(d, id)),
+    renameLayer: (id: string, name: string) => edit((d) => renameLayer(d, id, name)),
+    moveLayer: (id: string, to: number) => edit((d) => moveLayer(d, id, to)),
+    setVisible: (id: string, visible: boolean) => edit((d) => setLayerVisible(d, id, visible)),
+    setLocked: (id: string, locked: boolean) => edit((d) => setLayerLocked(d, id, locked)),
+    setOpacity: (id: string, opacity: number, key: string | null = null) =>
+      edit((d) => setLayerOpacity(d, id, opacity), key),
+    /** Picks the layer to draw on. Saved with the page, but not an undo step. */
+    selectLayer: (id: string) => {
+      lastKey.current = null;
+      const next = setActiveLayer(value, id);
+      if (next !== value) setValue(next);
+    },
+    undo: () => travel(undoStep),
+    redo: () => travel(redoStep),
     canUndo: steps.past.length > 0,
     canRedo: steps.future.length > 0,
   };

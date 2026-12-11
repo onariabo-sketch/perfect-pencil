@@ -4,10 +4,16 @@ import { classifyTap, touchDraws } from './gestures';
 import { addStroke, canRedo, canUndo, commit, redo, startHistory, undo, MAX_STEPS } from './history';
 import { LatencyMeter, latencyStats, percentile } from './latency';
 import { appendPoint, strokeBounds, usesPressure, widthAt } from './stroke';
-import { emptyDrawing, type Stroke, type StrokePoint } from './types';
+import { emptyDrawing, type Drawing, type Stroke, type StrokePoint } from './types';
 import { isDrawing } from './validate';
 import { fitPage, pageVisible, MAX_SCALE, MIN_SCALE, panBy, pinch, toPage, toScreen, wheel, zoomAt } from './view';
 
+const blank = () => emptyDrawing('Capa 1');
+const ids = (d: Drawing) => d.layers[0]!.strokes.map((s) => s.id);
+const withStrokes = (strokes: Stroke[]): Drawing => {
+  const d = blank();
+  return { ...d, layers: [{ ...d.layers[0]!, strokes }] };
+};
 const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);
 const stroke = (id: string, points: StrokePoint[] = [{ x: 0, y: 0, p: 1, t: 0 }]): Stroke => ({
   id,
@@ -116,24 +122,24 @@ describe('stroke geometry', () => {
 
 describe('undo / redo history', () => {
   it('undoes and redoes strokes in order, and a new stroke clears redo', () => {
-    let h = startHistory(emptyDrawing());
+    let h = startHistory(blank());
     h = commit(h, addStroke(h.present, stroke('a')));
     h = commit(h, addStroke(h.present, stroke('b')));
-    expect(h.present.strokes.map((s) => s.id)).toEqual(['a', 'b']);
+    expect(ids(h.present)).toEqual(['a', 'b']);
     h = undo(h);
-    expect(h.present.strokes.map((s) => s.id)).toEqual(['a']);
+    expect(ids(h.present)).toEqual(['a']);
     expect(canRedo(h)).toBe(true);
     h = redo(h);
-    expect(h.present.strokes.map((s) => s.id)).toEqual(['a', 'b']);
+    expect(ids(h.present)).toEqual(['a', 'b']);
     h = undo(undo(h));
     expect(canUndo(h)).toBe(false);
     h = commit(h, addStroke(h.present, stroke('c')));
     expect(canRedo(h)).toBe(false);
-    expect(h.present.strokes.map((s) => s.id)).toEqual(['c']);
+    expect(ids(h.present)).toEqual(['c']);
   });
 
   it('ignores undo/redo at the ends and caps the history', () => {
-    const h0 = startHistory(emptyDrawing());
+    const h0 = startHistory(blank());
     expect(undo(h0)).toBe(h0);
     expect(redo(h0)).toBe(h0);
     let h = h0;
@@ -178,12 +184,12 @@ describe('latency statistics', () => {
 
 describe('drawing validation (backup files)', () => {
   it('accepts a valid drawing and rejects broken strokes', () => {
-    const d = addStroke(emptyDrawing(), stroke('a'));
+    const d = addStroke(blank(), stroke('a'));
     expect(isDrawing(d)).toBe(true);
-    expect(isDrawing({ ...d, strokes: [{ ...stroke('b'), color: 'red' }] })).toBe(false);
-    expect(isDrawing({ ...d, strokes: [{ ...stroke('b'), points: [] }] })).toBe(false);
-    expect(isDrawing({ ...d, strokes: [stroke('c', [{ x: 0, y: 0, p: 2, t: 0 }])] })).toBe(false);
-    expect(isDrawing({ width: 0, height: 10, strokes: [] })).toBe(false);
+    expect(isDrawing(withStrokes([{ ...stroke('b'), color: 'red' }]))).toBe(false);
+    expect(isDrawing(withStrokes([{ ...stroke('b'), points: [] }]))).toBe(false);
+    expect(isDrawing(withStrokes([stroke('c', [{ x: 0, y: 0, p: 2, t: 0 }])]))).toBe(false);
+    expect(isDrawing({ ...d, width: 0 })).toBe(false);
   });
 
   it('accepts a Layer 0 split tree and rejects broken ones', () => {
@@ -198,12 +204,12 @@ describe('drawing validation (backup files)', () => {
         outside: { kind: 'panel', id: 'p2' },
       },
     };
-    const d = { ...emptyDrawing(), layer0, strokes: [{ ...stroke('a'), panelId: 'p1' }] };
+    const d = { ...withStrokes([{ ...stroke('a'), panelId: 'p1' }]), layer0 };
     expect(isDrawing(d)).toBe(true);
     expect(isDrawing({ ...d, layer0: { ...layer0, gutter: 500 } })).toBe(false);
     expect(isDrawing({ ...d, layer0: { ...layer0, root: { ...layer0.root, cut: { id: 'c', kind: 'arc', a: { x: 0, y: 0 }, b: { x: 1, y: 1 } } } } })).toBe(false);
     expect(isDrawing({ ...d, layer0: { ...layer0, root: { kind: 'split', id: 's' } } })).toBe(false);
-    expect(isDrawing({ ...d, strokes: [{ ...stroke('a'), panelId: 3 }] })).toBe(false);
+    expect(isDrawing(withStrokes([{ ...stroke('a'), panelId: 3 } as never]))).toBe(false);
   });
 });
 

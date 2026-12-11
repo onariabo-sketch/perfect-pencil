@@ -11,25 +11,26 @@ const bundle = (id: string, extra: Partial<ProjectBundle> = {}): ProjectBundle =
   ...extra,
 });
 const now = new Date(2026, 11, 6, 15, 30);
+const FIRST = 'Capa 1';
 
 describe('backup format', () => {
   it('round-trips through JSON unchanged', () => {
     const backup = createBackup([bundle('a'), bundle('b', { narrative: manga!.narrative, storyboard: undefined })], now);
-    const parsed = parseBackup(serializeBackup(backup));
+    const parsed = parseBackup(serializeBackup(backup), FIRST);
     expect(parsed).toEqual({ ok: true, backup: JSON.parse(JSON.stringify(backup)) });
     expect(backup.formatVersion).toBe(FORMAT_VERSION);
     expect(backup.exportedAt).toBe(now.toISOString());
   });
 
   it('rejects text that is not JSON or not a backup', () => {
-    expect(parseBackup('{ roto')).toEqual({ ok: false, error: 'notJson' });
-    expect(parseBackup('[1,2]')).toEqual({ ok: false, error: 'notBackup' });
-    expect(parseBackup('{"format":"otra-app","formatVersion":1}')).toEqual({ ok: false, error: 'notBackup' });
+    expect(parseBackup('{ roto', FIRST)).toEqual({ ok: false, error: 'notJson' });
+    expect(parseBackup('[1,2]', FIRST)).toEqual({ ok: false, error: 'notBackup' });
+    expect(parseBackup('{"format":"otra-app","formatVersion":1}', FIRST)).toEqual({ ok: false, error: 'notBackup' });
   });
 
   it('still reads version 1 files (no drawing)', () => {
     const file = { ...createBackup([bundle('a')], now), formatVersion: 1 };
-    const parsed = parseBackup(JSON.stringify(file));
+    const parsed = parseBackup(JSON.stringify(file), FIRST);
     expect(parsed.ok).toBe(true);
   });
 
@@ -41,29 +42,35 @@ describe('backup format', () => {
         { id: 's1', tool: 'brush', color: '#c0392b', size: 6, pressure: true, points: [{ x: 1, y: 2, p: 0.5, t: 0 }] },
       ],
     };
-    const ok = parseBackup(serializeBackup(createBackup([bundle('a', { drawing } as Partial<ProjectBundle>)], now)));
-    expect(ok.ok && ok.backup.projects[0]?.drawing).toEqual(drawing);
+    const ok = parseBackup(serializeBackup(createBackup([bundle('a', { drawing } as never)], now)), FIRST);
+    // A version 2 drawing (no layers) comes back as one layer named "Capa 1".
+    expect(ok.ok && ok.backup.projects[0]?.drawing).toEqual({
+      width: 2100,
+      height: 2970,
+      layers: [{ id: 'layer-1', name: FIRST, visible: true, locked: false, opacity: 1, strokes: drawing.strokes }],
+      activeLayerId: 'layer-1',
+    });
     const broken = { ...drawing, strokes: [{ ...drawing.strokes[0], tool: 'lasso' }] };
-    const bad = parseBackup(serializeBackup(createBackup([bundle('a', { drawing: broken } as never)], now)));
+    const bad = parseBackup(serializeBackup(createBackup([bundle('a', { drawing: broken } as never)], now)), FIRST);
     expect(bad).toEqual({ ok: false, error: 'invalid' });
   });
 
   it('rejects unknown versions', () => {
-    const file = { ...createBackup([bundle('a')], now), formatVersion: 3 };
-    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: 'unknownVersion' });
+    const file = { ...createBackup([bundle('a')], now), formatVersion: 4 };
+    expect(parseBackup(JSON.stringify(file), FIRST)).toEqual({ ok: false, error: 'unknownVersion' });
   });
 
   it('rejects broken structures and empty files', () => {
     const base = createBackup([bundle('a')], now);
     const broken = (mutate: (b: ProjectBundle) => unknown) =>
-      parseBackup(JSON.stringify({ ...base, projects: [mutate(structuredClone(bundle('a')))] }));
+      parseBackup(JSON.stringify({ ...base, projects: [mutate(structuredClone(bundle('a')))] }), FIRST);
     expect(broken((b) => ({ ...b, project: { ...b.project, discipline: 'novela' } }))).toEqual({ ok: false, error: 'invalid' });
     expect(broken((b) => ({ ...b, sourceText: 42 }))).toEqual({ ok: false, error: 'invalid' });
     expect(broken((b) => { b.storyboard!.scenes[0]!.shots[0]!.duration = -1; return b; })).toEqual({ ok: false, error: 'invalid' });
     expect(broken((b) => ({ ...b, narrative: { templateId: 'x', scenes: [] } }))).toEqual({ ok: false, error: 'invalid' });
     expect(broken((b) => ({ ...b, copilot: undefined }))).toEqual({ ok: false, error: 'invalid' });
-    expect(parseBackup(JSON.stringify({ ...base, projects: [bundle('a'), bundle('a')] }))).toEqual({ ok: false, error: 'invalid' });
-    expect(parseBackup(JSON.stringify({ ...base, projects: [] }))).toEqual({ ok: false, error: 'empty' });
+    expect(parseBackup(JSON.stringify({ ...base, projects: [bundle('a'), bundle('a')] }), FIRST)).toEqual({ ok: false, error: 'invalid' });
+    expect(parseBackup(JSON.stringify({ ...base, projects: [] }), FIRST)).toEqual({ ok: false, error: 'empty' });
   });
 
   it('builds plain ASCII file names', () => {

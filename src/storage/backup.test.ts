@@ -44,7 +44,7 @@ beforeEach(async () => {
         outside: { kind: 'panel', id: 'p2' },
       },
     },
-  });
+  } as never);
   await repo.saveCopilotState(first!.id, dismiss({ dismissed: [], consecutiveDismissals: 0, silenced: false }, 'obs-1'));
 });
 
@@ -67,7 +67,7 @@ const exportFile = async (ids?: string[]) =>
 describe('backup store', () => {
   it('export then import into an empty database gives identical projects', async () => {
     const before = await snapshot();
-    const parsed = parseBackup(await exportFile());
+    const parsed = parseBackup(await exportFile(), 'Capa 1');
     if (!parsed.ok) throw new Error(parsed.error);
 
     const other = new PerfectPencilDB(`backup-target-${counter}`);
@@ -78,7 +78,7 @@ describe('backup store', () => {
     expect(await target.exportProjects()).toEqual(await store.exportProjects());
     expect(await other.projects.toArray()).toEqual(before.projects);
     expect((await target.exportProjects()).some((b) => b.copilot.dismissed.includes('obs-1'))).toBe(true);
-    expect((await target.exportProjects()).some((b) => b.drawing?.strokes[0]?.id === 's1')).toBe(true);
+    expect((await target.exportProjects()).some((b) => b.drawing?.layers[0]?.strokes[0]?.id === 's1')).toBe(true);
     // Layer 0 panels travel with the drawing.
     expect((await target.exportProjects()).some((b) => b.drawing?.layer0?.root.kind === 'split')).toBe(true);
     await other.delete();
@@ -122,8 +122,8 @@ describe('backup store', () => {
   it('leaves existing data untouched when a file is corrupt or from an unknown version', async () => {
     const before = await snapshot();
     const good = await exportFile();
-    for (const bad of [good.slice(0, good.length / 2), good.replace('"formatVersion": 2', '"formatVersion": 99')]) {
-      expect(parseBackup(bad).ok).toBe(false);
+    for (const bad of [good.slice(0, good.length / 2), good.replace('"formatVersion": 3', '"formatVersion": 99')]) {
+      expect(parseBackup(bad, 'Capa 1').ok).toBe(false);
     }
     expect(await snapshot()).toEqual(before);
   });

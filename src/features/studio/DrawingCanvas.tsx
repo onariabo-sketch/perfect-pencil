@@ -15,11 +15,12 @@ import {
   type Layer0,
   type ReadingDirection,
 } from '../../core/studio/panels';
+import { drawBlock, type DrawBlock } from '../../core/studio/layers';
 import { appendPoint, usesPressure } from '../../core/studio/stroke';
 import type { Drawing, Stroke, StrokeTool } from '../../core/studio/types';
 import { fitPage, pageVisible, pinch, toPage, wheel, zoomAt, type Vec, type View } from '../../core/studio/view';
 import { t } from '../../i18n';
-import { applyView, clipStroke, drawStroke, HANDLE_RADIUS_PX, renderDrawing, type PanelOverlay } from './render';
+import { applyView, clipStroke, drawStroke, HANDLE_RADIUS_PX, LayerStack, onlyAddedStroke, type PanelOverlay } from './render';
 import styles from './Studio.module.css';
 
 export interface Brush {
@@ -46,6 +47,8 @@ interface Props {
   onSelectPanel: (id: string | null) => void;
   onLayer0: (layer: Layer0) => void;
   onCutRejected: (reason: 'shape' | 'panel') => void;
+  /** A stroke was refused because the active layer is locked or hidden. */
+  onBlocked: (reason: Exclude<DrawBlock, null>) => void;
 }
 
 /** Strokes shorter than this on screen are taps (select a panel in Capa Cero). */
@@ -144,6 +147,10 @@ export function DrawingCanvas(all: Props) {
   });
   /** The stroke this canvas just drew live and handed over; it is already on screen. */
   const handedOver = useRef<Stroke | null>(null);
+  /** Off-screen images of the layers (below, active, above); created on first paint. */
+  const stack = useRef<LayerStack | null>(null);
+  /** A one-finger touch that hit a locked or hidden layer: warn on lift unless it became a gesture. */
+  const blockedTouch = useRef<{ pointerId: number; reason: Exclude<DrawBlock, null> } | null>(null);
 
   const repaint = () => {
     const ctx = ctxRef.current;
@@ -151,8 +158,15 @@ export function DrawingCanvas(all: Props) {
     if (!ctx || !v) return;
     const l = live.current;
     const { drawing: d, overlay: o } = props.current;
-    renderDrawing(ctx, d, v, size.current.dpr, l && !l.cut ? l.stroke : undefined, o);
-    if (l?.cut) drawStroke(ctx, l.stroke);
+    stack.current ??= new LayerStack();
+    stack.current.rebuild(d, v, size.current.dpr, o, l && !l.cut ? l.stroke : undefined);
+    stack.current.compose(ctx);
+    if (l?.cut) {
+      ctx.save();
+      applyView(ctx, v, size.current.dpr);
+      drawStroke(ctx, l.stroke);
+      ctx.restore();
+    }
     painted.current = { drawing: d, view: v };
   };
 
@@ -191,6 +205,8 @@ export function DrawingCanvas(all: Props) {
       size.current = { width: rect.width, height: rect.height, dpr };
       c.width = Math.round(rect.width * dpr);
       c.height = Math.round(rect.height * dpr);
+      stack.current ??= new LayerStack();
+      stack.current.resize(c.width, c.height);
       const v = viewRef.current;
       // First layout, or the page slid completely out of a smaller box: show it whole.
       if (!v || !pageVisible(v, props.current.drawing, rect)) changeView(fitPage(rect, props.current.drawing));
@@ -215,17 +231,13 @@ export function DrawingCanvas(all: Props) {
     const overlayChanged = lastOverlay.current !== overlay;
     lastOverlay.current = overlay;
     // Skip the full repaint only for the live stroke just handed over (redo must repaint).
-    // A stroke outside every panel may have painted over a border, so that one repaints.
     const justCommitted =
       !overlayChanged &&
       p.view === view &&
-      !(drawing.layer0 && !handedOver.current?.panelId) &&
       p.drawing !== null &&
       shown === drawing &&
       handedOver.current !== null &&
-      drawing.strokes[drawing.strokes.length - 1] === handedOver.current &&
-      drawing.strokes.length === p.drawing.strokes.length + 1 &&
-      drawing.strokes[drawing.strokes.length - 2] === p.drawing.strokes[p.drawing.strokes.length - 1];
+      onlyAddedStroke(p.drawing, drawing, handedOver.current);
     handedOver.current = null;
     if (justCommitted) {
       painted.current = { drawing, view };
@@ -239,8 +251,11 @@ export function DrawingCanvas(all: Props) {
   useEffect(() => {
     const el = host.current!;
 
+    // Once per frame: stack the layer images with the live stroke, then log its latency.
     const measure = () => {
       frame.current = 0;
+      const ctx = ctxRef.current;
+      if (ctx && live.current && !live.current.cut) stack.current?.compose(ctx);
       const now = performance.now();
       for (const ts of pendingLatency.current) props.current.meter.add(now - ts);
       pendingLatency.current = [];
@@ -251,11 +266,14 @@ export function DrawingCanvas(all: Props) {
       const l = live.current;
       const v = viewRef.current;
       if (!ctx || !l || !v) return;
-      ctx.save();
-      applyView(ctx, v, size.current.dpr);
-      clipStroke(ctx, props.current.drawing, l.stroke);
-      drawStroke(ctx, l.stroke, l.drawn);
-      ctx.restore();
+      if (l.cut) {
+        // Capa Cero sketch: straight on the visible canvas, above everything.
+        ctx.save();
+        applyView(ctx, v, size.current.dpr);
+        clipStroke(ctx, props.current.drawing, l.stroke);
+        drawStroke(ctx, l.stroke, l.drawn);
+        ctx.restore();
+      } else stack.current?.paintLive(props.current.drawing, v, size.current.dpr, l.stroke, l.drawn);
       l.drawn = l.stroke.points.length;
       if (!frame.current) frame.current = requestAnimationFrame(measure);
     };
@@ -280,6 +298,13 @@ export function DrawingCanvas(all: Props) {
       const v = viewRef.current;
       if (!v) return;
       const { brush: b, layer0Mode: cut, panels: shapes, drawing: d } = props.current;
+      // A locked or hidden layer takes no strokes (Capa Cero cuts are not on a layer).
+      const blocked = cut ? null : drawBlock(d);
+      if (blocked) {
+        if (e.pointerType === 'touch') blockedTouch.current = { pointerId: e.pointerId, reason: blocked };
+        else props.current.onBlocked(blocked);
+        return;
+      }
       const page = toPage(v, point(e, el.getBoundingClientRect()));
       const pressure = !cut && usesPressure(e.pointerType);
       const stroke: Stroke = cut
@@ -361,6 +386,7 @@ export function DrawingCanvas(all: Props) {
     };
 
     const startGesture = () => {
+      blockedTouch.current = null;
       // A second finger turns a one-finger stroke into navigation.
       if (live.current?.fromTouch) endStroke(false);
       if (!gesture.current)
@@ -473,6 +499,11 @@ export function DrawingCanvas(all: Props) {
         endStroke(e.type === 'pointerup');
       }
       if (panning.current?.pointerId === e.pointerId) panning.current = null;
+      const warn = blockedTouch.current;
+      if (warn?.pointerId === e.pointerId) {
+        blockedTouch.current = null;
+        if (e.type === 'pointerup') props.current.onBlocked(warn.reason);
+      }
       if (touches.current.delete(e.pointerId)) {
         const g = gesture.current;
         if (g) {
@@ -531,7 +562,7 @@ export function DrawingCanvas(all: Props) {
   return (
     <div
       ref={host}
-      className={`${styles.host} ${layer0Mode ? styles.cutCursor : brush.tool === 'eraser' ? styles.eraserCursor : ''}`}
+      className={`${styles.host} ${layer0Mode ? styles.cutCursor : drawBlock(drawing) ? styles.blockedCursor : brush.tool === 'eraser' ? styles.eraserCursor : ''}`}
       role="application"
       aria-label={t.studio.canvasLabel}
     >

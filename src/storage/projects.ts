@@ -3,7 +3,10 @@ import { normalizeProjectName, type Discipline, type Project } from '../core/pro
 import { initialCopilotState, type CopilotState } from '../core/copilot/stealth';
 import type { Narrative } from '../core/narrative/types';
 import type { Storyboard } from '../core/storyboard/types';
-import type { Drawing } from '../core/studio/types';
+import { normalizeDrawing } from '../core/studio/layers';
+import type { Drawing, LegacyDrawing } from '../core/studio/types';
+import { t } from '../i18n';
+import { fill } from '../i18n/format';
 import { db as defaultDb, type PerfectPencilDB } from './db';
 
 export class InvalidProjectNameError extends Error {
@@ -114,8 +117,10 @@ export function createProjectRepo(db: PerfectPencilDB, now: () => number = Date.
       });
     },
 
+    /** The page drawing; one saved before layers existed opens as "Capa 1". */
     async getDrawing(projectId: string): Promise<Drawing | undefined> {
-      return (await db.drawings.get(projectId))?.drawing;
+      const saved = (await db.drawings.get(projectId))?.drawing as Drawing | LegacyDrawing | undefined;
+      return saved && normalizeDrawing(saved, fill(t.studio.layers.defaultName, { n: '1' }));
     },
 
     async saveDrawing(projectId: string, drawing: Drawing): Promise<void> {

@@ -1,3 +1,4 @@
+import { activeLayer, drawBlock, withActiveStrokes } from './layers';
 import type { Drawing, Stroke } from './types';
 
 /** Undo/redo over whole drawings. Strokes are shared between states, so each step is cheap. */
@@ -43,9 +44,15 @@ export function redo(h: History): History {
 export const canUndo = (h: History) => h.past.length > 0;
 export const canRedo = (h: History) => h.future.length > 0;
 
-export const addStroke = (d: Drawing, stroke: Stroke): Drawing => ({
-  ...d,
-  strokes: [...d.strokes, stroke],
-});
+/** Adds a stroke to the active layer. A locked or hidden layer takes none. */
+export function addStroke(d: Drawing, stroke: Stroke): Drawing {
+  if (drawBlock(d)) return d;
+  return withActiveStrokes(d, [...activeLayer(d).strokes, stroke]);
+}
 
-export const clearDrawing = (d: Drawing): Drawing => ({ ...d, strokes: [] });
+/** "Clear layer": empties the active layer (unless it is locked). */
+export function clearDrawing(d: Drawing): Drawing {
+  const layer = activeLayer(d);
+  if (layer.locked || layer.strokes.length === 0) return d;
+  return withActiveStrokes(d, []);
+}

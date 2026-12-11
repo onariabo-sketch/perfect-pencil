@@ -1,6 +1,7 @@
 import { circleThrough, inset, nodeShapes, type Cut, type Layer0, type PanelShape, type ReadingDirection } from '../../core/studio/panels';
 import { widthAt } from '../../core/studio/stroke';
-import type { Drawing, Stroke } from '../../core/studio/types';
+import { activeLayer } from '../../core/studio/layers';
+import type { Drawing, Layer, Stroke } from '../../core/studio/types';
 import type { Vec, View } from '../../core/studio/view';
 
 /** Sets the context to draw in page units for a view, on a canvas sized dpr × CSS px. */
@@ -184,22 +185,13 @@ function drawPanels(ctx: CanvasRenderingContext2D, drawing: Drawing, o: PanelOve
   }
 }
 
-/** Repaints the whole drawing: strokes clipped to their panels, then panel borders on top. */
-export function renderDrawing(
-  ctx: CanvasRenderingContext2D,
-  drawing: Drawing,
-  view: View,
-  dpr: number,
-  extra?: Stroke,
-  overlay?: PanelOverlay,
-) {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+/** Clears a canvas and paints one layer's strokes (plus a live one) clipped to the page and their panels. */
+function paintLayer(ctx: CanvasRenderingContext2D, drawing: Drawing, strokes: readonly Stroke[], view: View, dpr: number) {
+  clearCanvas(ctx);
   applyView(ctx, view, dpr);
   ctx.save();
   clipToPage(ctx, drawing);
-  for (const stroke of extra ? [...drawing.strokes, extra] : drawing.strokes) {
+  for (const stroke of strokes) {
     if (!stroke.panelId) {
       drawStroke(ctx, stroke);
       continue;
@@ -210,12 +202,122 @@ export function renderDrawing(
     ctx.restore();
   }
   ctx.restore();
-  if (overlay) {
+}
+
+function clearCanvas(ctx: CanvasRenderingContext2D) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+}
+
+function context(): CanvasRenderingContext2D {
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D is not available');
+  return ctx;
+}
+
+/**
+ * The page as three off-screen images: the visible layers below the active
+ * one, the active layer alone, and everything above it (other layers, then the
+ * Capa Cero borders). A live stroke only repaints the active image, and each
+ * frame just stacks the three, so the eraser never reaches other layers and
+ * stroke latency doesn't grow with the number of layers.
+ */
+export class LayerStack {
+  private below = context();
+  private active = context();
+  private above = context();
+  private hasBelow = false;
+  private hasAbove = false;
+  private activeShown = true;
+  private activeOpacity = 1;
+
+  resize(width: number, height: number) {
+    for (const ctx of [this.below, this.active, this.above]) {
+      ctx.canvas.width = width;
+      ctx.canvas.height = height;
+    }
+  }
+
+  /** Repaints every image from the drawing; `extra` is a live stroke on the active layer. */
+  rebuild(drawing: Drawing, view: View, dpr: number, overlay?: PanelOverlay, extra?: Stroke) {
+    const current = activeLayer(drawing);
+    const at = drawing.layers.indexOf(current);
+    // The active image doubles as scratch space while the other two are built.
+    const merge = (into: CanvasRenderingContext2D, layers: readonly Layer[]) => {
+      clearCanvas(into);
+      let any = false;
+      for (const layer of layers) {
+        if (!layer.visible || layer.opacity === 0 || layer.strokes.length === 0) continue;
+        paintLayer(this.active, drawing, layer.strokes, view, dpr);
+        into.globalAlpha = layer.opacity;
+        into.drawImage(this.active.canvas, 0, 0);
+        into.globalAlpha = 1;
+        any = true;
+      }
+      return any;
+    };
+    this.hasBelow = merge(this.below, drawing.layers.slice(0, at));
+    this.hasAbove = merge(this.above, drawing.layers.slice(at + 1));
+    if (overlay) {
+      applyView(this.above, view, dpr);
+      this.above.save();
+      clipToPage(this.above, drawing);
+      drawPanels(this.above, drawing, overlay, view.scale);
+      this.above.restore();
+      this.hasAbove = true;
+    }
+    paintLayer(this.active, drawing, extra ? [...current.strokes, extra] : current.strokes, view, dpr);
+    this.activeShown = current.visible;
+    this.activeOpacity = current.opacity;
+  }
+
+  /** Paints the new part of a live stroke (from point `from`) on the active image. */
+  paintLive(drawing: Drawing, view: View, dpr: number, stroke: Stroke, from: number) {
+    const ctx = this.active;
     ctx.save();
-    clipToPage(ctx, drawing);
-    drawPanels(ctx, drawing, overlay, view.scale);
+    applyView(ctx, view, dpr);
+    clipStroke(ctx, drawing, stroke);
+    drawStroke(ctx, stroke, from);
     ctx.restore();
   }
+
+  /** Stacks the three images on the visible canvas. */
+  compose(ctx: CanvasRenderingContext2D) {
+    clearCanvas(ctx);
+    if (this.hasBelow) ctx.drawImage(this.below.canvas, 0, 0);
+    if (this.activeShown && this.activeOpacity > 0) {
+      ctx.globalAlpha = this.activeOpacity;
+      ctx.drawImage(this.active.canvas, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+    if (this.hasAbove) ctx.drawImage(this.above.canvas, 0, 0);
+  }
+}
+
+/**
+ * True when `next` is `prev` plus `stroke` at the end of the active layer and
+ * nothing else changed: the live stroke is already on screen, no repaint needed.
+ */
+export function onlyAddedStroke(prev: Drawing, next: Drawing, stroke: Stroke): boolean {
+  if (prev.layer0 !== next.layer0 || prev.activeLayerId !== next.activeLayerId) return false;
+  if (prev.layers.length !== next.layers.length) return false;
+  return next.layers.every((b, i) => {
+    const a = prev.layers[i]!;
+    if (a === b) return true;
+    const n = a.strokes.length;
+    return (
+      b.id === next.activeLayerId &&
+      a.id === b.id &&
+      a.visible === b.visible &&
+      a.opacity === b.opacity &&
+      b.strokes.length === n + 1 &&
+      b.strokes[n] === stroke &&
+      (n === 0 || b.strokes[n - 1] === a.strokes[n - 1])
+    );
+  });
 }
 
 /** Clip used while a live stroke paints incrementally. */
