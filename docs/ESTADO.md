@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 11-12-2026. Verificado en este computador: `npm run build` correcto y **270 de 270 pruebas** pasan (33 archivos). Lista de tareas: `docs/tareas.md`.
+Última actualización: 16-12-2026. Verificado en la rama `feature/pro-drawing-tools`: `npm run build` correcto y **281 de 281 pruebas** pasan (34 archivos). Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**
@@ -95,6 +95,8 @@
 
 ## Riesgos conocidos
 - **No se ha probado en una tablet física:** lápiz, tacto, instalación como app y el cajón de capas.
+- **Pinceles nuevos sin probar a mano:** las pruebas automáticas pasan, pero el aspecto de Tinta, Lápiz, Marcador y Aerógrafo, y la latencia, hay que verlos en el navegador y en tablet.
+- **Fusión en capas de arriba:** cada capa con un modo distinto de Normal por encima de la activa suma una imagen extra del tamaño de la pantalla.
 - **Memoria de las capas:** la página usa tres imágenes extra del tamaño de la pantalla (unos 50 MB en una tablet de alta resolución). Hay que confirmarlo en una tablet real.
 - **Deshacer de la Bóveda en memoria:** el historial se pierde al recargar.
 - **Modo Sigilo limitado:** solo reacciona a descartes; no detecta fatiga.

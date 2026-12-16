@@ -9,7 +9,7 @@ import { HIGH_LATENCY_MS, LatencyMeter, type LatencyStats } from '../../core/stu
 import type { PillPlacement } from '../../core/studio/pill';
 import { hasStrokes, type SheetContext, type SheetTarget } from '../../core/studio/sheets';
 import { canChangeTemplate, defaultTemplate, templateOf } from '../../core/studio/templates';
-import { PALETTE, SIZES } from '../../core/studio/types';
+import { BRUSH_KINDS, PALETTE, SIZES } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { loadPill, savePill } from '../../storage/preferences';
@@ -20,7 +20,7 @@ import { Layer0Controls, sceneLabel } from './Layer0Controls';
 import { LayersPanel } from './LayersPanel';
 import { SceneContext } from './SceneContext';
 import layerStyles from './LayersPanel.module.css';
-import { SizeAndColor } from './ToolControls';
+import { BrushOptions, SizeAndColor } from './ToolControls';
 import { useDrawing } from './useDrawing';
 import styles from './Studio.module.css';
 
@@ -55,8 +55,10 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
   const state = useDrawing(projectId, sheet?.target, template);
   const [brush, setBrush] = useState<Brush>({
     tool: 'brush',
+    kind: 'ink',
     color: PALETTE[0],
     size: SIZES[1],
+    stabilizer: 2,
   });
   const [fitRequest, setFitRequest] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -115,7 +117,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     savePill(p);
   };
 
-  // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y, B (brush), E (eraser).
+  // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y, B (brush), E (eraser), 1–5 (brush presets).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -138,6 +140,10 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
         setBrush((b) => ({ ...b, tool: 'brush' }));
       } else if (!mod && key === 'e') {
         setBrush((b) => ({ ...b, tool: 'eraser' }));
+      } else if (!mod && /^[1-9]$/.test(key) && BRUSH_KINDS[Number(key) - 1]) {
+        // 1–5: brush presets, in the order shown in the toolbar.
+        const kind = BRUSH_KINDS[Number(key) - 1]!;
+        setBrush((b) => ({ ...b, tool: 'brush', kind }));
       }
     };
     window.addEventListener('keydown', onKey);
@@ -220,6 +226,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
               </button>
             )}
           </div>
+          <BrushOptions brush={brush} onChange={setBrush} />
           <SizeAndColor brush={brush} onChange={setBrush} />
           <span className={styles.spacer} />
           <SaveIndicator status={state.status} />

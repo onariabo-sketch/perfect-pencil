@@ -8,6 +8,25 @@ import type { Layer0 } from './panels';
 
 export type StrokeTool = 'brush' | 'eraser';
 
+/**
+ * How a brush stroke looks. Absent on strokes saved before brush presets
+ * existed, which draw as `round`.
+ * - round: solid line, width follows pressure (the original brush).
+ * - ink: inking pen with thin, tapered ends and a strong pressure response.
+ * - pencil: thin grainy graphite line.
+ * - marker: flat, see-through colour of even width.
+ * - airbrush: soft spray that builds up where it passes again.
+ */
+export type BrushKind = 'round' | 'ink' | 'pencil' | 'marker' | 'airbrush';
+export const BRUSH_KINDS: readonly BrushKind[] = ['round', 'ink', 'pencil', 'marker', 'airbrush'];
+
+/** How a layer mixes with the layers under it. Absent on older layers, which use `normal`. */
+export type BlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten';
+export const BLEND_MODES: readonly BlendMode[] = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten'];
+
+/** Stabilizer levels: 0 is off; each level lets the pointer run that much further ahead of the line. */
+export const STABILIZER_MAX = 10;
+
 /** One input sample in page units. `p` is pressure 0–1; `t` is ms since the stroke began. */
 export interface StrokePoint {
   x: number;
@@ -28,6 +47,8 @@ export interface Stroke {
   points: StrokePoint[];
   /** Layer 0 panel (or split) the stroke began in; it stays clipped to that shape. */
   panelId?: string;
+  /** Brush preset of a brush stroke; absent means `round`. Ignored by the eraser. */
+  brush?: BrushKind;
 }
 
 /** One drawing layer. Its strokes (and the eraser) never touch other layers. */
@@ -40,6 +61,8 @@ export interface Layer {
   locked: boolean;
   /** 0–1, applied when the layers are combined. */
   opacity: number;
+  /** How the layer mixes with the ones under it; absent means `normal`. */
+  blend?: BlendMode;
   strokes: Stroke[];
 }
 

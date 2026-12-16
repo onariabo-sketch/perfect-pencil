@@ -5,6 +5,7 @@ import { addStroke, clearDrawing, commit, redo as redoStep, undo as undoStep, ty
 import {
   addLayer,
   moveLayer,
+  setLayerBlend,
   nextLayerName,
   removeLayer,
   renameLayer,
@@ -15,7 +16,7 @@ import {
 } from '../../core/studio/layers';
 import { sheetKey, type SheetTarget } from '../../core/studio/sheets';
 import { setTemplate, templateSize, type PageTemplateId } from '../../core/studio/templates';
-import { emptyDrawing, type Drawing, type Stroke } from '../../core/studio/types';
+import { emptyDrawing, type BlendMode, type Drawing, type Stroke } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { projectRepo } from '../../storage/projects';
@@ -92,6 +93,7 @@ export function useDrawing(projectId: string, target: SheetTarget | undefined, t
     setLocked: (id: string, locked: boolean) => edit((d) => setLayerLocked(d, id, locked)),
     setOpacity: (id: string, opacity: number, key: string | null = null) =>
       edit((d) => setLayerOpacity(d, id, opacity), key),
+    setBlend: (id: string, blend: BlendMode) => edit((d) => setLayerBlend(d, id, blend)),
     /** Picks the layer to draw on. Saved with the page, but not an undo step. */
     selectLayer: (id: string) => {
       lastKey.current = null;

@@ -76,6 +76,19 @@
   background: var(--text);
 }
 
+.preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+}
+
+.presetIcon {
+  width: 24px;
+  height: 16px;
+  flex: none;
+}
+
 .slider {
   width: 110px;
   accent-color: var(--accent);
