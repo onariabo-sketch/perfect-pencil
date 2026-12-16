@@ -8,8 +8,10 @@ import {
   FIRST_LAYER_ID,
   MAX_LAYER_NAME_LENGTH,
   MAX_LAYERS,
+  NEUTRAL_ADJUST,
   newLayer,
   type BlendMode,
+  type LayerAdjust,
   type Drawing,
   type Layer,
   type LegacyDrawing,
@@ -104,6 +106,49 @@ export function setLayerBlend(d: Drawing, id: string, blend: BlendMode): Drawing
   const next: Layer = { ...layer, blend };
   if (blend === 'normal') delete next.blend;
   return { ...d, layers: d.layers.map((l) => (l.id === id ? next : l)) };
+}
+
+/** Sets a layer's colour adjustment; values are kept in range, and a neutral one is stored as absent. */
+export function setLayerAdjust(d: Drawing, id: string, adjust: LayerAdjust): Drawing {
+  const layer = d.layers.find((l) => l.id === id);
+  if (!layer || ![adjust.hue, adjust.saturation, adjust.brightness].every(Number.isFinite)) return d;
+  const clean: LayerAdjust = {
+    hue: Math.round(Math.max(-180, Math.min(180, adjust.hue))),
+    saturation: Math.round(Math.max(0, Math.min(200, adjust.saturation))),
+    brightness: Math.round(Math.max(0, Math.min(200, adjust.brightness))),
+  };
+  const old = layer.adjust ?? NEUTRAL_ADJUST;
+  if (old.hue === clean.hue && old.saturation === clean.saturation && old.brightness === clean.brightness) return d;
+  const next: Layer = { ...layer, adjust: clean };
+  if (isNeutral(clean)) delete next.adjust;
+  return { ...d, layers: d.layers.map((l) => (l.id === id ? next : l)) };
+}
+
+export const isNeutral = (a: LayerAdjust | undefined) =>
+  !a || (a.hue === 0 && a.saturation === 100 && a.brightness === 100);
+
+/** Turns a layer into a clipping layer or back (false is stored as absent). */
+export function setLayerClipped(d: Drawing, id: string, clipped: boolean): Drawing {
+  const layer = d.layers.find((l) => l.id === id);
+  if (!layer || (layer.clipped ?? false) === clipped) return d;
+  const next: Layer = { ...layer, clipped };
+  if (!clipped) delete next.clipped;
+  return { ...d, layers: d.layers.map((l) => (l.id === id ? next : l)) };
+}
+
+/**
+ * Layers grouped for drawing, bottom to top: each group is a base layer and
+ * the clipping layers right above it. A clipping layer with no base under it
+ * (the bottom layer) draws as a normal layer.
+ */
+export function clipGroups<T extends Pick<Layer, 'clipped'>>(layers: readonly T[]): T[][] {
+  const groups: T[][] = [];
+  for (const layer of layers) {
+    const last = groups[groups.length - 1];
+    if (layer.clipped && last) last.push(layer);
+    else groups.push([layer]);
+  }
+  return groups;
 }
 
 export function setActiveLayer(d: Drawing, id: string): Drawing {

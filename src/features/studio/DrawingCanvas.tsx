@@ -15,29 +15,58 @@ import {
   type Layer0,
   type ReadingDirection,
 } from '../../core/studio/panels';
-import { drawBlock, type DrawBlock } from '../../core/studio/layers';
+import { activeLayer, drawBlock, withActiveStrokes, type DrawBlock } from '../../core/studio/layers';
+import {
+  deleteSelection,
+  duplicateSelection,
+  pushStrokes,
+  selectionBounds,
+  strokesInLasso,
+  transformMatrix,
+  transformSelection,
+  type Matrix,
+} from '../../core/studio/edit';
+import { mirrorStroke, shapePoints, type ShapeKind } from '../../core/studio/shapes';
+import type { Bounds } from '../../core/studio/stroke';
 import { catchUp, pull, STABILIZER_PX_PER_LEVEL } from '../../core/studio/stabilizer';
 import { appendPoint, usesPressure } from '../../core/studio/stroke';
 import type { BrushKind, Drawing, Stroke, StrokePoint, StrokeTool } from '../../core/studio/types';
 import { fitPage, pageVisible, pinch, toPage, wheel, zoomAt, type Vec, type View } from '../../core/studio/view';
 import { t } from '../../i18n';
+import { fill } from '../../i18n/format';
 import { applyView, clipStroke, drawStroke, HANDLE_RADIUS_PX, LayerStack, onlyAddedStroke, type PanelOverlay } from './render';
 import styles from './Studio.module.css';
 
+/**
+ * What a press on the page does: draw (brush, eraser), draw a shape, select
+ * and transform strokes, push strokes around (warp), or pick a colour.
+ */
+export type CanvasTool = StrokeTool | ShapeKind | 'select' | 'warp' | 'picker';
+
+const SHAPES: readonly string[] = ['line', 'rect', 'ellipse'];
+export const isShape = (tool: CanvasTool): tool is ShapeKind => SHAPES.includes(tool);
+
 export interface Brush {
-  tool: StrokeTool;
+  tool: CanvasTool;
   /** Preset used by the brush tool (the eraser always erases with a round tip). */
   kind: BrushKind;
   color: string;
   size: number;
   /** 0 (off) to STABILIZER_MAX: how far the pointer may run ahead of the line to smooth it. */
   stabilizer: number;
+  /** Mirror every stroke across the page's vertical centre line. */
+  symmetry: boolean;
 }
 
 interface Props {
   drawing: Drawing;
   brush: Brush;
-  onStroke: (stroke: Stroke) => void;
+  /** One stroke, or a stroke and its mirror image: one undo step. */
+  onStrokes: (strokes: Stroke[]) => void;
+  /** Any other undoable change to the drawing (move, warp, delete a selection…). */
+  onEdit: (change: (d: Drawing) => Drawing) => void;
+  /** The colour picker (or Alt + click) picked a colour from the page. */
+  onPickColor: (color: string) => void;
   onUndo: () => void;
   onRedo: () => void;
   meter: LatencyMeter;
@@ -77,7 +106,46 @@ interface Live {
   pullRadius: number;
   /** Last pointer position: with the stabilizer on, the line trails it. */
   pointer: StrokePoint;
+  /** Symmetry: the mirror image, drawn along. */
+  mirror: Stroke | null;
+  /** Shape tool: the stroke is rebuilt from `origin` to the pointer on every move. */
+  shape: ShapeKind | null;
+  origin: Vec;
 }
+
+/** A selection, move/scale/rotate or warp gesture in progress. */
+type EditDrag =
+  | { kind: 'lasso'; pointerId: number; points: Vec[] }
+  | {
+      kind: 'move' | 'scale' | 'rotate';
+      pointerId: number;
+      start: Vec;
+      base: Drawing;
+      ids: ReadonlySet<string>;
+      /** Fixed point: the opposite corner when scaling, the centre when rotating. */
+      anchor: Vec;
+      matrix: Matrix;
+    }
+  | { kind: 'warp'; pointerId: number; last: Vec; base: Drawing; strokes: Stroke[] };
+
+/** Selection handle size and rotate-handle distance, in screen px. */
+const SEL_HANDLE_PX = 7;
+const ROTATE_GAP_PX = 28;
+const SEL_COLOR = '#2e86de';
+
+/** Warp reach: twice the brush size, never smaller than this on screen. */
+const MIN_WARP_PX = 24;
+const warpRadius = (size: number, scale: number) => Math.max(size * 2, MIN_WARP_PX / scale);
+
+/** Corners of a box: top-left, top-right, bottom-right, bottom-left. */
+const corners = (b: Bounds): [number, number][] => [
+  [b.minX, b.minY],
+  [b.maxX, b.minY],
+  [b.maxX, b.maxY],
+  [b.minX, b.maxY],
+];
+
+const hex2 = (n: number) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, '0');
 
 interface HandleDrag {
   pointerId: number;
@@ -115,10 +183,25 @@ export function DrawingCanvas(all: Props) {
     previewRef.current = next;
     setPreviewState(next);
   };
+  // A selection being moved, or strokes being warped, show their result before it is committed.
+  const [editPreview, setEditPreviewState] = useState<Drawing | null>(null);
+  const setEditPreview = (next: Drawing | null) => setEditPreviewState(next);
+  const [selection, setSelectionState] = useState<ReadonlySet<string> | null>(null);
+  const selectionRef = useRef<ReadonlySet<string> | null>(null);
+  const setSelection = (next: ReadonlySet<string> | null) => {
+    selectionRef.current = next;
+    setSelectionState(next);
+  };
   const layer = preview ?? drawing.layer0;
   const panels = useMemo(() => (layer ? layoutPanels(layer, drawing, direction) : []), [layer, drawing, direction]);
   const cuts = useMemo(() => (layer ? cutsOf(layer) : []), [layer]);
-  const shown = useMemo(() => (preview ? { ...drawing, layer0: preview } : drawing), [preview, drawing]);
+  const shown = useMemo(
+    () => editPreview ?? (preview ? { ...drawing, layer0: preview } : drawing),
+    [editPreview, preview, drawing],
+  );
+  const selBounds = useMemo(() => (selection ? selectionBounds(shown, selection) : null), [selection, shown]);
+  const selBoundsRef = useRef<Bounds | null>(null);
+  selBoundsRef.current = selBounds;
   const overlay = useMemo<PanelOverlay | undefined>(
     () =>
       layer || layer0Mode
@@ -168,8 +251,9 @@ export function DrawingCanvas(all: Props) {
     const l = live.current;
     const { drawing: d, overlay: o } = props.current;
     stack.current ??= new LayerStack();
-    stack.current.rebuild(d, v, size.current.dpr, o, l && !l.cut ? l.stroke : undefined);
+    stack.current.rebuild(d, v, size.current.dpr, o, l && !l.cut ? liveStrokes(l) : [], !!l?.shape);
     stack.current.compose(ctx);
+    drawUi(ctx, v);
     if (l?.cut) {
       ctx.save();
       applyView(ctx, v, size.current.dpr);
@@ -177,6 +261,87 @@ export function DrawingCanvas(all: Props) {
       ctx.restore();
     }
     painted.current = { drawing: d, view: v };
+  };
+
+  /** Strokes a live gesture is drawing: the stroke, and its mirror image with symmetry on. */
+  const liveStrokes = (l: Live) => (l.mirror ? [l.stroke, l.mirror] : [l.stroke]);
+
+  const editDrag = useRef<EditDrag | null>(null);
+  /** Pointer over the page (warp circle), in page units. */
+  const hover = useRef<Vec | null>(null);
+
+  /** Guides drawn over the page: lasso, selection box, warp reach, symmetry line. */
+  const drawUi = (ctx: CanvasRenderingContext2D, v: View) => {
+    const { brush: b, drawing: d, layer0Mode: cutting } = props.current;
+    const px = 1 / v.scale;
+    ctx.save();
+    applyView(ctx, v, size.current.dpr);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = SEL_COLOR;
+    ctx.lineWidth = 1.5 * px;
+    if (b.symmetry && !cutting && (b.tool === 'brush' || b.tool === 'eraser' || isShape(b.tool))) {
+      ctx.setLineDash([10 * px, 8 * px]);
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(d.width / 2, 0);
+      ctx.lineTo(d.width / 2, d.height);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    const drag = editDrag.current;
+    if (drag?.kind === 'lasso' && drag.points.length > 1) {
+      ctx.setLineDash([6 * px, 5 * px]);
+      ctx.beginPath();
+      ctx.moveTo(drag.points[0]!.x, drag.points[0]!.y);
+      for (const p of drag.points.slice(1)) ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(46, 134, 222, 0.08)';
+      ctx.fill();
+      ctx.stroke();
+    }
+    const box = selBoundsRef.current;
+    if (box && b.tool === 'select' && drag?.kind !== 'lasso') {
+      ctx.setLineDash([6 * px, 5 * px]);
+      ctx.strokeRect(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY);
+      ctx.setLineDash([]);
+      const cx = (box.minX + box.maxX) / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, box.minY);
+      ctx.lineTo(cx, box.minY - ROTATE_GAP_PX * px);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      const hs = SEL_HANDLE_PX * px;
+      for (const [x, y] of corners(box)) {
+        ctx.fillRect(x - hs, y - hs, 2 * hs, 2 * hs);
+        ctx.strokeRect(x - hs, y - hs, 2 * hs, 2 * hs);
+      }
+      ctx.beginPath();
+      ctx.arc(cx, box.minY - ROTATE_GAP_PX * px, hs, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    const h = hover.current;
+    if (h && b.tool === 'warp' && !cutting) {
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, warpRadius(b.size, v.scale), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  /** Restacks the layer images and redraws the guides (cheap: no layer is repainted). */
+  const uiFrame = useRef(0);
+  const refreshUi = () => {
+    if (uiFrame.current) return;
+    uiFrame.current = requestAnimationFrame(() => {
+      uiFrame.current = 0;
+      const ctx = ctxRef.current;
+      const v = viewRef.current;
+      if (!ctx || !v || !stack.current) return;
+      stack.current.compose(ctx);
+      drawUi(ctx, v);
+    });
   };
 
   // Full repaints (zoom, pan, undo) run at most once per frame, right before it is painted.
@@ -229,6 +394,42 @@ export function DrawingCanvas(all: Props) {
   }, []);
 
   useEffect(() => {
+    if (brush.tool !== 'select' && selectionRef.current) setSelection(null);
+    refreshUi();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brush.tool, brush.symmetry, brush.size]);
+  useEffect(() => {
+    setSelection(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawing.activeLayerId]);
+  // The selection box follows the selection.
+  useEffect(() => {
+    refreshUi();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selBounds]);
+  // A selection whose strokes are gone (undo, delete) ends.
+  useEffect(() => {
+    if (selection && !selBounds && !editDrag.current) setSelection(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection, selBounds]);
+
+  // Delete removes the selection, Escape lets it go.
+  useEffect(() => {
+    if (!selection) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        removeSelection();
+      } else if (e.key === 'Escape') setSelection(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection]);
+
+  useEffect(() => {
     if (fitRequest > 0) changeView(fitPage(size.current, props.current.drawing));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitRequest]);
@@ -256,6 +457,33 @@ export function DrawingCanvas(all: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, view, overlay]);
 
+  /** Selection actions (the floating bar and the Delete key). */
+  const boxCentre = (b: Bounds): Vec => ({ x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 });
+  const removeSelection = () => {
+    const ids = selectionRef.current;
+    if (!ids) return;
+    props.current.onEdit((d) => deleteSelection(d, ids));
+    setSelection(null);
+  };
+  const flipSelection = (horizontal: boolean) => {
+    const ids = selectionRef.current;
+    const b = selBoundsRef.current;
+    if (!ids || !b) return;
+    const m = transformMatrix(boxCentre(b), 0, 0, horizontal ? -1 : 1, horizontal ? 1 : -1, 0);
+    props.current.onEdit((d) => transformSelection(d, ids, m));
+  };
+  const duplicate = () => {
+    const ids = selectionRef.current;
+    const v = viewRef.current;
+    if (!ids || !v) return;
+    const shift = 24 / v.scale;
+    const base = committed.current;
+    const r = duplicateSelection(base, ids, shift, shift, newId);
+    if (r.ids.length === 0) return;
+    props.current.onEdit(() => r.drawing);
+    setSelection(new Set(r.ids));
+  };
+
   // Native listeners: pointer events with coalesced samples, and a non-passive wheel.
   useEffect(() => {
     const el = host.current!;
@@ -264,7 +492,10 @@ export function DrawingCanvas(all: Props) {
     const measure = () => {
       frame.current = 0;
       const ctx = ctxRef.current;
-      if (ctx && live.current && !live.current.cut) stack.current?.compose(ctx);
+      if (ctx && live.current && !live.current.cut && viewRef.current) {
+        stack.current?.compose(ctx);
+        drawUi(ctx, viewRef.current);
+      }
       const now = performance.now();
       for (const ts of pendingLatency.current) props.current.meter.add(now - ts);
       pendingLatency.current = [];
@@ -282,7 +513,10 @@ export function DrawingCanvas(all: Props) {
         clipStroke(ctx, props.current.drawing, l.stroke);
         drawStroke(ctx, l.stroke, l.drawn);
         ctx.restore();
-      } else stack.current?.paintLive(props.current.drawing, v, size.current.dpr, l.stroke, l.drawn);
+      } else if (stack.current?.fullRepaint) {
+        // The active layer is in a clipping group: repaint the page with the live stroke.
+        repaint();
+      } else stack.current?.paintLive(props.current.drawing, v, size.current.dpr, liveStrokes(l), l.drawn, !!l.shape);
       l.drawn = l.stroke.points.length;
       if (!frame.current) frame.current = requestAnimationFrame(measure);
     };
@@ -294,6 +528,14 @@ export function DrawingCanvas(all: Props) {
       const rect = el.getBoundingClientRect();
       const samples = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
       const step = MIN_STEP_PX / v.scale;
+      if (l.shape) {
+        const page = toPage(v, point(e, rect));
+        l.stroke.points = shapePoints(l.shape, l.origin, page, e.shiftKey, step * 3);
+        if (l.mirror) l.mirror.points = mirrorStroke(l.stroke, props.current.drawing.width / 2, l.mirror.id).points;
+        pendingLatency.current.push(e.timeStamp);
+        paintLive();
+        return;
+      }
       for (const s of samples.length ? samples : [e]) {
         const page = toPage(v, point(s, rect));
         const p = l.stroke.pressure ? s.pressure : 1;
@@ -304,6 +546,7 @@ export function DrawingCanvas(all: Props) {
         if (next) appendPoint(pts, next, step);
         pendingLatency.current.push(s.timeStamp);
       }
+      if (l.mirror) l.mirror.points = mirrorStroke(l.stroke, props.current.drawing.width / 2, l.mirror.id).points;
       paintLive();
     };
 
@@ -319,7 +562,8 @@ export function DrawingCanvas(all: Props) {
         return;
       }
       const page = toPage(v, point(e, el.getBoundingClientRect()));
-      const pressure = !cut && usesPressure(e.pointerType);
+      const shape = !cut && isShape(b.tool) ? b.tool : null;
+      const pressure = !cut && !shape && usesPressure(e.pointerType);
       const stroke: Stroke = cut
         ? {
             id: newId(),
@@ -331,13 +575,13 @@ export function DrawingCanvas(all: Props) {
           }
         : {
             id: newId(),
-            tool: b.tool,
+            tool: b.tool === 'eraser' ? 'eraser' : 'brush',
             color: b.color,
             size: b.size,
             pressure,
             points: [{ x: page.x, y: page.y, p: pressure ? e.pressure || 0.5 : 1, t: 0 }],
             // Round is the default, so older and new round strokes look the same in files.
-            ...(b.tool === 'brush' && b.kind !== 'round' ? { brush: b.kind } : {}),
+            ...(b.tool !== 'eraser' && b.kind !== 'round' ? { brush: b.kind } : {}),
           };
       // A stroke stays inside the panel it starts in.
       const panel = !cut && d.layer0 ? panelAt(shapes, page) : undefined;
@@ -349,9 +593,19 @@ export function DrawingCanvas(all: Props) {
         fromTouch: e.pointerType === 'touch',
         cut,
         stroke,
-        pullRadius: cut ? 0 : (b.stabilizer * STABILIZER_PX_PER_LEVEL) / v.scale,
+        pullRadius: cut || shape ? 0 : (b.stabilizer * STABILIZER_PX_PER_LEVEL) / v.scale,
         pointer: stroke.points[0]!,
+        mirror: null,
+        shape,
+        origin: page,
       };
+      if (!cut && b.symmetry) {
+        const mirror = mirrorStroke(stroke, d.width / 2, newId());
+        const mpanel = d.layer0 ? panelAt(shapes, mirror.points[0]!) : undefined;
+        if (mpanel) mirror.panelId = mpanel.id;
+        else delete mirror.panelId;
+        live.current.mirror = mirror;
+      }
       pendingLatency.current.push(e.timeStamp);
       paintLive();
     };
@@ -393,6 +647,7 @@ export function DrawingCanvas(all: Props) {
         const pts = l.stroke.points;
         const step = MIN_STEP_PX / viewRef.current.scale;
         for (const q of catchUp(pts[pts.length - 1]!, l.pointer, step)) appendPoint(pts, q, step);
+        if (l.mirror) l.mirror.points = mirrorStroke(l.stroke, props.current.drawing.width / 2, l.mirror.id).points;
         paintLive();
       }
       live.current = null;
@@ -405,12 +660,20 @@ export function DrawingCanvas(all: Props) {
       if (commit) {
         const v = viewRef.current;
         const ctx = ctxRef.current;
-        if (v && ctx && stack.current) {
-          stack.current.commitLive(props.current.drawing, v, size.current.dpr, l.stroke);
-          stack.current.compose(ctx);
+        const strokes = liveStrokes(l);
+        // A shape made by a tap has no size: drop it.
+        if (l.shape && l.stroke.points.length < 2) {
+          repaint();
+          return;
         }
-        handedOver.current = l.stroke;
-        props.current.onStroke(l.stroke);
+        if (v && ctx && stack.current && !stack.current.fullRepaint) {
+          stack.current.commitLive(props.current.drawing, v, size.current.dpr, strokes);
+          stack.current.compose(ctx);
+          drawUi(ctx, v);
+        }
+        // Only a single stroke can skip the full repaint after it lands.
+        handedOver.current = strokes.length === 1 ? l.stroke : null;
+        props.current.onStrokes(strokes);
       }
       else repaint();
     };
@@ -419,6 +682,11 @@ export function DrawingCanvas(all: Props) {
       blockedTouch.current = null;
       // A second finger turns a one-finger stroke into navigation.
       if (live.current?.fromTouch) endStroke(false);
+      if (editDrag.current) {
+        editDrag.current = null;
+        setEditPreview(null);
+        refreshUi();
+      }
       if (!gesture.current)
         gesture.current = {
           started: performance.now(),
@@ -430,6 +698,134 @@ export function DrawingCanvas(all: Props) {
       g.maxFingers = Math.max(g.maxFingers, touches.current.size);
       const pts = [...touches.current.values()].map((tch) => tch.now);
       g.last = pts.length >= 2 ? [pts[0]!, pts[1]!] : null;
+    };
+
+    /** Colour of the page under a screen point, mixed over the white paper. */
+    const pickColor = (at: Vec) => {
+      const ctx = ctxRef.current;
+      if (!ctx) return;
+      const dpr = size.current.dpr;
+      const [r, g, b, a] = ctx.getImageData(Math.round(at.x * dpr), Math.round(at.y * dpr), 1, 1).data;
+      const k = (a ?? 0) / 255;
+      const mix = (c: number | undefined) => (c ?? 0) * k + 255 * (1 - k);
+      props.current.onPickColor(`#${hex2(mix(r))}${hex2(mix(g))}${hex2(mix(b))}`);
+    };
+
+    /** Which part of the selection box (if any) a screen point grabs. */
+    const grabSelection = (at: Vec): 'move' | 'rotate' | { corner: number } | null => {
+      const b = selBoundsRef.current;
+      const v = viewRef.current;
+      if (!b || !v || !selectionRef.current) return null;
+      const reach = (SEL_HANDLE_PX + 6) / v.scale;
+      const p = toPage(v, at);
+      const cx = (b.minX + b.maxX) / 2;
+      if (Math.hypot(p.x - cx, p.y - (b.minY - ROTATE_GAP_PX / v.scale)) <= reach) return 'rotate';
+      const c = corners(b).findIndex(([x, y]) => Math.abs(p.x - x) <= reach && Math.abs(p.y - y) <= reach);
+      if (c >= 0) return { corner: c };
+      if (p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY) return 'move';
+      return null;
+    };
+
+    /** Starts what the current tool does on a press (outside Capa Cero). */
+    const startTool = (e: PointerEvent) => {
+      const v = viewRef.current;
+      const { brush: b, layer0Mode: cutting, drawing: d } = props.current;
+      if (!v || cutting) return startStroke(e);
+      const at = point(e, el.getBoundingClientRect());
+      if (b.tool === 'picker' || (e.altKey && b.tool !== 'select' && b.tool !== 'warp')) return pickColor(at);
+      if (b.tool !== 'select' && b.tool !== 'warp') return startStroke(e);
+      const blocked = drawBlock(d);
+      if (blocked) {
+        props.current.onBlocked(blocked);
+        return;
+      }
+      const page = toPage(v, at);
+      if (b.tool === 'warp') {
+        editDrag.current = { kind: 'warp', pointerId: e.pointerId, last: page, base: d, strokes: activeLayer(d).strokes };
+        return;
+      }
+      const grab = grabSelection(at);
+      const box = selBoundsRef.current;
+      const ids = selectionRef.current;
+      if (grab && box && ids) {
+        const kind = grab === 'move' ? 'move' : grab === 'rotate' ? 'rotate' : 'scale';
+        const anchor =
+          typeof grab === 'object'
+            ? (() => {
+                const [x, y] = corners(box)[(grab.corner + 2) % 4]!;
+                return { x, y };
+              })()
+            : boxCentre(box);
+        editDrag.current = { kind, pointerId: e.pointerId, start: page, base: d, ids, anchor, matrix: [1, 0, 0, 1, 0, 0] };
+        return;
+      }
+      setSelection(null);
+      editDrag.current = { kind: 'lasso', pointerId: e.pointerId, points: [page] };
+      refreshUi();
+    };
+
+    /** Follows an edit gesture; returns false when the pointer isn't one. */
+    const moveEdit = (e: PointerEvent): boolean => {
+      const drag = editDrag.current;
+      const v = viewRef.current;
+      if (!drag || drag.pointerId !== e.pointerId || !v) return false;
+      const page = toPage(v, point(e, el.getBoundingClientRect()));
+      if (drag.kind === 'lasso') {
+        const last = drag.points[drag.points.length - 1]!;
+        if (Math.hypot(page.x - last.x, page.y - last.y) * v.scale >= 3) drag.points.push(page);
+        refreshUi();
+        return true;
+      }
+      if (drag.kind === 'warp') {
+        const delta = { x: page.x - drag.last.x, y: page.y - drag.last.y };
+        drag.strokes = pushStrokes(drag.strokes, drag.last, delta, warpRadius(props.current.brush.size, v.scale));
+        drag.last = page;
+        hover.current = page;
+        setEditPreview(withActiveStrokes(drag.base, drag.strokes));
+        return true;
+      }
+      if (drag.kind === 'move') {
+        drag.matrix = transformMatrix(drag.anchor, page.x - drag.start.x, page.y - drag.start.y, 1, 1, 0);
+      } else if (drag.kind === 'scale') {
+        const sx = drag.start.x - drag.anchor.x;
+        const sy = drag.start.y - drag.anchor.y;
+        const k = ((page.x - drag.anchor.x) * sx + (page.y - drag.anchor.y) * sy) / (sx * sx + sy * sy || 1);
+        const kk = Math.max(0.05, k);
+        drag.matrix = transformMatrix(drag.anchor, 0, 0, kk, kk, 0);
+      } else {
+        let ang =
+          Math.atan2(page.y - drag.anchor.y, page.x - drag.anchor.x) -
+          Math.atan2(drag.start.y - drag.anchor.y, drag.start.x - drag.anchor.x);
+        // Shift: 15° steps.
+        if (e.shiftKey) ang = Math.round(ang / (Math.PI / 12)) * (Math.PI / 12);
+        drag.matrix = transformMatrix(drag.anchor, 0, 0, 1, 1, ang);
+      }
+      setEditPreview(transformSelection(drag.base, drag.ids, drag.matrix));
+      return true;
+    };
+
+    /** Ends an edit gesture (commits it unless the pointer was cancelled); false when it isn't one. */
+    const endEdit = (e: PointerEvent): boolean => {
+      const drag = editDrag.current;
+      if (!drag || drag.pointerId !== e.pointerId) return false;
+      editDrag.current = null;
+      const ok = e.type === 'pointerup';
+      if (drag.kind === 'lasso') {
+        const ids = ok ? strokesInLasso(committed.current, drag.points) : [];
+        setSelection(ids.length ? new Set(ids) : null);
+        refreshUi();
+        return true;
+      }
+      setEditPreview(null);
+      if (!ok) return true;
+      if (drag.kind === 'warp') {
+        const strokes = drag.strokes;
+        if (strokes !== activeLayer(drag.base).strokes) props.current.onEdit((d) => withActiveStrokes(d, strokes));
+      } else {
+        const { ids, matrix } = drag;
+        props.current.onEdit((d) => transformSelection(d, ids, matrix));
+      }
+      return true;
     };
 
     const onDown = (e: PointerEvent) => {
@@ -466,7 +862,7 @@ export function DrawingCanvas(all: Props) {
           startGesture();
           return;
         }
-        if (touchDraws(penSeen.current) && !live.current) startStroke(e);
+        if (touchDraws(penSeen.current) && !live.current) startTool(e);
         else startGesture();
         return;
       }
@@ -475,13 +871,18 @@ export function DrawingCanvas(all: Props) {
         panning.current = { pointerId: e.pointerId, last: at };
         return;
       }
-      if (e.button === 0 && !live.current) startStroke(e);
+      if (e.button === 0 && !live.current && !editDrag.current) startTool(e);
     };
 
     const onMove = (e: PointerEvent) => {
       if (live.current?.pointerId === e.pointerId) {
         addSamples(e);
         return;
+      }
+      if (moveEdit(e)) return;
+      if (props.current.brush.tool === 'warp' && e.pointerType !== 'touch' && viewRef.current) {
+        hover.current = toPage(viewRef.current, point(e, el.getBoundingClientRect()));
+        refreshUi();
       }
       const at = point(e, el.getBoundingClientRect());
       const drag = dragging.current;
@@ -516,6 +917,7 @@ export function DrawingCanvas(all: Props) {
     };
 
     const onUp = (e: PointerEvent) => {
+      if (endEdit(e)) return;
       const drag = dragging.current;
       if (drag?.pointerId === e.pointerId) {
         dragging.current = null;
@@ -592,7 +994,7 @@ export function DrawingCanvas(all: Props) {
   return (
     <div
       ref={host}
-      className={`${styles.host} ${layer0Mode ? styles.cutCursor : drawBlock(drawing) ? styles.blockedCursor : brush.tool === 'eraser' ? styles.eraserCursor : ''}`}
+      className={`${styles.host} ${layer0Mode ? styles.cutCursor : drawBlock(drawing) ? styles.blockedCursor : brush.tool === 'eraser' ? styles.eraserCursor : brush.tool !== 'brush' ? styles.cutCursor : ''}`}
       role="application"
       aria-label={t.studio.canvasLabel}
     >
@@ -608,6 +1010,35 @@ export function DrawingCanvas(all: Props) {
         />
       )}
       <canvas ref={canvas} className={styles.canvas} />
+      {view && selection && selBounds && !editPreview && (
+        <div
+          className={styles.selectionBar}
+          role="toolbar"
+          aria-label={t.studio.selection.label}
+          data-canvas-ui
+          style={{
+            left: Math.max(8, view.x + selBounds.minX * view.scale),
+            top: Math.max(8, view.y + selBounds.minY * view.scale - ROTATE_GAP_PX - 52),
+          }}
+        >
+          <span>{fill(t.studio.selection.count, { n: String(selection.size) })}</span>
+          <button type="button" onClick={() => flipSelection(true)} title={t.studio.selection.flipH} aria-label={t.studio.selection.flipH}>
+            ⇋
+          </button>
+          <button type="button" onClick={() => flipSelection(false)} title={t.studio.selection.flipV} aria-label={t.studio.selection.flipV}>
+            ⇵
+          </button>
+          <button type="button" onClick={duplicate}>
+            {t.studio.selection.duplicate}
+          </button>
+          <button type="button" onClick={removeSelection}>
+            {t.studio.selection.remove}
+          </button>
+          <button type="button" onClick={() => setSelection(null)}>
+            {t.studio.selection.done}
+          </button>
+        </div>
+      )}
       <div className={styles.zoomControls} data-canvas-ui>
         <button
           type="button"

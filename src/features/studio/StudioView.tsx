@@ -20,7 +20,7 @@ import { Layer0Controls, sceneLabel } from './Layer0Controls';
 import { LayersPanel } from './LayersPanel';
 import { SceneContext } from './SceneContext';
 import layerStyles from './LayersPanel.module.css';
-import { BrushOptions, SizeAndColor } from './ToolControls';
+import { BrushOptions, EditTools, SizeAndColor } from './ToolControls';
 import { useDrawing } from './useDrawing';
 import styles from './Studio.module.css';
 
@@ -39,6 +39,16 @@ interface Props {
 }
 
 const TOAST_MS = 3500;
+
+/** Single-key shortcuts for the edit tools. */
+const TOOL_KEYS: Partial<Record<string, Brush['tool']>> = {
+  l: 'line',
+  r: 'rect',
+  o: 'ellipse',
+  s: 'select',
+  w: 'warp',
+  i: 'picker',
+};
 
 /** `?latency` in the URL shows the stroke latency panel. */
 const showLatency = () => {
@@ -59,6 +69,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     color: PALETTE[0],
     size: SIZES[1],
     stabilizer: 2,
+    symmetry: false,
   });
   const [fitRequest, setFitRequest] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -140,6 +151,9 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
         setBrush((b) => ({ ...b, tool: 'brush' }));
       } else if (!mod && key === 'e') {
         setBrush((b) => ({ ...b, tool: 'eraser' }));
+      } else if (!mod && !layer0Mode && TOOL_KEYS[key]) {
+        const tool = TOOL_KEYS[key]!;
+        setBrush((b) => ({ ...b, tool }));
       } else if (!mod && /^[1-9]$/.test(key) && BRUSH_KINDS[Number(key) - 1]) {
         // 1–5: brush presets, in the order shown in the toolbar.
         const kind = BRUSH_KINDS[Number(key) - 1]!;
@@ -227,6 +241,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             )}
           </div>
           <BrushOptions brush={brush} onChange={setBrush} />
+          <EditTools brush={brush} onChange={setBrush} />
           <SizeAndColor brush={brush} onChange={setBrush} />
           <span className={styles.spacer} />
           <SaveIndicator status={state.status} />
@@ -284,7 +299,11 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
           <DrawingCanvas
             drawing={state.drawing}
             brush={brush}
-            onStroke={state.addStroke}
+            onStrokes={state.addStrokes}
+            onEdit={(change) => state.apply(change)}
+            onPickColor={(color) =>
+              setBrush((b) => ({ ...b, color, tool: b.tool === 'picker' ? 'brush' : b.tool }))
+            }
             onUndo={state.undo}
             onRedo={state.redo}
             meter={meter}

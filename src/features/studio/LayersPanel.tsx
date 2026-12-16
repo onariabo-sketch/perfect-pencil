@@ -12,7 +12,16 @@ import { CSS } from '@dnd-kit/utilities';
 import { useRef, useState } from 'react';
 import { activeLayer, canAddLayer, canRemoveLayer } from '../../core/studio/layers';
 import { TEMPLATE_IDS, type PageTemplateId } from '../../core/studio/templates';
-import { BLEND_MODES, MAX_LAYER_NAME_LENGTH, MAX_LAYERS, type BlendMode, type Drawing, type Layer } from '../../core/studio/types';
+import {
+  BLEND_MODES,
+  MAX_LAYER_NAME_LENGTH,
+  MAX_LAYERS,
+  NEUTRAL_ADJUST,
+  type BlendMode,
+  type Drawing,
+  type Layer,
+  type LayerAdjust,
+} from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import type { DrawingState } from './useDrawing';
@@ -20,7 +29,7 @@ import styles from './LayersPanel.module.css';
 
 type Actions = Pick<
   DrawingState,
-  'addLayer' | 'removeLayer' | 'renameLayer' | 'moveLayer' | 'setVisible' | 'setLocked' | 'setOpacity' | 'setBlend' | 'selectLayer'
+  'addLayer' | 'removeLayer' | 'renameLayer' | 'moveLayer' | 'setVisible' | 'setLocked' | 'setOpacity' | 'setBlend' | 'setAdjust' | 'setClipped' | 'selectLayer'
 >;
 
 interface Props {
@@ -37,6 +46,16 @@ interface Props {
 }
 
 const L = t.studio.layers;
+
+/** Whether this browser can tint a layer (Canvas `filter`; missing in older Safari). */
+const canAdjust = () => typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
+
+/** The three colour sliders: range and how each value reads. */
+const ADJUST_SLIDERS: { key: keyof LayerAdjust; min: number; max: number; label: string; value: (n: number) => string }[] = [
+  { key: 'hue', min: -180, max: 180, label: L.hue, value: (n) => fill(L.hueValue, { n: String(n) }) },
+  { key: 'saturation', min: 0, max: 200, label: L.saturation, value: (n) => fill(L.opacityValue, { n: String(n) }) },
+  { key: 'brightness', min: 0, max: 200, label: L.brightness, value: (n) => fill(L.opacityValue, { n: String(n) }) },
+];
 
 /** Layers panel: top layer first. Pick, show/hide, lock, reorder, rename, opacity, add and delete. */
 export function LayersPanel({ drawing, actions, paneling, page, onClose, side = 'right' }: Props) {
@@ -148,6 +167,49 @@ export function LayersPanel({ drawing, actions, paneling, page, onClose, side = 
             ))}
           </select>
         </label>
+        <label className={styles.opacity} title={L.clipHint}>
+          <input
+            type="checkbox"
+            className={styles.check}
+            checked={!!current.clipped}
+            onChange={(e) => actions.setClipped(current.id, e.target.checked)}
+          />
+          <span>{L.clip}</span>
+        </label>
+        <fieldset className={styles.adjust}>
+          <legend>{L.adjust}</legend>
+          {ADJUST_SLIDERS.map(({ key, min, max, label, value }) => {
+            const adjust = current.adjust ?? NEUTRAL_ADJUST;
+            return (
+              <label key={key} className={styles.opacity}>
+                <span>{label}</span>
+                <input
+                  type="range"
+                  min={min}
+                  max={max}
+                  step={1}
+                  value={adjust[key]}
+                  onPointerDown={() => (session.current += 1)}
+                  onKeyDown={() => (session.current += 1)}
+                  onChange={(e) =>
+                    actions.setAdjust(
+                      current.id,
+                      { ...adjust, [key]: Number(e.target.value) },
+                      `adjust-${current.id}-${session.current}`,
+                    )
+                  }
+                />
+                <span className={styles.value}>{value(adjust[key])}</span>
+              </label>
+            );
+          })}
+          {current.adjust && (
+            <button type="button" className={styles.button} onClick={() => actions.setAdjust(current.id, NEUTRAL_ADJUST)}>
+              {L.adjustReset}
+            </button>
+          )}
+          {!canAdjust() && <p className={styles.note}>{L.adjustUnsupported}</p>}
+        </fieldset>
         {confirmRemove ? (
           <div className={styles.confirm} role="alertdialog" aria-label={L.remove}>
             <span>{fill(L.removePrompt, { name: current.name })}</span>
@@ -203,7 +265,9 @@ function LayerRow({ layer, active, onSelect, onVisible, onLocked }: RowProps) {
     id: layer.id,
   });
   const name = { name: layer.name };
-  const flags = [!layer.visible && L.hidden, layer.locked && L.locked].filter(Boolean).join(' · ');
+  const flags = [layer.clipped && L.clipped, !layer.visible && L.hidden, layer.locked && L.locked]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <li

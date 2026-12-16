@@ -1,7 +1,7 @@
 import { circleThrough, inset, nodeShapes, type Cut, type Layer0, type PanelShape, type ReadingDirection } from '../../core/studio/panels';
 import { hasGrain, outlineOf, paintStyle, stampsOf, strokeAlpha } from '../../core/studio/brushes';
 import { widthAt } from '../../core/studio/stroke';
-import { activeLayer } from '../../core/studio/layers';
+import { activeLayer, clipGroups } from '../../core/studio/layers';
 import type { Drawing, Layer, Stroke } from '../../core/studio/types';
 import type { Vec, View } from '../../core/studio/view';
 
@@ -309,6 +309,18 @@ interface Group {
   blend: GlobalCompositeOperation;
 }
 
+/** Canvas filter for a layer's colour adjustment ('none' when it has none). */
+export function filterFor(layer: Pick<Layer, 'adjust'>): string {
+  const a = layer.adjust;
+  if (!a || (a.hue === 0 && a.saturation === 100 && a.brightness === 100)) return 'none';
+  return `hue-rotate(${a.hue}deg) saturate(${a.saturation}%) brightness(${a.brightness}%)`;
+}
+
+/** Sets a canvas filter where the browser supports it (older Safari ignores colour adjustments). */
+function setFilter(ctx: CanvasRenderingContext2D, filter: string) {
+  if ('filter' in ctx) ctx.filter = filter;
+}
+
 /**
  * The page as off-screen images: the visible layers below the active one, the
  * active layer alone, and everything above it (other layers, then the Capa
@@ -319,13 +331,18 @@ interface Group {
  * Layers above the active one are merged into as few images as their blend
  * modes allow: neighbouring normal layers share one image, and each layer with
  * another blend mode gets its own, so it mixes with everything under it.
- * Outline brushes (ink, pencil, marker) draw their live stroke whole on a
- * separate image each frame, because they can't be painted a piece at a time.
+ * A clipping layer only shows where its base layer has paint; while the active
+ * layer is part of such a group, the whole page is repainted on every change
+ * (`fullRepaint`), since the group can't be split into separate images.
+ * Outline brushes and shapes draw their live stroke whole on a separate image
+ * each frame, because they can't be painted a piece at a time.
  */
 export class LayerStack {
   private below = context();
   private active = context();
   private live = context();
+  private mask = context();
+  private unit = context();
   private pool: CanvasRenderingContext2D[] = [];
   private above: Group[] = [];
   private hasBelow = false;
@@ -333,13 +350,16 @@ export class LayerStack {
   private activeShown = true;
   private activeOpacity = 1;
   private activeBlend: GlobalCompositeOperation = 'source-over';
+  private activeFilter = 'none';
   private width = 0;
   private height = 0;
+  /** The active layer is in a clipping group: live strokes need a full repaint. */
+  fullRepaint = false;
 
   resize(width: number, height: number) {
     this.width = width;
     this.height = height;
-    for (const ctx of [this.below, this.active, this.live, ...this.pool]) {
+    for (const ctx of [this.below, this.active, this.live, this.mask, this.unit, ...this.pool]) {
       ctx.canvas.width = width;
       ctx.canvas.height = height;
     }
@@ -358,42 +378,97 @@ export class LayerStack {
     return ctx;
   }
 
-  /** Repaints every image from the drawing; `extra` is a live stroke on the active layer. */
-  rebuild(drawing: Drawing, view: View, dpr: number, overlay?: PanelOverlay, extra?: Stroke) {
-    const current = activeLayer(drawing);
-    const at = drawing.layers.indexOf(current);
-    const shown = (layer: Layer) => layer.visible && layer.opacity > 0 && layer.strokes.length > 0;
-    // The active image doubles as scratch space while the others are built.
-    const paintOnto = (into: CanvasRenderingContext2D, layer: Layer, blend: GlobalCompositeOperation) => {
-      paintLayer(this.active, drawing, layer.strokes, view, dpr);
-      into.setTransform(1, 0, 0, 1, 0, 0);
-      into.globalCompositeOperation = blend;
-      into.globalAlpha = layer.opacity;
-      into.drawImage(this.active.canvas, 0, 0);
-      into.globalAlpha = 1;
-      into.globalCompositeOperation = 'source-over';
+  /**
+   * Paints a base layer and its clipping layers onto `into`, mixed with
+   * `blend` (the base's own blend mode unless given). `extra` strokes are
+   * added to the layer with id `extraOn`.
+   */
+  private paintGroup(
+    into: CanvasRenderingContext2D,
+    group: readonly Layer[],
+    drawing: Drawing,
+    view: View,
+    dpr: number,
+    blend: GlobalCompositeOperation,
+    extra: { on: string; strokes: readonly Stroke[] },
+  ) {
+    const strokesOf = (l: Layer) => (l.id === extra.on && extra.strokes.length ? [...l.strokes, ...extra.strokes] : l.strokes);
+    const shows = (l: Layer) => l.visible && l.opacity > 0 && strokesOf(l).length > 0;
+    const base = group[0]!;
+    if (!shows(base)) return false;
+    const drawLayer = (target: CanvasRenderingContext2D, l: Layer, op: GlobalCompositeOperation) => {
+      target.setTransform(1, 0, 0, 1, 0, 0);
+      target.globalCompositeOperation = op;
+      target.globalAlpha = l.opacity;
+      setFilter(target, filterFor(l));
+      target.drawImage(this.active.canvas, 0, 0);
+      setFilter(target, 'none');
+      target.globalAlpha = 1;
+      target.globalCompositeOperation = 'source-over';
     };
+    // The active image doubles as scratch space while the others are built.
+    paintLayer(this.active, drawing, strokesOf(base), view, dpr);
+    const clipped = group.slice(1).filter(shows);
+    if (clipped.length === 0) {
+      drawLayer(into, base, blend);
+      return true;
+    }
+    clearCanvas(this.mask);
+    this.mask.drawImage(this.active.canvas, 0, 0);
+    clearCanvas(this.unit);
+    drawLayer(this.unit, base, 'source-over');
+    for (const l of clipped) {
+      paintLayer(this.active, drawing, strokesOf(l), view, dpr);
+      // Keep only what lies over the base layer's paint.
+      this.active.setTransform(1, 0, 0, 1, 0, 0);
+      this.active.globalCompositeOperation = 'destination-in';
+      this.active.drawImage(this.mask.canvas, 0, 0);
+      this.active.globalCompositeOperation = 'source-over';
+      drawLayer(this.unit, l, compositeFor(l));
+    }
+    into.setTransform(1, 0, 0, 1, 0, 0);
+    into.globalCompositeOperation = blend;
+    into.drawImage(this.unit.canvas, 0, 0);
+    into.globalCompositeOperation = 'source-over';
+    return true;
+  }
 
-    // Below: nothing lies under these layers but each other, so one image holds them all.
+  /**
+   * Repaints every image from the drawing. `extras` are live strokes on the
+   * active layer; `whole` marks ones that are repainted whole each frame
+   * (outline brushes and shapes), which go on their own image.
+   */
+  rebuild(drawing: Drawing, view: View, dpr: number, overlay?: PanelOverlay, extras: readonly Stroke[] = [], whole = false) {
+    const current = activeLayer(drawing);
+    const groups = clipGroups(drawing.layers);
+    const at = groups.findIndex((g) => g.includes(current));
+    const activeGroup = groups[at]!;
+    this.fullRepaint = activeGroup.length > 1;
+    const none = { on: '', strokes: [] as Stroke[] };
+
+    clearCanvas(this.live);
+    this.liveShown = false;
     clearCanvas(this.below);
     this.hasBelow = false;
-    for (const layer of drawing.layers.slice(0, at)) {
-      if (!shown(layer)) continue;
-      paintOnto(this.below, layer, compositeFor(layer));
-      this.hasBelow = true;
+    // With the active layer in a clipping group, everything up to that group (live strokes included) goes below.
+    const belowUntil = this.fullRepaint ? at + 1 : at;
+    for (let i = 0; i < belowUntil; i++) {
+      const g = groups[i]!;
+      const extra = i === at ? { on: current.id, strokes: extras } : none;
+      if (this.paintGroup(this.below, g, drawing, view, dpr, compositeFor(g[0]!), extra)) this.hasBelow = true;
     }
 
-    // Above: a new image whenever a layer doesn't use the normal blend.
+    // Above: a new image whenever a group doesn't use the normal blend.
     this.above = [];
-    for (const layer of drawing.layers.slice(at + 1)) {
-      if (!shown(layer)) continue;
-      const blend = compositeFor(layer);
+    for (const g of groups.slice(at + 1)) {
+      const blend = compositeFor(g[0]!);
       let group = this.above[this.above.length - 1];
-      if (!group || blend !== 'source-over' || group.blend !== 'source-over') {
-        group = { ctx: this.groupImage(this.above.length), blend };
+      const fresh = !group || blend !== 'source-over' || group.blend !== 'source-over';
+      const ctx = fresh ? this.groupImage(this.above.length) : group!.ctx;
+      if (this.paintGroup(ctx, g, drawing, view, dpr, 'source-over', none) && fresh) {
+        group = { ctx, blend };
         this.above.push(group);
       }
-      paintOnto(group.ctx, layer, 'source-over');
     }
     if (overlay) {
       let group = this.above[this.above.length - 1];
@@ -408,44 +483,54 @@ export class LayerStack {
       group.ctx.restore();
     }
 
-    const wholeLive = extra !== undefined && paintStyle(extra) === 'outline';
-    paintLayer(this.active, drawing, extra && !wholeLive ? [...current.strokes, extra] : current.strokes, view, dpr);
-    clearCanvas(this.live);
-    this.liveShown = false;
-    if (wholeLive) this.paintLive(drawing, view, dpr, extra, 0);
+    if (this.fullRepaint) {
+      clearCanvas(this.active);
+      this.activeShown = false;
+      return;
+    }
+    const wholeLive = extras.length > 0 && (whole || extras.some((s) => paintStyle(s) === 'outline'));
+    paintLayer(this.active, drawing, wholeLive ? current.strokes : [...current.strokes, ...extras], view, dpr);
+    if (wholeLive) this.paintLive(drawing, view, dpr, extras, 0, true);
     this.activeShown = current.visible;
     this.activeOpacity = current.opacity;
     this.activeBlend = compositeFor(current);
-  }
-
-  /** Paints the new part of a live stroke (from point `from`); outline brushes repaint it whole. */
-  paintLive(drawing: Drawing, view: View, dpr: number, stroke: Stroke, from: number) {
-    const whole = paintStyle(stroke) === 'outline';
-    const ctx = whole ? this.live : this.active;
-    if (whole) clearCanvas(ctx);
-    ctx.save();
-    applyView(ctx, view, dpr);
-    clipStroke(ctx, drawing, stroke);
-    drawStroke(ctx, stroke, whole ? 0 : from, true);
-    ctx.restore();
-    this.liveShown = whole;
+    this.activeFilter = filterFor(current);
   }
 
   /**
-   * A finished outline stroke moves from the live image onto the active one,
-   * with its tapered end, so the screen is right without a full repaint.
+   * Paints the new part of live strokes (from point `from`). Outline brushes
+   * and shapes (`whole`) are repainted whole on the live image.
    */
-  commitLive(drawing: Drawing, view: View, dpr: number, stroke: Stroke) {
-    if (paintStyle(stroke) !== 'outline') return;
+  paintLive(drawing: Drawing, view: View, dpr: number, strokes: readonly Stroke[], from: number, whole = false) {
+    const all = whole || strokes.some((s) => paintStyle(s) === 'outline');
+    const ctx = all ? this.live : this.active;
+    if (all) clearCanvas(ctx);
+    for (const stroke of strokes) {
+      ctx.save();
+      applyView(ctx, view, dpr);
+      clipStroke(ctx, drawing, stroke);
+      drawStroke(ctx, stroke, all ? 0 : from, true);
+      ctx.restore();
+    }
+    this.liveShown = all;
+  }
+
+  /**
+   * Finished strokes drawn on the live image move onto the active one, with
+   * their tapered ends, so the screen is right without a full repaint.
+   */
+  commitLive(drawing: Drawing, view: View, dpr: number, strokes: readonly Stroke[]) {
+    if (!this.liveShown) return;
     clearCanvas(this.live);
     this.liveShown = false;
     const ctx = this.active;
-    ctx.save();
-    applyView(ctx, view, dpr);
-    clipToPage(ctx, drawing);
-    clipStroke(ctx, drawing, stroke);
-    drawStroke(ctx, stroke);
-    ctx.restore();
+    for (const stroke of strokes) {
+      ctx.save();
+      applyView(ctx, view, dpr);
+      clipStroke(ctx, drawing, stroke);
+      drawStroke(ctx, stroke);
+      ctx.restore();
+    }
   }
 
   /** Stacks the images on the visible canvas. */
@@ -455,8 +540,10 @@ export class LayerStack {
     if (this.activeShown && this.activeOpacity > 0) {
       ctx.globalCompositeOperation = this.activeBlend;
       ctx.globalAlpha = this.activeOpacity;
+      setFilter(ctx, this.activeFilter);
       ctx.drawImage(this.active.canvas, 0, 0);
       if (this.liveShown) ctx.drawImage(this.live.canvas, 0, 0);
+      setFilter(ctx, 'none');
       ctx.globalAlpha = 1;
     }
     for (const group of this.above) {
@@ -484,6 +571,8 @@ export function onlyAddedStroke(prev: Drawing, next: Drawing, stroke: Stroke): b
       a.visible === b.visible &&
       a.opacity === b.opacity &&
       a.blend === b.blend &&
+      a.adjust === b.adjust &&
+      a.clipped === b.clipped &&
       b.strokes.length === n + 1 &&
       b.strokes[n] === stroke &&
       (n === 0 || b.strokes[n - 1] === a.strokes[n - 1])

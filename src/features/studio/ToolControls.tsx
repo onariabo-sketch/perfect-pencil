@@ -1,7 +1,10 @@
 import { BRUSH_KINDS, MAX_SIZE, MIN_SIZE, PALETTE, SIZES, STABILIZER_MAX } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
-import type { Brush } from './DrawingCanvas';
+import { isShape, type Brush, type CanvasTool } from './DrawingCanvas';
+
+/** Ink tools keep drawing with the brush; any other tool goes back to it when a colour or preset is chosen. */
+const inkTool = (tool: CanvasTool): CanvasTool => (tool === 'brush' || isShape(tool) ? tool : 'brush');
 import styles from './Studio.module.css';
 
 interface Props {
@@ -54,7 +57,7 @@ export function SizeAndColor({ brush, onChange }: Props) {
             aria-pressed={brush.color === c}
             aria-label={`${t.studio.color} ${c}`}
             title={c}
-            onClick={() => onChange({ ...brush, color: c, tool: 'brush' })}
+            onClick={() => onChange({ ...brush, color: c, tool: inkTool(brush.tool) })}
           />
         ))}
         <input
@@ -63,7 +66,7 @@ export function SizeAndColor({ brush, onChange }: Props) {
           value={brush.color}
           aria-label={t.studio.customColor}
           title={t.studio.customColor}
-          onChange={(e) => onChange({ ...brush, color: e.target.value, tool: 'brush' })}
+          onChange={(e) => onChange({ ...brush, color: e.target.value, tool: inkTool(brush.tool) })}
         />
       </div>
     </>
@@ -77,7 +80,7 @@ export function BrushOptions({ brush, onChange }: Props) {
     <>
       <div className={styles.group} role="group" aria-label={B.label}>
         {BRUSH_KINDS.map((kind, i) => {
-          const on = brush.tool === 'brush' && brush.kind === kind;
+          const on = (brush.tool === 'brush' || isShape(brush.tool)) && brush.kind === kind;
           return (
             <button
               key={kind}
@@ -85,7 +88,7 @@ export function BrushOptions({ brush, onChange }: Props) {
               className={`${styles.tool} ${styles.preset} ${on ? styles.active : ''}`}
               aria-pressed={on}
               title={`${B[kind]} (${i + 1}): ${B[`${kind}Hint`]}`}
-              onClick={() => onChange({ ...brush, tool: 'brush', kind })}
+              onClick={() => onChange({ ...brush, tool: inkTool(brush.tool), kind })}
             >
               <BrushIcon kind={kind} />
               {B[kind]}
@@ -107,6 +110,65 @@ export function BrushOptions({ brush, onChange }: Props) {
         <span className={styles.sizeLabel}>{brush.stabilizer === 0 ? t.studio.stabilizerOff : brush.stabilizer}</span>
       </label>
     </>
+  );
+}
+
+const EDIT_TOOLS = ['line', 'rect', 'ellipse', 'select', 'warp', 'picker'] as const;
+
+/** Shapes, selection, warp, the colour picker and symmetry (shared by the toolbar and the pill popover). */
+export function EditTools({ brush, onChange }: Props) {
+  const T = t.studio.tools;
+  const pick = (tool: CanvasTool) => onChange({ ...brush, tool: brush.tool === tool ? 'brush' : tool });
+  return (
+    <div className={styles.group} role="group" aria-label={T.label}>
+      {EDIT_TOOLS.map((tool) => {
+        const on = brush.tool === tool;
+        return (
+          <button
+            key={tool}
+            type="button"
+            className={`${styles.tool} ${styles.preset} ${on ? styles.active : ''}`}
+            aria-pressed={on}
+            title={`${T[tool]}: ${T[`${tool}Hint`]}`}
+            onClick={() => pick(tool)}
+          >
+            <ToolIcon tool={tool} />
+            {T[tool]}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        className={`${styles.tool} ${styles.preset} ${brush.symmetry ? styles.active : ''}`}
+        aria-pressed={brush.symmetry}
+        title={`${T.symmetry}: ${T.symmetryHint}`}
+        onClick={() => onChange({ ...brush, symmetry: !brush.symmetry })}
+      >
+        <ToolIcon tool="symmetry" />
+        {T.symmetry}
+      </button>
+    </div>
+  );
+}
+
+/** Simple icons of our own for the edit tools. */
+function ToolIcon({ tool }: { tool: (typeof EDIT_TOOLS)[number] | 'symmetry' }) {
+  const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const };
+  return (
+    <svg className={styles.presetIcon} viewBox="0 0 24 16" aria-hidden="true">
+      {tool === 'line' && <path d="M4 13 L20 3" {...line} />}
+      {tool === 'rect' && <rect x={5} y={3} width={14} height={10} rx={1} {...line} />}
+      {tool === 'ellipse' && <ellipse cx={12} cy={8} rx={8} ry={5} {...line} />}
+      {tool === 'select' && <path d="M5 4 C 12 1, 21 4, 19 9 S 8 15, 5 10 Z" {...line} strokeDasharray="2 1.6" />}
+      {tool === 'warp' && <path d="M3 11 C 8 11, 9 4, 12 4 S 16 11, 21 11" {...line} />}
+      {tool === 'picker' && <path d="M15 3 L19 7 M17 5 L8 14 L5 14 L5 11 L14 2" {...line} />}
+      {tool === 'symmetry' && (
+        <>
+          <path d="M12 2 L12 14" {...line} strokeDasharray="1.5 1.5" />
+          <path d="M10 4 C 5 5, 5 11, 10 12 M14 4 C 19 5, 19 11, 14 12" {...line} />
+        </>
+      )}
+    </svg>
   );
 }
 
