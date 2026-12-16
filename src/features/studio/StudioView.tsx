@@ -4,6 +4,17 @@ import type { NarrativeScene } from '../../core/narrative/types';
 import type { Discipline } from '../../core/project';
 import { layoutPanels, removePanel, setGutter, setPanelScene, type ReadingDirection } from '../../core/studio/panels';
 import { usesDrawers } from '../../core/layout';
+import { newId } from '../../core/id';
+import {
+  GRID_PREFIX,
+  applyGrid,
+  canAddPerspective,
+  clearGrid,
+  detectPerspective,
+  openPerspectiveLayer,
+  perspectiveLayer,
+} from '../../core/studio/perspective';
+import { MAX_LAYERS } from '../../core/studio/types';
 import { activeLayer } from '../../core/studio/layers';
 import { HIGH_LATENCY_MS, LatencyMeter, type LatencyStats } from '../../core/studio/latency';
 import type { PillPlacement } from '../../core/studio/pill';
@@ -17,6 +28,7 @@ import { SaveIndicator } from '../vault/SaveIndicator';
 import { DrawingCanvas, type Brush } from './DrawingCanvas';
 import { FloatingPill } from './FloatingPill';
 import { Layer0Controls, sceneLabel } from './Layer0Controls';
+import { PerspectiveControls } from './PerspectiveControls';
 import { LayersPanel } from './LayersPanel';
 import { SceneContext } from './SceneContext';
 import layerStyles from './LayersPanel.module.css';
@@ -70,6 +82,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     size: SIZES[1],
     stabilizer: 2,
     symmetry: false,
+    perspectiveSnap: false,
   });
   const [fitRequest, setFitRequest] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -116,7 +129,64 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
   const toggleLayer0 = () => {
     setLayer0On((on) => !on);
     setSelectedId(null);
+    setPerspectiveOn(false);
   };
+
+  // Perspective assistant: guides and grid live on the «Perspectiva» layer, at the bottom of the page.
+  const P = t.studio.perspective;
+  const [perspectiveOn, setPerspectiveOn] = useState(false);
+  const perspLayer = perspectiveLayer(state.drawing);
+  const detected = useMemo(
+    () => (perspLayer ? detectPerspective(perspLayer.strokes, state.drawing) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [perspLayer?.strokes, state.drawing.width, state.drawing.height],
+  );
+  const togglePerspective = () => {
+    if (perspectiveOn) {
+      setPerspectiveOn(false);
+      return;
+    }
+    if (!canAddPerspective(state.drawing)) {
+      setToast(fill(P.full, { max: String(MAX_LAYERS) }));
+      return;
+    }
+    state.apply((d) => openPerspectiveLayer(d, P.layerName));
+    setLayer0On(false);
+    setSelectedId(null);
+    setPerspectiveOn(true);
+    setBrush((b) => ({ ...b, tool: 'line' }));
+  };
+  const detect = () => {
+    const layer = perspectiveLayer(state.drawing);
+    if (!layer) return;
+    if (layer.locked) {
+      setToast(P.locked);
+      return;
+    }
+    const r = detectPerspective(layer.strokes, state.drawing);
+    if (!r.ok) {
+      setToast(r.reason === 'parallel' ? P.parallel : P.few);
+      return;
+    }
+    state.apply((d) => applyGrid(d, r.perspective, newId));
+    setBrush((b) => ({ ...b, perspectiveSnap: true }));
+    setToast(fill(P.found, { kind: P.kinds[r.perspective.kind] }));
+  };
+  const removeGrid = () => {
+    if (perspLayer?.locked) setToast(P.locked);
+    else state.apply(clearGrid);
+  };
+  const perspectiveControls = (floating: boolean) => (
+    <PerspectiveControls
+      floating={floating}
+      current={detected?.ok ? { perspective: detected.perspective, guides: detected.guides } : null}
+      hasGrid={!!perspLayer?.strokes.some((s) => s.id.startsWith(GRID_PREFIX))}
+      snap={brush.perspectiveSnap}
+      onDetect={detect}
+      onClear={removeGrid}
+      onSnap={(on) => setBrush((b) => ({ ...b, perspectiveSnap: on }))}
+    />
+  );
   const removeSelected = () => {
     if (!layer0 || !selected) return;
     state.setLayer0(removePanel(layer0, selected.id));
@@ -239,6 +309,15 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
                 {t.studio.layer0.toggle}
               </button>
             )}
+            <button
+              type="button"
+              className={`${styles.tool} ${perspectiveOn ? styles.active : ''}`}
+              aria-pressed={perspectiveOn}
+              onClick={togglePerspective}
+              title={P.label}
+            >
+              {P.toggle}
+            </button>
           </div>
           <BrushOptions brush={brush} onChange={setBrush} />
           <EditTools brush={brush} onChange={setBrush} />
@@ -273,6 +352,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
 
 
       {layer0Mode && !tablet && layer0Controls(false)}
+      {perspectiveOn && !layer0Mode && !tablet && perspectiveControls(false)}
 
       {confirmClear && (
         <div className={styles.notice} role="alertdialog" aria-label={t.studio.clear}>
@@ -337,9 +417,11 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             placement={pill}
             onPlacement={placePill}
             layer0={paneling ? { on: layer0Mode, onToggle: toggleLayer0 } : undefined}
+            perspective={{ on: perspectiveOn, onToggle: togglePerspective }}
           />
         )}
         {layer0Mode && tablet && layer0Controls(true)}
+        {perspectiveOn && !layer0Mode && tablet && perspectiveControls(true)}
         {toast && (
           <div className={styles.toast} role="status">
             {toast}

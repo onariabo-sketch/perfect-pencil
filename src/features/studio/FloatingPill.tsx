@@ -16,13 +16,16 @@ interface Props {
   onPlacement: (p: PillPlacement) => void;
   /** Capa Cero toggle, for disciplines with paneling. */
   layer0?: { on: boolean; onToggle: () => void };
+  /** Perspective assistant toggle. */
+  perspective?: { on: boolean; onToggle: () => void };
 }
 
 /**
  * Tablet mode: one small floating bar with 5 tools (Brush, Eraser, Size and
- * colour, Undo, Redo), plus the Capa Cero toggle in sequential-art projects.
- * It can be dragged up and down and switched to the other hand. Lasso and
- * perspective join in later stages.
+ * colour, Undo, Redo), plus the perspective assistant and, in sequential-art
+ * projects, the Capa Cero toggle. The size and colour popover also holds the
+ * brush presets and the edit tools (shapes, select, warp, picker, symmetry).
+ * It can be dragged up and down and switched to the other hand.
  */
 export function FloatingPill({
   brush,
@@ -34,6 +37,7 @@ export function FloatingPill({
   placement,
   onPlacement,
   layer0,
+  perspective,
 }: Props) {
   const [open, setOpen] = useState(false);
   const drag = useRef<{
@@ -115,6 +119,18 @@ export function FloatingPill({
       >
         <span className={styles.pillColor} style={{ background: brush.color }} />
       </button>
+      {perspective && (
+        <button
+          type="button"
+          className={`${styles.pillButton} ${perspective.on ? styles.active : ''}`}
+          aria-pressed={perspective.on}
+          aria-label={t.studio.perspective.label}
+          title={t.studio.perspective.label}
+          onClick={perspective.onToggle}
+        >
+          ⟁
+        </button>
+      )}
       {layer0 && (
         <button
           type="button"

@@ -34,6 +34,7 @@ import type { BrushKind, Drawing, Stroke, StrokePoint, StrokeTool } from '../../
 import { fitPage, pageVisible, pinch, toPage, wheel, zoomAt, type Vec, type View } from '../../core/studio/view';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
+import { pagePerspective, perspectiveLayer, snapToPerspective } from '../../core/studio/perspective';
 import { applyView, clipStroke, drawStroke, HANDLE_RADIUS_PX, LayerStack, onlyAddedStroke, type PanelOverlay } from './render';
 import styles from './Studio.module.css';
 
@@ -56,6 +57,8 @@ export interface Brush {
   stabilizer: number;
   /** Mirror every stroke across the page's vertical centre line. */
   symmetry: boolean;
+  /** The Line tool follows the page's perspective (from the «Perspectiva» layer). */
+  perspectiveSnap: boolean;
 }
 
 interface Props {
@@ -219,8 +222,15 @@ export function DrawingCanvas(all: Props) {
   );
 
   // Latest props for the native event handlers.
-  const props = useRef({ ...all, drawing: shown, panels, cuts, overlay });
-  props.current = { ...all, drawing: shown, panels, cuts, overlay };
+  // The page's perspective, for the Line tool; read again only when the perspective layer changes.
+  const perspectiveStrokes = perspectiveLayer(drawing)?.strokes;
+  const perspective = useMemo(
+    () => (perspectiveStrokes ? pagePerspective(drawing) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [perspectiveStrokes, drawing.width, drawing.height],
+  );
+  const props = useRef({ ...all, drawing: shown, panels, cuts, overlay, perspective });
+  props.current = { ...all, drawing: shown, panels, cuts, overlay, perspective };
   const committed = useRef(drawing);
   committed.current = drawing;
 
@@ -530,7 +540,10 @@ export function DrawingCanvas(all: Props) {
       const step = MIN_STEP_PX / v.scale;
       if (l.shape) {
         const page = toPage(v, point(e, rect));
-        l.stroke.points = shapePoints(l.shape, l.origin, page, e.shiftKey, step * 3);
+        const persp = l.shape === 'line' && props.current.brush.perspectiveSnap ? props.current.perspective : null;
+        l.stroke.points = persp
+          ? shapePoints('line', l.origin, snapToPerspective(persp, l.origin, page), false, step * 3)
+          : shapePoints(l.shape, l.origin, page, e.shiftKey, step * 3);
         if (l.mirror) l.mirror.points = mirrorStroke(l.stroke, props.current.drawing.width / 2, l.mirror.id).points;
         pendingLatency.current.push(e.timeStamp);
         paintLive();
