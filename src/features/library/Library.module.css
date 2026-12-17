@@ -133,14 +133,14 @@
 }
 
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--important-fill);
+  border-color: var(--important);
+  color: var(--important-ink);
   font-weight: 600;
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--accent);
+  background: var(--important-fill);
   filter: brightness(1.08);
 }
 

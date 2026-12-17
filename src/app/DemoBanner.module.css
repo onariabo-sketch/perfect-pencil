@@ -4,8 +4,8 @@
   align-items: center;
   gap: 12px;
   padding: 6px 16px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--important-fill);
+  color: var(--important-ink);
   font-size: 14px;
 }
 
@@ -13,8 +13,8 @@
   flex: none;
   padding: 2px 8px;
   border-radius: 4px;
-  background: var(--accent-ink);
-  color: var(--accent);
+  background: var(--important-ink);
+  color: var(--important);
   font-weight: 700;
   letter-spacing: 0.08em;
   font-size: 12px;
@@ -29,10 +29,10 @@
 .button {
   flex: none;
   padding: 5px 12px;
-  border: 1px solid var(--accent-ink);
+  border: 1px solid var(--important-ink);
   border-radius: 6px;
   background: transparent;
-  color: var(--accent-ink);
+  color: var(--important-ink);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -48,12 +48,12 @@
 }
 
 .strong {
-  background: var(--accent-ink);
-  color: var(--accent);
+  background: var(--important-ink);
+  color: var(--important);
   font-weight: 600;
 }
 
 .strong:hover:not(:disabled) {
-  background: var(--accent-ink);
+  background: var(--important-ink);
   filter: brightness(1.3);
 }

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="ppm-bg" cx="0.42" cy="0.36" r="0.75">
+      <stop offset="0" stop-color="#10231f"/>
+      <stop offset="1" stop-color="#07110f"/>
+    </radialGradient>
+    <linearGradient id="ppm-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a6ecd6" stop-opacity="0.9"/>
+      <stop offset="0.35" stop-color="#14785f" stop-opacity="0.7"/>
+      <stop offset="0.7" stop-color="#0a3a30" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#3fb894" stop-opacity="0.8"/>
+    </linearGradient>
+    <linearGradient id="ppm-vane" x1="0" y1="-48" x2="0" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0a3a30"/>
+      <stop offset="0.38" stop-color="#14785f"/>
+      <stop offset="0.58" stop-color="#a6ecd6"/>
+      <stop offset="0.68" stop-color="#3fb894"/>
+      <stop offset="1" stop-color="#0a3a30"/>
+    </linearGradient>
+    <linearGradient id="ppm-sheen" x1="80" y1="-40" x2="310" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ppm-nib" x1="0" y1="-16" x2="0" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9a5418"/>
+      <stop offset="0.3" stop-color="#e39a3b"/>
+      <stop offset="0.45" stop-color="#fff0c9"/>
+      <stop offset="0.6" stop-color="#f7c873"/>
+      <stop offset="1" stop-color="#9a5418"/>
+    </linearGradient>
+    <linearGradient id="ppm-ink" x1="82" y1="380" x2="206" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0.00" stop-color="#ff8fab"/><stop offset="0.25" stop-color="#ffcf7a"/><stop offset="0.50" stop-color="#9cf2c6"/><stop offset="0.75" stop-color="#7cc8ff"/><stop offset="1.00" stop-color="#b79bff"/>
+    </linearGradient>
+    <linearGradient id="ppm-inksheen" x1="120" y1="420" x2="170" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0.3" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="0.7" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#07110f"/>
+  <g transform="translate(256 256) scale(0.8) translate(-256 -256)">
+    <circle cx="256" cy="256" r="244" fill="url(#ppm-bg)"/>
+    <circle cx="256" cy="256" r="238" fill="none" stroke="url(#ppm-ring)" stroke-width="5"/>
+    <g transform="translate(262 262) scale(1.12) translate(-250 -258)"><path d="M82 352 C104 396 146 418 178 406 C194 400 202 378 206 346 C198 376 186 390 166 393 C134 397 104 386 82 352 Z" fill="url(#ppm-ink)"/>
+    <path d="M82 352 C104 396 146 418 178 406 C194 400 202 378 206 346 C198 376 186 390 166 393 C134 397 104 386 82 352 Z" fill="url(#ppm-inksheen)"/>
+    <path d="M226 380 l2.4 -7 l2.4 7 l7 2.4 l-7 2.4 l-2.4 7 l-2.4 -7 l-7 -2.4 Z" fill="#ffffff" opacity="0.75"/><g transform="translate(206 346) rotate(-50)">
+      <clipPath id="ppm-vclip"><path d="M78 -5 C118 -32 180 -52 236 -45 C264 -41 284 -26 298 -2 C258 12 210 32 160 34 C124 35 98 24 78 6 Z"/></clipPath>
+      <path d="M78 -5 C118 -32 180 -52 236 -45 C264 -41 284 -26 298 -2 C258 12 210 32 160 34 C124 35 98 24 78 6 Z" fill="url(#ppm-vane)"/>
+      <g clip-path="url(#ppm-vclip)">
+        <path d="M78 -5 C118 -32 180 -52 236 -45 C264 -41 284 -26 298 -2 C258 12 210 32 160 34 C124 35 98 24 78 6 Z" fill="url(#ppm-sheen)"/>
+        <path d="M110 -2 L144 -60 M110 2 L136 48 M140 -2 L174 -60 M140 2 L166 48 M170 -2 L204 -60 M170 2 L196 48 M200 -2 L234 -60 M200 2 L226 48 M230 -2 L264 -60 M230 2 L256 48 M260 -2 L294 -60 M260 2 L286 48" stroke="#ffffff" stroke-width="1" opacity="0.16"/>
+        <path d="M176 -6 L212 -66 M206 6 L232 52" stroke="#07110f" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+      <path d="M66 0 C150 -3 230 -6 298 -2" stroke="#a6ecd6" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <rect x="60" y="-9" width="22" height="18" rx="4" fill="#0a3a30" stroke="#3fb894" stroke-width="1.5"/>
+      <path d="M0 0 C16 -5 38 -14 62 -14 L62 14 C38 14 16 5 0 0 Z" fill="url(#ppm-nib)"/>
+      <path d="M5 0 L40 0" stroke="#9a5418" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="43" cy="0" r="3.6" fill="#9a5418"/>
+    </g></g>
+  </g>
+</svg>

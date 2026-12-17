@@ -15,6 +15,7 @@
 }
 
 .name {
+  color: var(--assistant);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -53,9 +54,11 @@
 .item {
   padding: 10px;
   border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--assistant);
   border-radius: 6px;
-  background: var(--bg);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--assistant) 7%, transparent), transparent 40%),
+    var(--bg);
 }
 
 .item p {

@@ -87,7 +87,9 @@
   - atajos: B pincel, E borrador, 1–5 pinceles, L línea, R rectángulo, O elipse, S seleccionar, W deformar, I cuentagotas;
   - todo se deshace; los campos nuevos son opcionales, así que los dibujos y respaldos v3 anteriores se abren igual.
 
-## Dirección de arte (tarea 3.1): propuesta lista
+## Dirección de arte (tarea 3.1): aplicada en el PR 8
+- 17-12-2026: Omar eligió su propia dirección: jade para herramientas y contornos, dorado anaranjado para lo importante y lo que señala Tantō, prisma solo para recompensas, e ícono de pluma con tinta prismática. Detalle en `docs/identidad-visual.md`. Falta su prueba a mano.
+- Antes (historial):
 - 3 estilos en `docs/estilo-propuesta.md`: Tinta y Papel (claro), Mesa de Luz (oscuro técnico) y Tramado Pop (oscuro expresivo). Cada uno trae su paleta con el contraste medido, tipografías del sistema y un boceto del avatar de Tantō;
 - capturas reales de la Biblioteca, la Bóveda y el Estudio en `docs/estilo-capturas/`;
 - todavía no se aplica ninguno: espera la elección de Omar, y con eso se decide también el Tamagotchi (tarea 2.5).

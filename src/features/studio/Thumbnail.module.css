@@ -39,8 +39,8 @@
 }
 
 .sketch {
-  border-color: #2e86de;
-  color: #8cc4ff;
+  border-color: var(--layer0);
+  color: var(--layer0-text);
 }
 
 .inked {

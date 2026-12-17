@@ -50,7 +50,7 @@ const ANCHORS = ['shot-', 'scene-', 'narrative-scene-'];
 
 /** Scrolls to the observation's targets and outlines them briefly. */
 function highlightTargets(ids: readonly string[]) {
-  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#f2c14e';
+  const assistant = getComputedStyle(document.documentElement).getPropertyValue('--assistant').trim() || '#f7c873';
   const elements = ids
     .map((id) => ANCHORS.map((a) => document.getElementById(a + id)).find(Boolean))
     .filter((el): el is HTMLElement => Boolean(el));
@@ -60,7 +60,7 @@ function highlightTargets(ids: readonly string[]) {
     inline: 'center',
   });
   for (const el of elements) {
-    el.animate([{ boxShadow: `0 0 0 3px ${accent}` }, { boxShadow: '0 0 0 3px transparent' }], {
+    el.animate([{ boxShadow: `0 0 0 3px ${assistant}` }, { boxShadow: '0 0 0 3px transparent' }], {
       duration: 1600,
       easing: 'ease-out',
     });

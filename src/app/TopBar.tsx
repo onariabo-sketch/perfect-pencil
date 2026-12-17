@@ -39,7 +39,10 @@ export function TopBar({
     copilotCount === 1 ? t.copilot.indicatorOne : fill(t.copilot.indicator, { n: String(copilotCount) });
   return (
     <header className={styles.bar}>
-      <span className={project ? `${styles.brand} ${styles.brandInProject}` : styles.brand}>{t.app.name}</span>
+      <span className={project ? `${styles.brand} ${styles.brandInProject}` : styles.brand}>
+        <img className={styles.logo} src="/favicon.svg" alt="" />
+        {t.app.name}
+      </span>
       {project && (
         <>
           <button type="button" className={styles.back} onClick={onBack}>

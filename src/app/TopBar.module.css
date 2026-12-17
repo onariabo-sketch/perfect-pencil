@@ -4,14 +4,24 @@
   gap: 12px;
   height: 48px;
   padding: 0 16px;
-  background: var(--surface-1);
+  background: var(--sheen-soft), var(--surface-1);
   border-bottom: 1px solid var(--border);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--jade-light) 14%, transparent);
 }
 
 .brand {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+.logo {
+  width: 24px;
+  height: 24px;
+  flex: none;
 }
 
 .back {
@@ -79,7 +89,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--assistant);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--assistant) 55%, transparent);
 }
 
 .settings {
