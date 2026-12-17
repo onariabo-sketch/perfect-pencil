@@ -67,14 +67,14 @@
 }
 
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--important-fill);
+  border-color: var(--important);
+  color: var(--important-ink);
   font-weight: 600;
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--accent);
+  background: var(--important-fill);
   filter: brightness(1.08);
 }
 
@@ -226,7 +226,7 @@
   position: relative;
   z-index: 5;
   opacity: 0.85;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  box-shadow: var(--shadow-card);
 }
 
 .cardHead {

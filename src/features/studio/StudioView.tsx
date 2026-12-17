@@ -49,7 +49,7 @@ import { defaultRuler, setAngleDegrees, withKind, type Ruler } from '../../core/
 import { LayersPanel } from './LayersPanel';
 import { SceneContext } from './SceneContext';
 import layerStyles from './LayersPanel.module.css';
-import { BrushOptions, EditTools, SizeAndColor } from './ToolControls';
+import { BrushOptions, EditTools, IconTool, SizeAndColor } from './ToolControls';
 import { useDrawing } from './useDrawing';
 import styles from './Studio.module.css';
 
@@ -154,6 +154,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
 
   // Perspective assistant: guides and grid live on the «Perspectiva» layer, at the bottom of the page.
   const P = t.studio.perspective;
+  const H = t.studio.toolHints;
   const [perspectiveOn, setPerspectiveOn] = useState(false);
   const perspLayer = perspectiveLayer(state.drawing);
   const detected = useMemo(
@@ -496,99 +497,43 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
       {!tablet && (
         <div className={styles.toolbar} role="toolbar" aria-label={t.studio.toolsLabel}>
           <div className={styles.group}>
-            <button
-              type="button"
-              className={`${styles.tool} ${brush.tool === 'brush' ? styles.active : ''}`}
-              aria-pressed={brush.tool === 'brush'}
+            <IconTool
+              glyph="brush"
+              label={t.studio.brush}
+              hint={H.brush}
+              on={brush.tool === 'brush'}
               onClick={() => setBrush({ ...brush, tool: 'brush' })}
-              title={`${t.studio.brush} (B)`}
-            >
-              {t.studio.brush}
-            </button>
-            <button
-              type="button"
-              className={`${styles.tool} ${brush.tool === 'eraser' ? styles.active : ''}`}
-              aria-pressed={brush.tool === 'eraser'}
+            />
+            <IconTool
+              glyph="eraser"
+              label={t.studio.eraser}
+              hint={H.eraser}
+              on={brush.tool === 'eraser'}
               onClick={() => setBrush({ ...brush, tool: 'eraser' })}
-              title={`${t.studio.eraser} (E)`}
-            >
-              {t.studio.eraser}
-            </button>
+            />
             {paneling && (
-              <button
-                type="button"
-                className={`${styles.tool} ${layer0Mode ? styles.active : ''}`}
-                aria-pressed={layer0Mode}
-                onClick={toggleLayer0}
-              >
-                {t.studio.layer0.toggle}
-              </button>
+              <IconTool glyph="layer0" label={t.studio.layer0.toggle} hint={H.layer0} on={layer0Mode} onClick={toggleLayer0} />
             )}
-            <button
-              type="button"
-              className={`${styles.tool} ${perspectiveOn ? styles.active : ''}`}
-              aria-pressed={perspectiveOn}
-              onClick={togglePerspective}
-              title={P.label}
-            >
-              {P.toggle}
-            </button>
-            <button
-              type="button"
-              className={`${styles.tool} ${ruler ? styles.active : ''}`}
-              aria-pressed={!!ruler}
-              onClick={toggleRuler}
-              title={R.label}
-            >
-              {R.toggle}
-            </button>
-            <button
-              type="button"
-              className={`${styles.tool} ${figuresOn ? styles.active : ''}`}
-              aria-pressed={figuresOn}
-              onClick={toggleFigures}
-              title={M.label}
-            >
-              {M.toggle}
-            </button>
-            <button
-              type="button"
-              className={`${styles.tool} ${sketchOn ? styles.active : ''}`}
-              aria-pressed={sketchOn}
-              onClick={toggleSketch}
-              title={S.label}
-            >
-              {S.toggle}
-            </button>
+            <IconTool glyph="perspective" label={P.toggle} hint={H.perspective} on={perspectiveOn} onClick={togglePerspective} />
+            <IconTool glyph="ruler" label={R.toggle} hint={H.ruler} on={!!ruler} onClick={toggleRuler} />
+            <IconTool glyph="figures" label={M.toggle} hint={H.figures} on={figuresOn} onClick={toggleFigures} />
+            <IconTool glyph="sketch" label={S.toggle} hint={H.sketch} on={sketchOn} onClick={toggleSketch} />
           </div>
           <BrushOptions brush={brush} onChange={setBrush} />
           <EditTools brush={brush} onChange={setBrush} />
           <SizeAndColor brush={brush} onChange={setBrush} />
           <span className={styles.spacer} />
           <SaveIndicator status={state.status} />
-          <button type="button" className={styles.tool} onClick={state.undo} disabled={!state.canUndo} title="Ctrl+Z">
-            {t.studio.undo}
-          </button>
-          <button
-            type="button"
-            className={styles.tool}
-            onClick={state.redo}
-            disabled={!state.canRedo}
-            title="Ctrl+Shift+Z"
-          >
-            {t.studio.redo}
-          </button>
-          <button type="button" className={styles.tool} onClick={() => setFitRequest((n) => n + 1)}>
-            {t.studio.fit}
-          </button>
-          <button
-            type="button"
-            className={styles.tool}
+          <IconTool glyph="undo" label={t.studio.undo} hint={H.undo} onClick={state.undo} disabled={!state.canUndo} />
+          <IconTool glyph="redo" label={t.studio.redo} hint={H.redo} onClick={state.redo} disabled={!state.canRedo} />
+          <IconTool glyph="fit" label={t.studio.fit} hint={H.fit} onClick={() => setFitRequest((n) => n + 1)} />
+          <IconTool
+            glyph="clear"
+            label={t.studio.clear}
+            hint={H.clear}
             onClick={() => setConfirmClear(true)}
             disabled={current.strokes.length === 0 || current.locked}
-          >
-            {t.studio.clear}
-          </button>
+          />
         </div>
       )}
 

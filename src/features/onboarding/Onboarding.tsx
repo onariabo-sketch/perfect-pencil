@@ -36,6 +36,7 @@ export function Onboarding({ initial, onAccept, onCancel }: Props) {
   if (step === 'welcome') {
     return (
       <Frame onCancel={onCancel}>
+        <img className={styles.logo} src="/icon-animated.svg" alt="" />
         <h1 className={styles.title}>{t.onboarding.welcomeTitle}</h1>
         {t.onboarding.welcomeBody.map((p) => (
           <p key={p} className={styles.body}>

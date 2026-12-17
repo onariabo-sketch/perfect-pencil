@@ -4,14 +4,25 @@
   gap: 12px;
   height: 48px;
   padding: 0 16px;
-  background: var(--surface-1);
-  border-bottom: 1px solid var(--border);
+  /* Silver like the nib, with the icon's gold frame as a thin line below. */
+  background: var(--silver-sheen);
+  border-bottom: 2px solid transparent;
+  border-image: var(--frame) 1;
 }
 
 .brand {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+.logo {
+  width: 24px;
+  height: 24px;
+  flex: none;
 }
 
 .back {
@@ -79,7 +90,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--assistant);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--assistant) 55%, transparent);
 }
 
 .settings {
@@ -93,6 +105,8 @@
   font: inherit;
   font-size: 18px;
   line-height: 1;
+  display: inline-grid;
+  place-items: center;
   cursor: pointer;
 }
 

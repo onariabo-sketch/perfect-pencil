@@ -21,7 +21,7 @@
   right: 0;
   bottom: 0;
   width: min(300px, 45%);
-  box-shadow: 0 0 24px rgb(0 0 0 / 0.5);
+  box-shadow: var(--shadow-panel);
 }
 
 .header {
@@ -149,7 +149,7 @@
 .dragging {
   position: relative;
   z-index: 1;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+  box-shadow: var(--shadow-pop);
 }
 
 .name {
