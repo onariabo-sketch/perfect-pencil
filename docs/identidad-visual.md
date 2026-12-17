@@ -8,10 +8,13 @@ componentes; no es una captura de la app). Ícono: `docs/identidad-visual/icono-
 Animación: `docs/identidad-visual/icono-animado.gif`.
 
 ## Pedido de Omar
-- **Ícono:** un círculo de fondo y una plumilla G de mangaka (corrección del mismo día: no una
-  pluma de ave), de la que solo se ve la parte delantera, como si saliera en parte del cuadro.
-  La plumilla raya la superficie y suelta tinta con efecto prismático, estilo holograma,
-  animado como un GIF.
+- **Ícono:** una plumilla G de mangaka (corrección del mismo día: no una pluma de ave), de la que
+  solo se ve la parte delantera, como si saliera en parte del cuadro, con tinta de efecto holograma
+  animado como un GIF. Segunda corrección del mismo día: la plumilla y la tinta se veían planas;
+  pidió **volumen y perspectiva**, un estilo más urbano, **como grafiti de un artista con
+  trayectoria**, la forma de los íconos de apps actuales (**cuadrado de esquinas redondeadas**) con
+  **borde dorado**, la plumilla **plateada con un patrón complejo grabado en el metal**, y que el
+  holograma actúe como **reflejo de luces que están a la distancia**.
 - **Jade oscuro y reflectante:** la mayoría de las herramientas y el contorno.
 - **Dorado anaranjado, también con efecto prisma:** las partes importantes y lo que señala el
   asistente (Tantō).
@@ -53,16 +56,31 @@ jade 7,7 · texto sobre dorado 6,7 a 8,0 · dorado de Tantō 11,1 · peligro 7,0
 - Barra superior: el ícono junto al nombre y una línea de luz jade abajo.
 
 ## Ícono
-- Plumilla G dorada vista de frente: punta afilada, ranura, orificio de respiración, un grabado
-  fino y la curva del metal con brillo y un reflejo jade. Entra desde arriba a la derecha y el
-  círculo la corta, así que solo se ve la parte delantera. Proyecta una sombra suave que se junta
-  en la punta, donde toca la superficie.
-- La tinta es un trazo con presión (fino, lleno, fino) en forma de onda, con el prisma encima.
+- **Forma:** cuadrado de esquinas redondeadas con un borde dorado metálico (brillo arriba a la
+  izquierda, sombra fina adentro y afuera), como los íconos de apps de hoy.
+- **Escena en perspectiva real:** el script arma la escena en 3D y la proyecta con una cámara. Un
+  muro de hormigón con juntas de paneles se aleja hacia la izquierda; sobre el muro, de noche, las
+  luces de la ciudad desenfocadas (rosa, ámbar, menta, celeste, violeta, dorado y jade).
+- **Plumilla G plateada:** una lámina de metal curvada (el lomo redondo de la plumilla G), con punta
+  larga, ranura, orificio de respiración, el grosor del metal en los bordes y sombreado de cromo
+  (refleja el cielo, el resplandor del horizonte y el farol). Lleva grabado un guilloché (líneas
+  entrelazadas, como en los billetes y relojes finos) y dos volutas junto al orificio. Viene hacia
+  quien mira desde fuera del cuadro, arriba a la derecha: crece con la perspectiva y el marco la
+  corta, así que solo se ve la parte delantera. Toca el muro con la punta y proyecta sombra.
+- **Tinta estilo grafiti:** el trazo es una onda con presión (fina, llena, fina) que termina en la
+  punta. Tiene profundidad de letra de grafiti (cara cercana jade y cara lejana jade oscuro), tinta
+  negra brillante con un reflejo blanco, chorreones que caen y un poco de rocío alrededor.
+- **El holograma son reflejos:** cada luz lejana se refleja como una línea de su color sobre el
+  cromo de la plumilla y como un brillo de su color sobre la tinta mojada.
 - **Estático y animado:** las pantallas de inicio de iPad, Android y PC no animan los íconos, así
-  que el ícono instalado es estático. La animación (el prisma recorre la tinta, pasa un brillo y
-  titilan dos destellos, en un ciclo de 3,2 s) se ve dentro de la app: en la bienvenida y en la
-  barra superior de la biblioteca (`public/icon-animated.svg`, con CSS; se detiene si el equipo
-  pide menos movimiento). Dentro de un proyecto la barra usa el ícono quieto, para no distraer.
+  que el ícono instalado es estático. La animación se ve dentro de la app, en la bienvenida y en la
+  barra superior de la biblioteca (`public/icon-animated.svg`, con CSS): cada luz titila a su ritmo
+  y su reflejo en la plumilla y en la tinta titila con ella, y un destello recorre el metal, en un
+  ciclo de 4 s. Se detiene si el equipo pide menos movimiento. Dentro de un proyecto la barra usa el
+  ícono quieto, para no distraer.
+- **Variantes:** el ícono «maskable» de Android no lleva borde, porque Android recorta con su propia
+  forma; la punta y la plumilla quedan dentro de la zona segura. El de Apple llena las esquinas de
+  dorado, porque iOS redondea por su cuenta.
 
 `npm run icons` escribe `public/icon.svg`, `public/favicon.svg`, `public/icon-maskable.svg` y
 `public/icon-animated.svg`, y genera los PNG (64, 192 y 512; «maskable» de 192 y 512; Apple de
@@ -73,4 +91,7 @@ dice cómo instalarlo sin guardarlo. Los PNG ya van en el repositorio.
 ## Pendiente
 - No hay pantalla de logros todavía; las clases de recompensa quedan listas para cuando exista.
 - Los colores de las ayudas sobre la hoja (selección, recorte, regla, muñecos) no cambiaron.
-- Probar a mano en el iPad y en PC: ícono instalado, botones dorados, Tantō y la franja demo.
+- Probar a mano en el iPad y en PC: ícono instalado, botones dorados, Tantō y la franja demo, y
+  ver la animación del ícono en un navegador real (aquí solo se revisó en el GIF y en imágenes).
+- Los SVG del ícono pesan unos 175 KB cada uno por el detalle de la escena; si la barra superior
+  se siente lenta en el iPad, se puede cambiar por el PNG.
