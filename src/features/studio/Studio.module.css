@@ -113,16 +113,6 @@
   box-shadow: 0 0 0 2px var(--bg) inset;
 }
 
-.colorInput {
-  width: 32px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  cursor: pointer;
-}
-
 .notice {
   display: flex;
   flex-wrap: wrap;
@@ -460,4 +450,43 @@
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
   font-size: 14px;
   pointer-events: none;
+}
+
+/* Colour picker button (opens ColorPicker) */
+
+.colorOpen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.colorOpen.active {
+  border-color: var(--accent);
+}
+
+.colorOpenChip {
+  position: relative;
+  width: 30px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: repeating-conic-gradient(#9d9da5 0% 25%, #ececf1 0% 50%) 0 0 / 8px 8px;
+}
+
+.colorOpenChip > span {
+  position: absolute;
+  inset: 0;
+}
+
+.colorOpenPct {
+  padding-right: 4px;
 }

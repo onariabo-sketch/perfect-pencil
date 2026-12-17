@@ -63,7 +63,12 @@ export interface Stroke {
   panelId?: string;
   /** Brush preset of a brush stroke; absent means `round`. Ignored by the eraser. */
   brush?: BrushKind;
+  /** Opacity of the colour (MIN_OPACITY to 1); absent means solid. Ignored by the eraser. */
+  opacity?: number;
 }
+
+/** Faintest colour opacity a brush can use. */
+export const MIN_OPACITY = 0.05;
 
 /** One drawing layer. Its strokes (and the eraser) never touch other layers. */
 export interface Layer {

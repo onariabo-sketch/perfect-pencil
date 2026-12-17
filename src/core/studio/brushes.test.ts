@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brushOf, outlineOf, paintStyle, stampsOf, strokeAlpha } from './brushes';
+import { brushOf, opacityOf, outlineOf, paintStyle, stampsOf, strokeAlpha } from './brushes';
 import { setLayerBlend } from './layers';
 import { catchUp, pull } from './stabilizer';
 import { emptyDrawing, type Stroke, type StrokePoint } from './types';
@@ -23,6 +23,27 @@ describe('brush presets', () => {
     expect(paintStyle(line(3, 'ink'))).toBe('outline');
     expect(paintStyle(line(3, 'airbrush'))).toBe('stamps');
     expect(strokeAlpha(line(3, 'marker'))).toBeLessThan(1);
+  });
+
+  it('applies the colour opacity the user chose, but never to the eraser', () => {
+    const faint = { ...line(3, 'marker'), opacity: 0.4 };
+    expect(strokeAlpha(faint)).toBeCloseTo(0.5 * 0.4);
+    expect(opacityOf({ tool: 'eraser', opacity: 0.4 })).toBe(1);
+    expect(paintStyle({ tool: 'eraser', opacity: 0.4 })).toBe('segments');
+    // A see-through round stroke is filled once, so its joints don't show darker.
+    const round = { ...line(6), opacity: 0.5 };
+    expect(paintStyle(round)).toBe('outline');
+    expect(outlineOf(round, true).length).toBeGreaterThan(10);
+    const air = line(12, 'airbrush');
+    const half = stampsOf({ ...air, opacity: 0.5 });
+    stampsOf(air).forEach((d, i) => expect(half[i]!.a).toBeCloseTo(d.a * 0.5));
+  });
+
+  it('accepts a stroke opacity in files only within range', () => {
+    expect(isStroke({ ...line(2), opacity: 0.5 })).toBe(true);
+    expect(isStroke({ ...line(2), opacity: 0 })).toBe(false);
+    expect(isStroke({ ...line(2), opacity: 1.5 })).toBe(false);
+    expect(isStroke({ ...line(2), opacity: '0.5' })).toBe(false);
   });
 
   it('builds an outline around ink strokes that stays within the brush size', () => {

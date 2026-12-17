@@ -1,7 +1,12 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BRUSH_KINDS, MAX_SIZE, MIN_SIZE, PALETTE, SIZES, STABILIZER_MAX } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { isShape, type Brush, type CanvasTool } from './DrawingCanvas';
+import { ColorPicker } from './ColorPicker';
+import { pushRecent } from '../../core/studio/color';
+import { loadRecentColors, saveRecentColors } from '../../storage/preferences';
 
 /** Ink tools keep drawing with the brush; any other tool goes back to it when a colour or preset is chosen. */
 const inkTool = (tool: CanvasTool): CanvasTool => (tool === 'brush' || isShape(tool) ? tool : 'brush');
@@ -60,15 +65,70 @@ export function SizeAndColor({ brush, onChange }: Props) {
             onClick={() => onChange({ ...brush, color: c, tool: inkTool(brush.tool) })}
           />
         ))}
-        <input
-          type="color"
-          className={styles.colorInput}
-          value={brush.color}
-          aria-label={t.studio.customColor}
-          title={t.studio.customColor}
-          onChange={(e) => onChange({ ...brush, color: e.target.value, tool: inkTool(brush.tool) })}
-        />
+        <ColorButton brush={brush} onChange={onChange} />
       </div>
+    </>
+  );
+}
+
+/** Opens the colour picker; shows the current colour and opacity. */
+function ColorButton({ brush, onChange }: Props) {
+  const [open, setOpen] = useState(false);
+  const [recent, setRecent] = useState<string[]>(loadRecentColors);
+  const button = useRef<HTMLButtonElement>(null);
+  const openedWith = useRef(brush.color);
+  const P = t.studio.picker;
+
+  const close = useCallback(() => {
+    setOpen(false);
+  }, []);
+
+  // Remember the colour chosen when the picker closes.
+  const color = brush.color;
+  useEffect(() => {
+    if (open) {
+      openedWith.current = color;
+      return;
+    }
+    if (color === openedWith.current) return;
+    openedWith.current = color;
+    setRecent((r) => {
+      const next = pushRecent(r, color);
+      saveRecentColors(next);
+      return next;
+    });
+    // Only the closing matters, not every colour while dragging.
+  }, [open]);
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={`${styles.colorOpen} ${open ? styles.active : ''}`}
+        aria-label={P.open}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        title={`${P.open}: ${P.openHint}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className={styles.colorOpenChip}>
+          <span style={{ background: brush.color, opacity: brush.opacity }} />
+        </span>
+        {brush.opacity < 1 && <span className={styles.colorOpenPct}>{Math.round(brush.opacity * 100)}%</span>}
+      </button>
+      {open &&
+        createPortal(
+          <ColorPicker
+            color={brush.color}
+            opacity={brush.opacity}
+            recent={recent}
+            anchor={button.current}
+            onChange={(c, opacity) => onChange({ ...brush, color: c, opacity, tool: inkTool(brush.tool) })}
+            onClose={close}
+          />,
+          document.body,
+        )}
     </>
   );
 }

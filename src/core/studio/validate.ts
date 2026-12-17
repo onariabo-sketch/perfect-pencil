@@ -1,5 +1,5 @@
 import { MAX_GUTTER, type Cut, type Layer0, type PanelNode } from './panels';
-import { BLEND_MODES, BRUSH_KINDS, MAX_LAYER_NAME_LENGTH, MAX_LAYERS, MAX_SIZE, MIN_SIZE, type Drawing, type Layer, type LegacyDrawing, type Stroke, type StrokePoint } from './types';
+import { BLEND_MODES, BRUSH_KINDS, MAX_LAYER_NAME_LENGTH, MAX_LAYERS, MAX_SIZE, MIN_OPACITY, MIN_SIZE, type Drawing, type Layer, type LegacyDrawing, type Stroke, type StrokePoint } from './types';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -23,7 +23,8 @@ export function isStroke(v: unknown): v is Stroke {
     v.points.length > 0 &&
     v.points.every(isPoint) &&
     (v.panelId === undefined || typeof v.panelId === 'string') &&
-    (v.brush === undefined || (BRUSH_KINDS as readonly unknown[]).includes(v.brush))
+    (v.brush === undefined || (BRUSH_KINDS as readonly unknown[]).includes(v.brush)) &&
+    (v.opacity === undefined || (isNum(v.opacity) && v.opacity >= MIN_OPACITY && v.opacity <= 1))
   );
 }
 

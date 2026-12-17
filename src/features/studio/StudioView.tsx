@@ -79,6 +79,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     tool: 'brush',
     kind: 'ink',
     color: PALETTE[0],
+    opacity: 1,
     size: SIZES[1],
     stabilizer: 2,
     symmetry: false,

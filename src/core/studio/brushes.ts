@@ -67,8 +67,31 @@ const PRESETS: Record<BrushKind, Preset> = {
 export const brushOf = (stroke: Pick<Stroke, 'tool' | 'brush'>): BrushKind =>
   stroke.tool === 'eraser' ? 'round' : (stroke.brush ?? 'round');
 
-export const paintStyle = (stroke: Pick<Stroke, 'tool' | 'brush'>): PaintStyle => PRESETS[brushOf(stroke)].style;
-export const strokeAlpha = (stroke: Pick<Stroke, 'tool' | 'brush'>): number => PRESETS[brushOf(stroke)].alpha;
+type StrokeLook = Pick<Stroke, 'tool' | 'brush' | 'opacity'>;
+
+/** Colour opacity the user chose for the stroke (1 = solid); the eraser always erases fully. */
+export const opacityOf = (stroke: Pick<Stroke, 'tool' | 'opacity'>): number =>
+  stroke.tool === 'eraser' ? 1 : (stroke.opacity ?? 1);
+
+/**
+ * Outline used by a see-through round stroke. Round segments overlap at every
+ * joint, which would show as darker beads once the colour is see-through, so
+ * such a stroke is filled once as an outline instead.
+ */
+const ROUND_OUTLINE: Preset['outline'] = {
+  thinning: 0.5,
+  smoothing: 0.5,
+  streamline: 0.3,
+  start: { cap: true },
+  end: { cap: true },
+};
+
+const seeThroughRound = (stroke: StrokeLook): boolean => brushOf(stroke) === 'round' && opacityOf(stroke) < 1;
+
+export const paintStyle = (stroke: StrokeLook): PaintStyle =>
+  seeThroughRound(stroke) ? 'outline' : PRESETS[brushOf(stroke)].style;
+/** Opacity of the whole stroke: the preset's own opacity times the one the user chose. */
+export const strokeAlpha = (stroke: StrokeLook): number => PRESETS[brushOf(stroke)].alpha * opacityOf(stroke);
 export const hasGrain = (stroke: Pick<Stroke, 'tool' | 'brush'>): boolean => PRESETS[brushOf(stroke)].grain === true;
 
 /**
@@ -76,13 +99,15 @@ export const hasGrain = (stroke: Pick<Stroke, 'tool' | 'brush'>): boolean => PRE
  * finished stroke (its end is tapered); a live stroke is drawn with `last` false.
  */
 export function outlineOf(stroke: Stroke, last: boolean): [number, number][] {
-  const preset = PRESETS[brushOf(stroke)];
+  const round = seeThroughRound(stroke);
+  const outline = round ? { ...ROUND_OUTLINE, thinning: stroke.pressure ? 0.5 : 0 } : PRESETS[brushOf(stroke)].outline;
   const pts = stroke.points.map((pt) => [pt.x, pt.y, pt.p]);
   return getStroke(pts, {
-    ...preset.outline,
+    ...outline,
     size: stroke.size,
-    // Mouse and touch have no pressure: the width follows the speed instead.
-    simulatePressure: !stroke.pressure && (preset.outline?.thinning ?? 0) > 0,
+    // Mouse and touch have no pressure: the width follows the speed instead
+    // (a round brush keeps an even width, as it does when solid).
+    simulatePressure: !stroke.pressure && (outline?.thinning ?? 0) > 0,
     last,
   }) as [number, number][];
 }
@@ -111,9 +136,10 @@ export function stampsOf(stroke: Stroke, from = 0): Stamp[] {
   const out: Stamp[] = [];
   if (pts.length === 0) return out;
   const spacing = Math.max(0.5, stroke.size * STAMP_SPACING);
+  const opacity = opacityOf(stroke);
   const dot = (x: number, y: number, p: number): Stamp => {
     const pressure = stroke.pressure ? Math.min(1, Math.max(0, p)) : 0.7;
-    return { x, y, r: (stroke.size / 2) * (0.5 + 0.5 * pressure), a: STAMP_ALPHA * (0.25 + 0.75 * pressure) };
+    return { x, y, r: (stroke.size / 2) * (0.5 + 0.5 * pressure), a: STAMP_ALPHA * (0.25 + 0.75 * pressure) * opacity };
   };
   if (from === 0) out.push(dot(pts[0]!.x, pts[0]!.y, pts[0]!.p));
   // Distance travelled since the last dot.
