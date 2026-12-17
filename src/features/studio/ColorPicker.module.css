@@ -1,0 +1,271 @@
+.panel {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 272px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-1);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+  color: var(--text);
+  font-size: 14px;
+  touch-action: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.tab {
+  flex: 1;
+  padding: 5px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tabOn {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* Numbered swatches */
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.swatch {
+  aspect-ratio: 1;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.swatchOn {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg) inset;
+}
+
+/* Colour wheel: hue round the circle, white in the centre, darkened by brightness. */
+
+.wheelBox {
+  display: flex;
+  justify-content: center;
+}
+
+.wheel {
+  position: relative;
+  width: 216px;
+  height: 216px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #fff, rgb(255 255 255 / 0) 100%),
+    conic-gradient(from 0deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.dim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #000;
+  pointer-events: none;
+}
+
+/* Open spectrum: every hue across, white to colour to black down. */
+
+.spectrum {
+  position: relative;
+  height: 160px;
+  border-radius: 8px;
+  background:
+    linear-gradient(to bottom, #fff, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0) 50%, #000),
+    linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.wheel:focus-visible,
+.spectrum:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.marker {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Sliders and the code */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.label {
+  min-width: 64px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.value {
+  min-width: 40px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: right;
+}
+
+.slider {
+  flex: 1;
+  height: 10px;
+  border-radius: 5px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+  -webkit-appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+}
+
+/* See-through colours show over a checkerboard. */
+.checker {
+  background:
+    var(--fade),
+    repeating-conic-gradient(#9d9da5 0% 25%, #ececf1 0% 50%) 0 0 / 10px 10px;
+}
+
+.checkerBox {
+  background: repeating-conic-gradient(#9d9da5 0% 25%, #ececf1 0% 50%) 0 0 / 10px 10px;
+}
+
+.preview {
+  position: relative;
+  width: 40px;
+  height: 32px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.preview > span {
+  position: absolute;
+  inset: 0;
+}
+
+.hex {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.hex .label {
+  min-width: 0;
+}
+
+.hexInput {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-family: ui-monospace, monospace;
+}
+
+.invalid {
+  border-color: var(--danger);
+}
+
+.recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.recent .label {
+  min-width: 0;
+  width: 100%;
+}
+
+.chip {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.chipOn {
+  border-color: var(--accent);
+}

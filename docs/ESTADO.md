@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 16-12-2026. Verificado en la rama `feature/perspective-assistant` (que parte de `feature/drawing-tools-2`, y esta de `feature/pro-drawing-tools`): `npm run build` correcto y **307 de 307 pruebas** pasan (36 archivos). Lista de tareas: `docs/tareas.md`.
+Última actualización: 17-12-2026. Verificado en la rama `feature/color-picker` (que parte de `feature/perspective-assistant`, esta de `feature/drawing-tools-2`, y esta de `feature/pro-drawing-tools`): `npm run build` correcto y **318 de 318 pruebas** pasan (37 archivos). Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**
@@ -72,7 +72,7 @@
   - se elige por página en «Formato de página» (panel de Capas, en PC y tablet), solo mientras la página está en blanco; se puede deshacer;
   - la tira se abre mostrando su comienzo y en la Bóveda se ve solo su parte de arriba;
   - los dibujos A4 que ya existían se abren igual; sin cambiar las tablas ni el respaldo (sigue en v3).
-- **Herramientas de dibujo (tareas 1.7, 1.8 y 1.9, en revisión, sin unir):**
+- **Herramientas de dibujo (tareas 1.7 a 1.10, en revisión, sin unir):**
   - 1.7: pinceles Redondo, Tinta, Lápiz, Marcador y Aerógrafo; estabilizador; modos de fusión por capa;
   - 1.8: línea, rectángulo y elipse (Mayús para 45°, cuadrado o círculo); simetría en el eje vertical de la página;
   - 1.8: seleccionar con lazo, mover, escalar sin pérdida (los trazos son vectores), girar (Mayús en pasos de 15°), voltear, duplicar y borrar;
@@ -80,6 +80,7 @@
   - 1.8: cuentagotas (botón o Alt + clic);
   - 1.8: color por capa (tono, saturación y brillo) y capas de recorte («Recortar a la capa de abajo»);
   - 1.9: asistente de perspectiva: botón «Perspectiva» que crea la capa «Perspectiva» al fondo; se trazan rectas guía, «Detectar perspectiva» reconoce 1, 2 o 3 puntos de fuga y dibuja la cuadrícula con el horizonte; la herramienta Línea sigue la perspectiva;
+  - 1.10: selector de color con tres modelos a elegir: muestras numeradas (24 colores: grises, cálidos, fríos y tonos de piel), rueda cromática y espectro abierto (de blanco a color a negro); brillo, opacidad, código del color y colores recientes. La opacidad se guarda en cada trazo nuevo;
   - atajos: B pincel, E borrador, 1–5 pinceles, L línea, R rectángulo, O elipse, S seleccionar, W deformar, I cuentagotas;
   - todo se deshace; los campos nuevos son opcionales, así que los dibujos y respaldos v3 anteriores se abren igual.
 
@@ -111,6 +112,8 @@
 - **Recorte y velocidad:** al dibujar en una capa que forma parte de un grupo de recorte, la página se repinta entera en cada movimiento; puede notarse más lento con muchos trazos.
 - **Asistente de perspectiva sin probar a mano:** la detección se probó con dibujos de prueba de 1, 2 y 3 puntos; con líneas trazadas a mano muy torcidas puede elegir otro tipo. Se corrige trazando más guías o borrando la que sobra y detectando de nuevo.
 - **La cuadrícula es parte del dibujo:** vive en la capa «Perspectiva»; al exportar hay que ocultar esa capa (la exportación aún no existe).
+- **Selector de color sin probar a mano:** las cuentas de color y la opacidad pasan las pruebas automáticas, pero hay que ver en el navegador y en tablet que la rueda y el espectro responden al arrastre, que el panel cabe en pantalla junto a la barra y la barrita flotante, y que los trazos semitransparentes se ven parejos.
+- **Opacidad en versiones anteriores de la app:** un dibujo con trazos semitransparentes abierto en una versión sin la tarea 1.10 se ve con esos trazos opacos (el dato se conserva).
 - **Trazos dentro de viñetas:** un trazo movido fuera de su viñeta de Capa Cero queda recortado por ella.
 - **Fusión en capas de arriba:** cada capa con un modo distinto de Normal por encima de la activa suma una imagen extra del tamaño de la pantalla.
 - **Memoria de las capas:** la página usa tres imágenes extra del tamaño de la pantalla (unos 50 MB en una tablet de alta resolución). Hay que confirmarlo en una tablet real.

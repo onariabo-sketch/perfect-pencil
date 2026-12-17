@@ -102,3 +102,47 @@ export function savePill(pill: PillPlacement): void {
     // Preference simply won't persist.
   }
 }
+
+const PICKER_VIEW_KEY = 'pp.colorPickerView';
+export const PICKER_VIEWS = ['swatches', 'wheel', 'spectrum'] as const;
+export type PickerView = (typeof PICKER_VIEWS)[number];
+
+/** Last view the colour picker showed (numbered swatches, wheel or open spectrum). */
+export function loadPickerView(): PickerView {
+  try {
+    const stored = localStorage.getItem(PICKER_VIEW_KEY);
+    return (PICKER_VIEWS as readonly string[]).includes(stored ?? '') ? (stored as PickerView) : 'swatches';
+  } catch {
+    return 'swatches';
+  }
+}
+
+export function savePickerView(view: PickerView): void {
+  try {
+    localStorage.setItem(PICKER_VIEW_KEY, view);
+  } catch {
+    // Preference simply won't persist.
+  }
+}
+
+const RECENT_COLORS_KEY = 'pp.recentColors';
+
+/** Colours used last in the colour picker, newest first. */
+export function loadRecentColors(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_COLORS_KEY) ?? '[]');
+    return Array.isArray(parsed)
+      ? parsed.filter((c): c is string => typeof c === 'string' && /^#[0-9a-f]{6}$/.test(c)).slice(0, 8)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveRecentColors(colors: readonly string[]): void {
+  try {
+    localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(colors));
+  } catch {
+    // Preference simply won't persist.
+  }
+}

@@ -30,7 +30,7 @@ import { mirrorStroke, shapePoints, type ShapeKind } from '../../core/studio/sha
 import type { Bounds } from '../../core/studio/stroke';
 import { catchUp, pull, STABILIZER_PX_PER_LEVEL } from '../../core/studio/stabilizer';
 import { appendPoint, usesPressure } from '../../core/studio/stroke';
-import type { BrushKind, Drawing, Stroke, StrokePoint, StrokeTool } from '../../core/studio/types';
+import { MIN_OPACITY, type BrushKind, type Drawing, type Stroke, type StrokePoint, type StrokeTool } from '../../core/studio/types';
 import { fitPage, pageVisible, pinch, toPage, wheel, zoomAt, type Vec, type View } from '../../core/studio/view';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
@@ -52,6 +52,8 @@ export interface Brush {
   /** Preset used by the brush tool (the eraser always erases with a round tip). */
   kind: BrushKind;
   color: string;
+  /** Colour opacity, MIN_OPACITY to 1 (the eraser ignores it). */
+  opacity: number;
   size: number;
   /** 0 (off) to STABILIZER_MAX: how far the pointer may run ahead of the line to smooth it. */
   stabilizer: number;
@@ -595,6 +597,8 @@ export function DrawingCanvas(all: Props) {
             points: [{ x: page.x, y: page.y, p: pressure ? e.pressure || 0.5 : 1, t: 0 }],
             // Round is the default, so older and new round strokes look the same in files.
             ...(b.tool !== 'eraser' && b.kind !== 'round' ? { brush: b.kind } : {}),
+            // Solid is the default, so solid strokes are stored as before.
+            ...(b.tool !== 'eraser' && b.opacity < 1 ? { opacity: Math.max(MIN_OPACITY, Math.round(b.opacity * 100) / 100) } : {}),
           };
       // A stroke stays inside the panel it starts in.
       const panel = !cut && d.layer0 ? panelAt(shapes, page) : undefined;
