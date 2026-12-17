@@ -30,6 +30,18 @@ export function isStroke(v: unknown): v is Stroke {
 const isPage = (v: Record<string, unknown>) =>
   isNum(v.width) && v.width > 0 && isNum(v.height) && v.height > 0 && (v.layer0 === undefined || isLayer0(v.layer0));
 
+const isAdjust = (v: unknown) =>
+  isObject(v) &&
+  isNum(v.hue) &&
+  v.hue >= -180 &&
+  v.hue <= 180 &&
+  isNum(v.saturation) &&
+  v.saturation >= 0 &&
+  v.saturation <= 200 &&
+  isNum(v.brightness) &&
+  v.brightness >= 0 &&
+  v.brightness <= 200;
+
 export function isLayer(v: unknown): v is Layer {
   return (
     isObject(v) &&
@@ -43,6 +55,8 @@ export function isLayer(v: unknown): v is Layer {
     v.opacity >= 0 &&
     v.opacity <= 1 &&
     (v.blend === undefined || (BLEND_MODES as readonly unknown[]).includes(v.blend)) &&
+    (v.adjust === undefined || isAdjust(v.adjust)) &&
+    (v.clipped === undefined || typeof v.clipped === 'boolean') &&
     Array.isArray(v.strokes) &&
     v.strokes.every(isStroke)
   );

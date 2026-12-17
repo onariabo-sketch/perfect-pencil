@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
 import { newId } from '../../core/id';
 import type { Layer0 } from '../../core/studio/panels';
-import { addStroke, clearDrawing, commit, redo as redoStep, undo as undoStep, type History } from '../../core/studio/history';
+import { addStroke, addStrokes, clearDrawing, commit, redo as redoStep, undo as undoStep, type History } from '../../core/studio/history';
 import {
   addLayer,
   moveLayer,
+  setLayerAdjust,
   setLayerBlend,
+  setLayerClipped,
   nextLayerName,
   removeLayer,
   renameLayer,
@@ -16,7 +18,7 @@ import {
 } from '../../core/studio/layers';
 import { sheetKey, type SheetTarget } from '../../core/studio/sheets';
 import { setTemplate, templateSize, type PageTemplateId } from '../../core/studio/templates';
-import { emptyDrawing, type BlendMode, type Drawing, type Stroke } from '../../core/studio/types';
+import { emptyDrawing, type BlendMode, type Drawing, type LayerAdjust, type Stroke } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { projectRepo } from '../../storage/projects';
@@ -80,6 +82,10 @@ export function useDrawing(projectId: string, target: SheetTarget | undefined, t
     drawing: value,
     status,
     addStroke: (stroke: Stroke) => edit((d) => addStroke(d, stroke)),
+    /** A stroke with its mirror image (symmetry): one undo step. */
+    addStrokes: (strokes: Stroke[]) => edit((d) => (strokes.length === 1 ? addStroke(d, strokes[0]!) : addStrokes(d, strokes))),
+    /** Any other undoable change (move, warp, delete a selection…). */
+    apply: (change: (d: Drawing) => Drawing, key: string | null = null) => edit(change, key),
     /** Empties the active layer. */
     clear: () => edit(clearDrawing),
     setLayer0: (layer0: Layer0, key: string | null = null) => edit((d) => ({ ...d, layer0 }), key),
@@ -94,6 +100,9 @@ export function useDrawing(projectId: string, target: SheetTarget | undefined, t
     setOpacity: (id: string, opacity: number, key: string | null = null) =>
       edit((d) => setLayerOpacity(d, id, opacity), key),
     setBlend: (id: string, blend: BlendMode) => edit((d) => setLayerBlend(d, id, blend)),
+    setAdjust: (id: string, adjust: LayerAdjust, key: string | null = null) =>
+      edit((d) => setLayerAdjust(d, id, adjust), key),
+    setClipped: (id: string, clipped: boolean) => edit((d) => setLayerClipped(d, id, clipped)),
     /** Picks the layer to draw on. Saved with the page, but not an undo step. */
     selectLayer: (id: string) => {
       lastKey.current = null;

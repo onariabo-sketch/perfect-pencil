@@ -50,6 +50,12 @@ export function addStroke(d: Drawing, stroke: Stroke): Drawing {
   return withActiveStrokes(d, [...activeLayer(d).strokes, stroke]);
 }
 
+/** Adds several strokes at once (a stroke and its mirror image): one undo step. */
+export function addStrokes(d: Drawing, strokes: readonly Stroke[]): Drawing {
+  if (drawBlock(d) || strokes.length === 0) return d;
+  return withActiveStrokes(d, [...activeLayer(d).strokes, ...strokes]);
+}
+
 /** "Clear layer": empties the active layer (unless it is locked). */
 export function clearDrawing(d: Drawing): Drawing {
   const layer = activeLayer(d);

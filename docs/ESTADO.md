@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 16-12-2026. Verificado en la rama `feature/pro-drawing-tools`: `npm run build` correcto y **281 de 281 pruebas** pasan (34 archivos). Lista de tareas: `docs/tareas.md`.
+Última actualización: 16-12-2026. Verificado en la rama `feature/drawing-tools-2` (que parte de `feature/pro-drawing-tools`): `npm run build` correcto y **296 de 296 pruebas** pasan (35 archivos). Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**
@@ -72,6 +72,15 @@
   - se elige por página en «Formato de página» (panel de Capas, en PC y tablet), solo mientras la página está en blanco; se puede deshacer;
   - la tira se abre mostrando su comienzo y en la Bóveda se ve solo su parte de arriba;
   - los dibujos A4 que ya existían se abren igual; sin cambiar las tablas ni el respaldo (sigue en v3).
+- **Herramientas de dibujo (tareas 1.7 y 1.8, en revisión, sin unir):**
+  - 1.7: pinceles Redondo, Tinta, Lápiz, Marcador y Aerógrafo; estabilizador; modos de fusión por capa;
+  - 1.8: línea, rectángulo y elipse (Mayús para 45°, cuadrado o círculo); simetría en el eje vertical de la página;
+  - 1.8: seleccionar con lazo, mover, escalar sin pérdida (los trazos son vectores), girar (Mayús en pasos de 15°), voltear, duplicar y borrar;
+  - 1.8: deformar (empujar trazos, como licuar), con el alcance según el grosor;
+  - 1.8: cuentagotas (botón o Alt + clic);
+  - 1.8: color por capa (tono, saturación y brillo) y capas de recorte («Recortar a la capa de abajo»);
+  - atajos: B pincel, E borrador, 1–5 pinceles, L línea, R rectángulo, O elipse, S seleccionar, W deformar, I cuentagotas;
+  - todo se deshace; los campos nuevos son opcionales, así que los dibujos y respaldos v3 anteriores se abren igual.
 
 ## Dirección de arte (tarea 3.1): propuesta lista
 - 3 estilos en `docs/estilo-propuesta.md`: Tinta y Papel (claro), Mesa de Luz (oscuro técnico) y Tramado Pop (oscuro expresivo). Cada uno trae su paleta con el contraste medido, tipografías del sistema y un boceto del avatar de Tantō;
@@ -96,6 +105,10 @@
 ## Riesgos conocidos
 - **No se ha probado en una tablet física:** lápiz, tacto, instalación como app y el cajón de capas.
 - **Pinceles nuevos sin probar a mano:** las pruebas automáticas pasan, pero el aspecto de Tinta, Lápiz, Marcador y Aerógrafo, y la latencia, hay que verlos en el navegador y en tablet.
+- **Herramientas 1.8 sin probar a mano:** selección, deformar, formas, cuentagotas, color por capa y recorte pasan las pruebas automáticas, pero hay que usarlos en el navegador y en tablet.
+- **Color por capa en Safari antiguo:** el ajuste se guarda pero no se ve en navegadores sin `filter` en el lienzo (Safari anterior a la versión 18); el panel lo avisa.
+- **Recorte y velocidad:** al dibujar en una capa que forma parte de un grupo de recorte, la página se repinta entera en cada movimiento; puede notarse más lento con muchos trazos.
+- **Trazos dentro de viñetas:** un trazo movido fuera de su viñeta de Capa Cero queda recortado por ella.
 - **Fusión en capas de arriba:** cada capa con un modo distinto de Normal por encima de la activa suma una imagen extra del tamaño de la pantalla.
 - **Memoria de las capas:** la página usa tres imágenes extra del tamaño de la pantalla (unos 50 MB en una tablet de alta resolución). Hay que confirmarlo en una tablet real.
 - **Deshacer de la Bóveda en memoria:** el historial se pierde al recargar.

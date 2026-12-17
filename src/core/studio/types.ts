@@ -24,6 +24,20 @@ export const BRUSH_KINDS: readonly BrushKind[] = ['round', 'ink', 'pencil', 'mar
 export type BlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten';
 export const BLEND_MODES: readonly BlendMode[] = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten'];
 
+/**
+ * Colour adjustment of a whole layer, applied when the layers are combined
+ * (the strokes keep their own colours, so it can always be undone or reset).
+ */
+export interface LayerAdjust {
+  /** Hue turn in degrees, -180 to 180. */
+  hue: number;
+  /** Percent: 0 is grey, 100 unchanged, 200 doubled. */
+  saturation: number;
+  /** Percent: 0 is black, 100 unchanged, 200 doubled. */
+  brightness: number;
+}
+export const NEUTRAL_ADJUST: LayerAdjust = { hue: 0, saturation: 100, brightness: 100 };
+
 /** Stabilizer levels: 0 is off; each level lets the pointer run that much further ahead of the line. */
 export const STABILIZER_MAX = 10;
 
@@ -63,6 +77,13 @@ export interface Layer {
   opacity: number;
   /** How the layer mixes with the ones under it; absent means `normal`. */
   blend?: BlendMode;
+  /** Colour adjustment; absent means none. */
+  adjust?: LayerAdjust;
+  /**
+   * Clipping layer: it only shows where the nearest non-clipped layer under it
+   * has paint (to colour inside the line art without going over). Absent means false.
+   */
+  clipped?: boolean;
   strokes: Stroke[];
 }
 
