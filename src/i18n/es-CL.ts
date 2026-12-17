@@ -47,6 +47,23 @@ export const esCL = {
       symmetry: 'Simetría',
       symmetryHint: 'Repite cada trazo reflejado en el eje vertical de la página',
     },
+    ruler: {
+      toggle: 'Regla',
+      label: 'Regla de dibujo',
+      kind: 'Tipo de regla',
+      kinds: { straight: 'Recta', circle: 'Círculo', ellipse: 'Óvalo' },
+      kindHints: {
+        straight: 'Regla recta: gírala para líneas horizontales, verticales o en diagonal',
+        circle: 'Regla de círculo: arrastra el punto del borde para agrandarla',
+        ellipse: 'Regla de óvalo: un punto cambia el ancho y el otro el alto',
+      },
+      angle: 'Ángulo de la regla',
+      angles: { 0: 'Horizontal', 45: 'Diagonal', 90: 'Vertical', 135: 'Diagonal inversa' },
+      hint: 'Un trazo que empieza cerca de la regla la sigue. Arrastra el punto del centro para moverla y los de los extremos para girarla o cambiar su tamaño.',
+      hintTouch: 'Dibuja con el lápiz cerca de la regla y la sigue. Con un dedo la mueves; con dos la giras y le cambias el tamaño.',
+      centre: 'Centrar',
+      remove: 'Quitar regla',
+    },
     perspective: {
       toggle: 'Perspectiva',
       label: 'Asistente de perspectiva',

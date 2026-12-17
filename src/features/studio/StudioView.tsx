@@ -29,6 +29,8 @@ import { DrawingCanvas, type Brush } from './DrawingCanvas';
 import { FloatingPill } from './FloatingPill';
 import { Layer0Controls, sceneLabel } from './Layer0Controls';
 import { PerspectiveControls } from './PerspectiveControls';
+import { RulerControls } from './RulerControls';
+import { defaultRuler, setAngleDegrees, withKind, type Ruler } from '../../core/studio/ruler';
 import { LayersPanel } from './LayersPanel';
 import { SceneContext } from './SceneContext';
 import layerStyles from './LayersPanel.module.css';
@@ -188,6 +190,34 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
       onSnap={(on) => setBrush((b) => ({ ...b, perspectiveSnap: on }))}
     />
   );
+  // Drawing ruler: a view aid over the page, not saved in the drawing.
+  const R = t.studio.ruler;
+  const [ruler, setRuler] = useState<Ruler | null>(null);
+  const toggleRuler = () => {
+    if (ruler) {
+      setRuler(null);
+      return;
+    }
+    setRuler(defaultRuler('straight', state.drawing));
+    setPerspectiveOn(false);
+    setLayer0On(false);
+    setSelectedId(null);
+    setBrush((b) => (b.tool === 'brush' || b.tool === 'eraser' ? b : { ...b, tool: 'brush' }));
+  };
+  const rulerControls = (floating: boolean) =>
+    ruler && (
+      <RulerControls
+        floating={floating}
+        ruler={ruler}
+        onKind={(kind) => setRuler((r) => r && withKind(r, kind))}
+        onAngle={(deg) => setRuler((r) => r && setAngleDegrees(r, deg))}
+        onCentre={() =>
+          setRuler((r) => r && { ...r, cx: state.drawing.width / 2, cy: state.drawing.height / 2 })
+        }
+        onRemove={() => setRuler(null)}
+      />
+    );
+
   const removeSelected = () => {
     if (!layer0 || !selected) return;
     state.setLayer0(removePanel(layer0, selected.id));
@@ -319,6 +349,15 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             >
               {P.toggle}
             </button>
+            <button
+              type="button"
+              className={`${styles.tool} ${ruler ? styles.active : ''}`}
+              aria-pressed={!!ruler}
+              onClick={toggleRuler}
+              title={R.label}
+            >
+              {R.toggle}
+            </button>
           </div>
           <BrushOptions brush={brush} onChange={setBrush} />
           <EditTools brush={brush} onChange={setBrush} />
@@ -354,6 +393,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
 
       {layer0Mode && !tablet && layer0Controls(false)}
       {perspectiveOn && !layer0Mode && !tablet && perspectiveControls(false)}
+      {ruler && !layer0Mode && !perspectiveOn && !tablet && rulerControls(false)}
 
       {confirmClear && (
         <div className={styles.notice} role="alertdialog" aria-label={t.studio.clear}>
@@ -398,6 +438,8 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             onCutRejected={(reason) =>
               setToast(reason === 'shape' ? t.studio.layer0.rejectedShape : t.studio.layer0.rejectedPanel)
             }
+            ruler={ruler}
+            onRuler={setRuler}
             onBlocked={(reason) =>
               setToast(
                 fill(reason === 'locked' ? t.studio.layers.blockedLocked : t.studio.layers.blockedHidden, {
@@ -419,10 +461,12 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             onPlacement={placePill}
             layer0={paneling ? { on: layer0Mode, onToggle: toggleLayer0 } : undefined}
             perspective={{ on: perspectiveOn, onToggle: togglePerspective }}
+            ruler={{ on: !!ruler, onToggle: toggleRuler }}
           />
         )}
         {layer0Mode && tablet && layer0Controls(true)}
         {perspectiveOn && !layer0Mode && tablet && perspectiveControls(true)}
+        {ruler && !layer0Mode && !perspectiveOn && tablet && rulerControls(true)}
         {toast && (
           <div className={styles.toast} role="status">
             {toast}
