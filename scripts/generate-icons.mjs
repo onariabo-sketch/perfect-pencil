@@ -1,10 +1,11 @@
 // Generates the Perfect Pencil app icon: a rounded square with a gold border,
-// framing a manga page seen in perspective on a desk at night. A silver manga
-// G-pen nib with an engraved (guilloché) pattern comes toward the viewer from
-// outside the frame and is finishing an invented signature in a romantic hand
-// on the page, whose corner is folded up. The "hologram" is the reflection of
-// distant coloured lights: they glow beyond the page and reflect on the chrome
-// of the nib and on the wet ink of the signature.
+// framing the finished last page of an invented manga on a desk at night,
+// seen from the author's seat. A silver manga G-pen nib with an engraved
+// (guilloché) pattern comes in from outside the frame and is finishing, in the
+// foreground, an invented signature in a romantic hand that turns into a
+// heartbeat and a heart. A prism hologram drifts over everything drawn on the
+// page, and distant coloured lights glow beyond it and reflect on the chrome of
+// the nib and on the wet ink.
 //
 // The scene is modelled in 3D (the page plane and a curled metal sheet for the
 // nib) and projected with a pinhole camera, so the perspective is real: the
@@ -43,6 +44,12 @@ const C = {
 };
 
 const LOOP_SECONDS = 4; // one animation cycle
+const INK = '#121316';
+// The hologram's colours, saturated so the ink stays readable on paper, and
+// the width of one round of them (the drift moves one round per loop).
+const HOLO = ['#e0457b', '#e3a22b', '#1fb57f', '#2f8fe0', '#7d5be0'];
+// One round of colours, slanting up to the right.
+const HOLO_DIR = { x: 176.6, y: -93.9 };
 const f = (n) => Number(n.toFixed(1));
 const f2 = (n) => Number(n.toFixed(2));
 
@@ -80,14 +87,14 @@ function rng(seed) {
 // toward the viewer); beyond its top edge, far away, the city's lights. The
 // nib tip touches the page at the origin.
 
-const CAM = v3(250, 120, 430);
-const LOOK = v3(-90, 40, 0);
-const FOCAL = 520;
+const CAM = v3(0, -200, 380);
+const LOOK = v3(-80, 200, 0);
+const FOCAL = 420;
 const FWD = norm(sub(LOOK, CAM));
 const RIGHT = norm(cross(FWD, v3(0, 1, 0)));
 const UP = cross(RIGHT, FWD);
-const CENTER = { x: 190, y: 250 };
-const PAGE_TOP = 128;
+const CENTER = { x: 250, y: 240 };
+const PAGE_TOP = 600;
 
 function project(p) {
   const d = sub(p, CAM);
@@ -201,17 +208,17 @@ function edgePoint(out, inn) {
 // sits on screen and `dist` how far away it is; `amp` and `speed` drive the
 // flicker (speed is cycles per loop, so the GIF loops without a seam).
 const LIGHTS = [
-  { at: [52, 120], dist: 9000, color: '#ff8fab', r: 20, amp: 0.55, speed: 1, phase: 0.1 },
-  { at: [118, 86], dist: 12000, color: '#ffcf7a', r: 24, amp: 0.25, speed: 1, phase: 0.55 },
-  { at: [96, 150], dist: 15000, color: '#7cc8ff', r: 15, amp: 0.6, speed: 2, phase: 0.3 },
-  { at: [190, 64], dist: 11000, color: '#9cf2c6', r: 17, amp: 0.45, speed: 1, phase: 0.8 },
-  { at: [30, 70], dist: 14000, color: '#b79bff', r: 14, amp: 0.6, speed: 2, phase: 0.05 },
-  { at: [160, 120], dist: 18000, color: '#f7c873', r: 11, amp: 0.35, speed: 1, phase: 0.35 },
-  { at: [250, 40], dist: 16000, color: '#3fb894', r: 12, amp: 0.5, speed: 1, phase: 0.65 },
+  { at: [46, 96], dist: 9000, color: '#ff8fab', r: 20, amp: 0.55, speed: 1, phase: 0.1 },
+  { at: [122, 58], dist: 12000, color: '#ffcf7a', r: 24, amp: 0.25, speed: 1, phase: 0.55 },
+  { at: [84, 126], dist: 15000, color: '#7cc8ff', r: 15, amp: 0.6, speed: 2, phase: 0.3 },
+  { at: [196, 40], dist: 11000, color: '#9cf2c6', r: 17, amp: 0.45, speed: 1, phase: 0.8 },
+  { at: [26, 46], dist: 14000, color: '#b79bff', r: 14, amp: 0.6, speed: 2, phase: 0.05 },
+  { at: [158, 94], dist: 18000, color: '#f7c873', r: 11, amp: 0.35, speed: 1, phase: 0.35 },
+  { at: [262, 28], dist: 16000, color: '#3fb894', r: 12, amp: 0.5, speed: 1, phase: 0.65 },
 ].map((l) => ({ ...l, p: unproject(l.at[0], l.at[1], l.dist) }));
 
-// Key light (a street lamp above, behind the viewer's left shoulder).
-const KEY = norm(v3(-0.5, 0.62, 0.62));
+// Key light: the desk lamp, above and behind the author's left shoulder.
+const KEY = norm(v3(-0.5, -0.35, 0.8));
 
 // ---------------------------------------------------------------- the nib
 
@@ -219,7 +226,7 @@ const KEY = norm(v3(-0.5, 0.62, 0.62));
 // G-pen's long point, the shoulder notches, then the body that leaves the
 // frame. Units match the world.
 const NIB_LEN = 520;
-const NIB_SCALE = 2; // the nib is drawn larger than life next to the ink
+const NIB_SCALE = 1.5; // the nib is drawn larger than life next to the ink
 function halfWidth(u) {
   u /= NIB_SCALE;
   const k = [
@@ -250,8 +257,8 @@ const THICK = 2.6; // metal thickness, seen on the edges
 // Nib frame: AXIS from the tip toward the holder, SIDE across, TOP out of
 // the convex back. Rolled so the viewer sees the engraved back.
 // Up and to the right on screen, and toward the viewer.
-const AXIS = norm(add(add(mul(RIGHT, 0.6), mul(UP, 0.72)), mul(FWD, -0.36)));
-const ROLL = 0.42; // radians around the axis
+const AXIS = norm(add(add(mul(RIGHT, 0.55), mul(UP, 0.85)), mul(FWD, -0.2)));
+const ROLL = 0.3; // radians around the axis
 const SIDE = (() => {
   const s0 = norm(cross(v3(0, 0, 1), AXIS));
   const t0 = norm(cross(s0, AXIS));
@@ -278,14 +285,15 @@ function nibNormal(u, v) {
   return norm(add(mul(SIDE, Math.sin(th)), mul(TOP, Math.cos(th))));
 }
 
-// Chrome: what the metal reflects. Above the horizon a dark sky with a bright
-// band near it (the lit street far away), below it the dark street.
+// Chrome: what the metal reflects. The world's up is +z (out of the desk);
+// +y runs away from the author toward the window and the night beyond.
 function environment(r) {
-  // Night sky, darker overhead; a band of city glow at the horizon; the
-  // street lamp as a broad soft lobe; the dark desk and page below.
-  let lum = r.y > 0 ? mix(0.34, 0.14, Math.pow(clamp(r.y / 0.8), 0.7)) : mix(0.2, 0.06, Math.pow(clamp(-r.y / 0.6), 0.6));
-  lum += 0.55 * Math.exp(-Math.pow((r.y - 0.04) / 0.07, 2));
-  lum += 0.45 * Math.pow(clamp(dot(r, KEY)), 5);
+  // Below: the lit page and desk, warm and fairly bright. Above: a dark
+  // room, a little lighter overhead. Toward the window, a band of city glow
+  // at the horizon; the desk lamp as a broad soft lobe.
+  let lum = r.z < 0 ? mix(0.46, 0.3, clamp(-r.z)) : mix(0.12, 0.26, Math.pow(clamp(r.z), 0.8));
+  lum += 0.6 * Math.exp(-Math.pow((r.z - 0.04) / 0.08, 2)) * clamp(r.y + 0.4);
+  lum += 0.5 * Math.pow(clamp(dot(r, KEY)), 5);
   return lum;
 }
 
@@ -494,89 +502,291 @@ function nibShadow() {
 
 // ---------------------------------------------------------------- the page
 //
-// A manga page lying in the plane z = 0, seen in perspective, with its lower
-// right corner folded up. Page coordinates are the plane's (x, y): the page
-// runs from PAGE.left to PAGE.right and from PAGE.bottom to PAGE.top.
+// The last page of a manga, finished and inked, lying on the author's desk
+// and seen from the author's seat: its lower right corner fills the frame,
+// the far edge recedes toward the night beyond. Page coordinates are the
+// plane's (x, y): the page runs from PAGE.left to PAGE.right and from
+// PAGE.bottom to PAGE.top, and the signature sits in the bottom margin, the
+// part nearest the viewer.
 
 const W = (x, y, z = 0) => project(v3(x, y, z));
-const PAGE = { left: -2400, right: 150, bottom: -138, top: PAGE_TOP };
-const FOLD = 62; // size of the folded corner
+const PAGE = { left: -700, right: 96, bottom: -94, top: PAGE_TOP };
+const FOLD = 40; // size of the folded corner
 const P2 = (x, y, z = 0) => v3(x, y, z);
 const planePoly = (pts, z = 0.4) => poly(clipProject(pts.map((p) => P2(p.x, p.y, z))));
 const planeLine = (pts, z = 0.4) => line(pts.map((p) => W(p.x, p.y, z)));
+/** Screen pixels per page unit near a page point. */
+const scaleAt = (x, y) => {
+  const a = W(x, y);
+  const b = W(x + 1, y);
+  const c = W(x, y + 1);
+  return (Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(c.x - a.x, c.y - a.y)) / 2;
+};
+
+// Panels of the page, in page coordinates. Each panel's drawing is written in
+// its own (u, v) units: u to the right, v down from the panel's top left.
+const PANELS = {
+  sky: { x0: -560, x1: 70, y0: 430, y1: 570 },
+  eye: { x0: -560, x1: -180, y0: 240, y1: 420 },
+  spark: { x0: -170, x1: 70, y0: 240, y1: 420 },
+  last: { x0: -560, x1: 70, y0: 60, y1: 230 },
+};
+
+/** Flattens a path of absolute M, L, H, V, Q, C and Z commands into point lists. */
+function flatten(d) {
+  const tok = d.match(/[MLHVQCZ]|-?\d*\.?\d+(?:e-?\d+)?/g);
+  const subs = [];
+  let cur = null;
+  let x = 0;
+  let y = 0;
+  let i = 0;
+  let cmd = '';
+  const num = () => Number(tok[i++]);
+  while (i < tok.length) {
+    if (/[A-Z]/.test(tok[i])) cmd = tok[i++];
+    if (cmd === 'M') {
+      x = num();
+      y = num();
+      cur = { pts: [{ x, y }], closed: false };
+      subs.push(cur);
+      cmd = 'L';
+    } else if (cmd === 'L') {
+      x = num();
+      y = num();
+      cur.pts.push({ x, y });
+    } else if (cmd === 'H') {
+      x = num();
+      cur.pts.push({ x, y });
+    } else if (cmd === 'V') {
+      y = num();
+      cur.pts.push({ x, y });
+    } else if (cmd === 'Q') {
+      const [x1, y1, x2, y2] = [num(), num(), num(), num()];
+      for (let k = 1; k <= 8; k++) {
+        const t = k / 8;
+        const a = (1 - t) * (1 - t);
+        const b = 2 * (1 - t) * t;
+        const c = t * t;
+        cur.pts.push({ x: a * x + b * x1 + c * x2, y: a * y + b * y1 + c * y2 });
+      }
+      x = x2;
+      y = y2;
+    } else if (cmd === 'C') {
+      const [x1, y1, x2, y2, x3, y3] = [num(), num(), num(), num(), num(), num()];
+      for (let k = 1; k <= 12; k++) {
+        const t = k / 12;
+        const a = (1 - t) ** 3;
+        const b = 3 * (1 - t) ** 2 * t;
+        const c = 3 * (1 - t) * t * t;
+        const e = t ** 3;
+        cur.pts.push({ x: a * x + b * x1 + c * x2 + e * x3, y: a * y + b * y1 + c * y2 + e * y3 });
+      }
+      x = x3;
+      y = y3;
+    } else if (cmd === 'Z') {
+      cur.closed = true;
+      cmd = '';
+    } else {
+      i++;
+    }
+  }
+  return subs;
+}
+
+const circle = (cx, cy, r, n = 20) =>
+  `M${cx + r} ${cy}` + Array.from({ length: n }, (_, k) => {
+    const a = ((k + 1) / n) * 2 * Math.PI;
+    return ` L${f2(cx + r * Math.cos(a))} ${f2(cy + r * Math.sin(a))}`;
+  }).join('') + ' Z';
+const ellipse = (cx, cy, rx, ry, rot = 0, n = 16) =>
+  `M` + Array.from({ length: n }, (_, k) => {
+    const a = (k / n) * 2 * Math.PI;
+    const ex = rx * Math.cos(a);
+    const ey = ry * Math.sin(a);
+    return `${f2(cx + ex * Math.cos(rot) - ey * Math.sin(rot))} ${f2(cy + ex * Math.sin(rot) + ey * Math.cos(rot))}`;
+  }).join(' L') + ' Z';
+
+/**
+ * A panel's drawing, projected: `fills` (black), `whites` (paper-white fills
+ * drawn over the black, outlined) and `strokes` (pen lines, `w` page units).
+ */
+function panelArt(panel, { fills = [], whites = [], strokes = [] }) {
+  const map = (p) => W(panel.x0 + p.x, panel.y1 - p.y, 0.4);
+  const out = { fill: [], white: [], strokes: [], back: [] };
+  for (const d of fills) for (const s of flatten(d)) out.fill.push(poly(s.pts.map(map)));
+  for (const d of whites) for (const s of flatten(d)) out.white.push(poly(s.pts.map(map)));
+  for (const { d, w, back = false } of strokes) {
+    for (const s of flatten(d)) {
+      const p0 = s.pts[0];
+      const sw = Math.round(w * scaleAt(panel.x0 + p0.x, panel.y1 - p0.y) * 4) / 4;
+      const pts = s.closed ? [...s.pts, s.pts[0]] : s.pts;
+      (back ? out.back : out.strokes).push({ d: line(pts.map(map)), w: Math.max(0.25, sw) });
+    }
+  }
+  return out;
+}
+
+/** Night skyline: a dotted sky, a crescent moon, towers with lit windows. */
+function skyArt() {
+  const fills = [];
+  const whites = [];
+  const strokes = [];
+  // Screentone sky: dots that grow toward the top.
+  const dots = [];
+  for (let v = 5; v < 72; v += 8) {
+    for (let u = 4 + ((v / 8) % 2) * 4; u < 626; u += 8) {
+      const r = 0.5 + 2.2 * Math.pow(1 - v / 72, 1.3);
+      if (r > 0.8) dots.push(`M${f(u - r)} ${v} L${u} ${f(v - r)} L${f(u + r)} ${v} L${u} ${f(v + r)} Z`);
+    }
+  }
+  fills.push(dots.join(' '));
+  // Crescent moon.
+  const moon = [];
+  for (let k = 0; k <= 24; k++) {
+    const a = -Math.PI / 2 + (k / 24) * Math.PI * 2 * 0.5;
+    moon.push(`${f2(520 + 30 * Math.cos(a - Math.PI))} ${f2(48 + 30 * Math.sin(a - Math.PI))}`);
+  }
+  for (let k = 24; k >= 0; k--) {
+    const a = -Math.PI / 2 + (k / 24) * Math.PI;
+    moon.push(`${f2(510 + 26 * Math.cos(a + Math.PI) * 0.55)} ${f2(48 + 30 * Math.sin(a + Math.PI) * -1)}`);
+  }
+  whites.push(`M${moon.join(' L')} Z`);
+  // Towers along the bottom, with a few windows lit.
+  const rand = rng(7);
+  let u = 0;
+  const towers = [];
+  const windows = [];
+  const pw = PANELS.sky.x1 - PANELS.sky.x0;
+  while (u < pw - 20) {
+    const w = Math.min(26 + rand() * 40, pw - u);
+    const h = 40 + rand() * 70;
+    towers.push(`M${f(u)} 140 L${f(u)} ${f(140 - h)} L${f(u + w)} ${f(140 - h)} L${f(u + w)} 140 Z`);
+    for (let wy = 140 - h + 8; wy < 130; wy += 11) {
+      for (let wx = u + 5; wx < u + w - 6; wx += 9) {
+        if (rand() < 0.35) windows.push(`M${f(wx)} ${f(wy)} L${f(wx + 4)} ${f(wy)} L${f(wx + 4)} ${f(wy + 5)} L${f(wx)} ${f(wy + 5)} Z`);
+      }
+    }
+    u += w + 3;
+  }
+  fills.push(towers.join(' '));
+  whites.push(windows.join(' '));
+  strokes.push({ d: `M0 140 L${pw} 140`, w: 1.4 });
+  return panelArt(PANELS.sky, { fills, whites, strokes });
+}
+
+/** Close-up of an eye: lid, lashes, an iris with highlights, a tear, hair. */
+function eyeArt() {
+  const fills = [
+    ellipse(200, 90, 31, 33),
+    'M104 86 Q200 10 298 72 L304 60 Q200 -4 96 74 Z',
+    'M292 70 L322 52 L300 74 Z M284 62 L306 36 L294 66 Z M274 54 L290 26 L284 58 Z',
+  ];
+  const whites = [ellipse(214, 74, 10, 8, -0.4), ellipse(186, 110, 5, 4), 'M150 128 Q140 146 150 156 Q160 146 150 128 Z'];
+  const strokes = [
+    { d: circle(200, 90, 20, 24), w: 1.2 },
+    { d: 'M122 110 Q200 142 274 100', w: 2.2 },
+    { d: 'M126 30 Q200 2 282 22', w: 5 },
+    { d: 'M0 20 C60 46 110 -6 170 40', w: 1.6 },
+    { d: 'M0 44 C50 70 96 20 140 60', w: 1.6 },
+    { d: 'M20 0 C70 30 140 -8 200 18', w: 1.4 },
+    { d: 'M0 70 C40 92 70 58 100 90', w: 1.4 },
+    { d: 'M300 150 Q320 120 340 132', w: 1.2 },
+  ];
+  return panelArt(PANELS.eye, { fills, whites, strokes });
+}
+
+/** A beat of emotion: focus lines toward a four-point sparkle. */
+function sparkArt() {
+  const fills = [];
+  const rand = rng(23);
+  const pw = PANELS.spark.x1 - PANELS.spark.x0;
+  const ph = PANELS.spark.y1 - PANELS.spark.y0;
+  const cx = pw / 2;
+  const cy = ph / 2;
+  // Distance from the centre to the panel's edge along angle t.
+  const reach = (t) => Math.min(Math.abs(cx / (Math.cos(t) || 1e-9)), Math.abs(cy / (Math.sin(t) || 1e-9)));
+  const wedges = [];
+  for (let k = 0; k < 48; k++) {
+    const a = (k / 48) * 2 * Math.PI + rand() * 0.05;
+    const r0 = 42 + rand() * 24;
+    const w = 0.01 + rand() * 0.018;
+    const p = (r, t) => `${f(cx + r * Math.cos(t))} ${f(cy + r * Math.sin(t))}`;
+    wedges.push(`M${p(r0, a)} L${p(reach(a - w), a - w)} L${p(reach(a + w), a + w)} Z`);
+  }
+  fills.push(wedges.join(' '));
+  const star = (x, y, r) =>
+    `M${x} ${y - r} Q${x + r * 0.12} ${y - r * 0.12} ${x + r} ${y} Q${x + r * 0.12} ${y + r * 0.12} ${x} ${y + r} Q${x - r * 0.12} ${y + r * 0.12} ${x - r} ${y} Q${x - r * 0.12} ${y - r * 0.12} ${x} ${y - r} Z`;
+  const whites = [star(cx, cy, 30), star(cx + 34, cy - 26, 9), star(cx - 30, cy + 30, 6)];
+  return panelArt(PANELS.spark, { fills, whites, strokes: [] });
+}
+
+function lastArt() {
+  const pw = PANELS.last.x1 - PANELS.last.x0;
+  const strokes = [];
+  // Evening sky in pen hatching, thinning out toward the horizon.
+  for (let v = 10; v < 84; v += 8) {
+    const gap = 330 + (v * 1.7) % 90;
+    strokes.push({ d: `M0 ${v} L${pw} ${v}`, w: 0.8, back: true });
+  }
+  // The hill, the tree (outlined crown, inked trunk), the two figures.
+  strokes.push({ d: `M0 128 Q170 96 330 112 Q500 128 ${pw} 100`, w: 2 });
+  strokes.push({ d: 'M0 146 Q120 132 230 140 M260 150 Q400 136 520 150', w: 0.8 });
+  // Leaf clusters in the tree's crown.
+  strokes.push({ d: 'M224 72 Q238 60 252 72 M258 46 Q274 34 290 46 M300 70 Q316 58 332 72 M238 90 Q254 80 270 92 M284 88 Q300 78 316 90 M232 52 Q244 42 256 50', w: 1.3 });
+  const fills = [
+    'M258 170 L265 96 Q267 82 257 70 L273 74 Q281 92 279 170 Z',
+    `${circle(452, 80, 7, 12)} M443 117 Q440 96 447 89 L457 89 Q463 96 461 118 Z`,
+    `${circle(480, 78, 7, 12)} M472 117 L477 88 L484 88 L494 117 Z M474 76 Q472 94 468 100 L476 88 Z`,
+  ];
+  const whites = [
+    'M206 80 Q194 50 228 40 Q240 14 276 22 Q308 8 324 34 Q356 40 346 68 Q354 94 322 94 Q290 106 264 94 Q228 102 206 80 Z',
+    circle(575, 46, 32, 28),
+  ];
+  const rand = rng(5);
+  const petals = [];
+  for (let k = 0; k < 18; k++) petals.push(ellipse(340 + rand() * 200, 18 + rand() * 84, 4.5, 2.4, rand() * Math.PI, 8));
+  whites.push(petals.join(' '));
+  return panelArt(PANELS.last, { fills, whites, strokes });
+}
 
 function pagePaths() {
   const { left, right, bottom, top } = PAGE;
-  // The page, missing the corner that is folded up.
   const sheet = poly(
-    clipProject([
-      P2(left, top),
-      P2(right, top),
-      P2(right, bottom + FOLD),
-      P2(right - FOLD, bottom),
-      P2(left, bottom),
-    ]),
+    clipProject([P2(left, top), P2(right, top), P2(right, bottom + FOLD), P2(right - FOLD, bottom), P2(left, bottom)]),
   );
-  // The page underneath, a little shifted: a stack of pages.
-  const under = poly(clipProject([P2(left, top - 6, -1.5), P2(right + 7, top - 6, -1.5), P2(right + 7, bottom - 7, -1.5), P2(left, bottom - 7, -1.5)]));
+  const under = poly(clipProject([P2(left, top - 6, -1.5), P2(right + 6, top - 6, -1.5), P2(right + 6, bottom - 6, -1.5), P2(left, bottom - 6, -1.5)]));
   // The desk the pages lie on, dark wood fading into the night.
-  const desk = poly(clipProject([P2(-4000, top - 14, -3), P2(3000, top - 14, -3), P2(3000, -3000, -3), P2(-4000, -3000, -3)]));
-  // The folded corner: the corner triangle mirrored over the fold line and
-  // lifted off the page, so its back shows.
+  const desk = poly(clipProject([P2(-4000, top + 80, -3), P2(3000, top + 80, -3), P2(3000, -3000, -3), P2(-4000, -3000, -3)]));
   const a = P2(right - FOLD, bottom);
   const b = P2(right, bottom + FOLD);
-  const c = P2(right - FOLD, bottom + FOLD, 16);
+  const c = P2(right - FOLD, bottom + FOLD, 9);
   const flap = poly(clipProject([a, b, c]));
-  const flapShadow = poly(clipProject([a, b, P2(right - FOLD - 10, bottom + FOLD + 8, 0.3)]));
+  const flapShadow = poly(clipProject([a, b, P2(right - FOLD - 6, bottom + FOLD + 5, 0.3)]));
   const foldLine = line([W(a.x, a.y, 0.5), W(b.x, b.y, 0.5)]);
-  const edges = line([W(left, top, 0.5), W(right, top, 0.5), W(right, bottom + FOLD, 0.5)]) +
-    ' ' + line([W(right - FOLD, bottom, 0.5), W(left, bottom, 0.5)]);
-
-  // Panels: black frames with gutters, like a page in progress. The big
-  // lower panel is blank, waiting for the signature; the upper ones carry a
-  // screentone, speed lines and a soft tone, all abstract.
-  const m = 16;
-  const gutter = 12;
-  const split = 74; // y of the gutter between the rows
-  const panels = [
-    { x0: -700, x1: -290, y0: split + gutter / 2, y1: top - m, fill: 'tone' },
-    { x0: -290 + gutter, x1: -40, y0: split + gutter / 2, y1: top - m, fill: 'speed' },
-    { x0: -40 + gutter, x1: right - m, y0: split + gutter / 2, y1: top - m, fill: 'grad' },
-    { x0: -700, x1: right - m, y0: bottom + m, y1: split - gutter / 2, fill: 'blank' },
-  ];
+  const edges =
+    line([W(left, top, 0.5), W(right, top, 0.5), W(right, bottom + FOLD, 0.5)]) +
+    ' ' +
+    line([W(right - FOLD, bottom, 0.5), W(left, bottom, 0.5)]);
   const frame = (p) => [
     { x: p.x0, y: p.y0 },
     { x: p.x1, y: p.y0 },
     { x: p.x1, y: p.y1 },
     { x: p.x0, y: p.y1 },
   ];
-  const frames = panels.map((p) => planePoly(frame(p)));
-  // Screentone: a dot grid in perspective, dots shrinking toward one side.
-  const dots = [];
-  const tone = panels[0];
-  for (let y = tone.y0 + 6; y < tone.y1 - 3; y += 9) {
-    for (let x = tone.x0 + 6 + ((y / 9) % 2) * 4.5; x < tone.x1 - 3; x += 9) {
-      const k = clamp((x - tone.x0) / (tone.x1 - tone.x0));
-      const r = 1.1 + 2.4 * k;
-      const c = W(x, y, 0.45);
-      const e = W(x + r, y, 0.45);
-      const rx = Math.abs(e.x - c.x);
-      if (rx < 0.25) continue;
-      const ry = rx * 0.82;
-      dots.push(`M${f(c.x - rx)} ${f(c.y)}a${f2(rx)} ${f2(ry)} 0 1 0 ${f2(2 * rx)} 0a${f2(rx)} ${f2(ry)} 0 1 0 ${f2(-2 * rx)} 0`);
+  const frames = Object.values(PANELS).map((p) => planePoly(frame(p))).join(' ');
+  const arts = [skyArt(), eyeArt(), sparkArt(), lastArt()];
+  const art = { fill: [], white: [], strokes: [], back: [] };
+  for (const x of arts) for (const k of Object.keys(art)) art[k].push(...x[k]);
+  // Group the pen lines by width so the file stays small.
+  const group = (list) => {
+    const byWidth = new Map();
+    for (const s of list) {
+      if (!s.d) continue;
+      if (!byWidth.has(s.w)) byWidth.set(s.w, []);
+      byWidth.get(s.w).push(s.d);
     }
-  }
-  // Speed lines converging on a point inside the panel.
-  const speed = [];
-  const sp = panels[1];
-  const focus = { x: sp.x1 - 30, y: (sp.y0 + sp.y1) / 2 };
-  const rand = rng(11);
-  for (let i = 0; i < 26; i++) {
-    const t = i / 26;
-    const edge = t < 0.5 ? { x: mix(sp.x0, sp.x1, t * 2), y: sp.y1 } : { x: sp.x0, y: mix(sp.y1, sp.y0, (t - 0.5) * 2) };
-    const len = 0.45 + rand() * 0.3;
-    speed.push(planeLine([edge, { x: mix(edge.x, focus.x, len), y: mix(edge.y, focus.y, len) }]));
-  }
+    return [...byWidth].map(([w, ds]) => ({ w, d: ds.join(' ') }));
+  };
   return {
     sheet,
     under,
@@ -585,22 +795,23 @@ function pagePaths() {
     flapShadow,
     foldLine,
     edges,
-    frames: frames.join(' '),
-    dots: dots.join(' '),
-    speed: speed.join(' '),
-    grad: planePoly(frame(panels[2])),
-    gradFrom: W(panels[2].x0, panels[2].y1),
-    gradTo: W(panels[2].x1, panels[2].y0),
+    frames,
+    frameWidth: f2(2.2 * scaleAt(-150, 240)),
+    fill: art.fill.filter(Boolean).join(' '),
+    white: art.white.filter(Boolean).join(' '),
+    strokes: group(art.strokes),
+    back: group(art.back),
   };
 }
 
 // ---------------------------------------------------------------- the signature
 //
-// An invented signature in a romantic hand: a tall curled capital whose foot
-// runs on into a long underline, then a run of flowing joined small letters
-// whose exit stroke ends under the nib.
-// It spells no real name. Drawn like a pointed pen: thick on downstrokes,
-// hairline on upstrokes.
+// An invented signature in a romantic hand, in the foreground: a tall curled
+// capital and a few joined small letters, then the line turns into a
+// heartbeat as on a cardiogram (a small bump, a sharp spike up and a deep
+// plunge, a gentle wave) and ends in a heart drawn in one stroke, whose exit
+// hairline rises into the nib. It spells no real name. Drawn like a pointed
+// pen: thick on downstrokes, hairline on upstrokes.
 
 function catmull(points, steps = 10) {
   const out = [];
@@ -620,52 +831,6 @@ function catmull(points, steps = 10) {
   out.push(points[points.length - 1]);
   return out;
 }
-
-const BASE = -24; // the signature's baseline on the page
-const XH = 28; // its x-height
-
-/** The signature's pen strokes, in the order they were written. */
-function signatureStrokes() {
-  const P = (x, y) => ({ x, y });
-  // First stroke: a tall capital that opens with a curl, swells down to the
-  // line, loops at its foot and runs on into a long underline beneath the
-  // whole name.
-  const capital = [
-    P(-196, 30), P(-204, 52), P(-220, 64), P(-236, 60), P(-238, 46), P(-226, 36),
-    P(-216, 20), P(-222, -4), P(-238, -28), P(-258, -40), P(-272, -32), P(-266, -18),
-    P(-246, -18), P(-218, -38), P(-176, -62), P(-124, -80), P(-60, -86), P(10, -80),
-    P(66, -66), P(98, -52),
-  ];
-  // Second stroke: the small letters, joined, loops like e and l and arches
-  // like n, and an exit hairline rising into the nib.
-  const pts = [P(-214, BASE + 4), P(-206, BASE + 2)];
-  let x = -204;
-  const loop = (h, w = 26, r = 9) => {
-    for (let k = 1; k <= 12; k++) {
-      const t = (k / 12) * Math.PI * 2;
-      pts.push(P(x + (w * t) / (2 * Math.PI) - r * Math.sin(t), BASE + (h / 2) * (1 - Math.cos(t))));
-    }
-    x += w;
-  };
-  const arch = (h, w = 20) => {
-    for (let k = 1; k <= 8; k++) {
-      const t = k / 8;
-      pts.push(P(x + w * t, BASE + h * Math.sin(Math.PI * Math.pow(t, 0.75))));
-    }
-    x += w;
-  };
-  loop(XH);
-  loop(84, 28, 10);
-  arch(XH);
-  arch(XH);
-  loop(XH);
-  loop(78, 28, 10);
-  loop(XH);
-  pts.push(P(x + 8, BASE + 6), P(x + 20, BASE + 16), P(0, 0));
-  return [catmull(capital, 7), catmull(pts, 5)];
-}
-
-/** Width of the pen line at each point: thick going down, thin going up. */
 function penWidths(pts) {
   const n = pts.length - 1;
   return pts.map((p, i) => {
@@ -680,14 +845,11 @@ function penWidths(pts) {
     return (1.1 + 9.5 * Math.pow(down, 1.4)) * clamp(taper, 0.15, 1);
   });
 }
-
 function smoothWidths(w, passes = 3) {
   let cur = w;
   for (let k = 0; k < passes; k++) cur = cur.map((x, i) => (cur[Math.max(0, i - 1)] + 2 * x + cur[Math.min(cur.length - 1, i + 1)]) / 4);
   return cur;
 }
-
-/** A variable-width line as a filled outline, in page coordinates. */
 function ribbon(pts, widths) {
   const left = [];
   const right = [];
@@ -705,35 +867,113 @@ function ribbon(pts, widths) {
   return [...left, ...right.reverse()];
 }
 
+const BASE = -22; // the signature's baseline on the page
+const XH = 24; // its x-height
+
+/**
+ * Catmull-Rom through `points`, keeping sharp corners where a point has
+ * `c: true` (the spikes of the heartbeat).
+ */
+function spline(points, steps) {
+  const out = [];
+  let run = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    run.push(points[i]);
+    if (points[i].c || i === points.length - 1) {
+      const seg = run.length > 2 ? catmull(run, steps) : run;
+      out.push(...(out.length ? seg.slice(1) : seg));
+      run = [points[i]];
+    }
+  }
+  return out;
+}
+
+/** The signature's single pen stroke. */
+function signatureStroke() {
+  const P = (x, y, c = false) => ({ x, y, c });
+  // Capital: a curl at the top, a swelling downstroke, a loop at the foot
+  // that sweeps into the small letters.
+  const pts = [
+    P(-292, 24), P(-298, 40), P(-314, 48), P(-328, 43), P(-328, 32), P(-316, 26),
+    P(-308, 14), P(-314, -10), P(-328, -34), P(-346, -46), P(-358, -38), P(-352, -24),
+    P(-332, -22), P(-310, -24), P(-296, -20),
+  ];
+  let x = -292;
+  const loop = (h, w = 24, r = 8) => {
+    for (let k = 1; k <= 12; k++) {
+      const t = (k / 12) * Math.PI * 2;
+      pts.push(P(x + (w * t) / (2 * Math.PI) - r * Math.sin(t), BASE + (h / 2) * (1 - Math.cos(t))));
+    }
+    x += w;
+  };
+  const arch = (h, w = 18) => {
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      pts.push(P(x + w * t, BASE + h * Math.sin(Math.PI * Math.pow(t, 0.75))));
+    }
+    x += w;
+  };
+  loop(XH);
+  loop(66, 26, 9);
+  arch(XH);
+  loop(XH);
+  // The heartbeat: flat, a small P bump, the spike (Q, R, S), back to the
+  // line, the T wave.
+  x += 6;
+  pts.push(
+    P(x + 8, BASE - 1), P(x + 16, BASE, true),
+    P(x + 22, BASE + 9), P(x + 28, BASE, true),
+    P(x + 33, BASE, true), P(x + 37, BASE - 7, true),
+    P(x + 45, BASE + 74, true),
+    P(x + 54, BASE - 46, true),
+    P(x + 60, BASE, true), P(x + 66, BASE, true),
+    P(x + 74, BASE + 14), P(x + 84, BASE + 2), P(x + 92, BASE, true),
+  );
+  x += 92;
+  // A heart in one stroke: up the left lobe as a hairline, over the top, a
+  // dip, the right lobe swelling down to the point; then the exit hairline
+  // that rises into the nib at the origin.
+  const hx = x + 22;
+  pts.push(
+    P(hx - 16, BASE + 8), P(hx - 22, BASE + 26), P(hx - 16, BASE + 40), P(hx - 6, BASE + 40),
+    P(hx, BASE + 30, true),
+    P(hx + 6, BASE + 40), P(hx + 17, BASE + 40), P(hx + 22, BASE + 26), P(hx + 14, BASE + 6),
+    P(hx, BASE - 16, true),
+    P(hx + 10, BASE - 18), P(-10, BASE - 10), P(-4, -8), P(0, 0),
+  );
+  // Move the name toward the nib; the exit hairline keeps its end at the tip.
+  const n = pts.length;
+  return spline(pts.map((q, i) => (i < n - 3 ? { ...q, x: q.x + 34 } : q)), 7);
+}
+
 function signaturePaths() {
+  const stroke = signatureStroke();
+  const widths = smoothWidths(penWidths(stroke), 2);
+  // Draw the ribbon in short overlapping pieces: one long self-crossing
+  // outline would leave holes where the loops cross.
   const pieces = [];
+  const step = 5;
+  for (let i = 0; i < stroke.length - 1; i += step) {
+    const j = Math.min(stroke.length - 1, i + step + 1);
+    pieces.push(planePoly(ribbon(stroke.slice(i, j + 1), widths.slice(i, j + 1)), 0.5));
+  }
+  // Runs along the thick strokes: a wet gloss, and where the distant lights
+  // land on the ink.
   const gloss = [];
   const thick = [];
-  for (const stroke of signatureStrokes()) {
-    const widths = smoothWidths(penWidths(stroke));
-    // Draw the ribbon in short overlapping pieces: one long self-crossing
-    // outline would leave holes where the loops cross.
-    const step = 6;
-    for (let i = 0; i < stroke.length - 1; i += step) {
-      const j = Math.min(stroke.length - 1, i + step + 1);
-      pieces.push(planePoly(ribbon(stroke.slice(i, j + 1), widths.slice(i, j + 1)), 0.5));
+  let g = [];
+  let t = [];
+  for (let i = 0; i <= stroke.length; i++) {
+    const w = i < stroke.length ? widths[i] : 0;
+    if (w > 5) g.push({ x: stroke[i].x - 1, y: stroke[i].y + 1.1 });
+    else if (g.length) {
+      if (g.length > 3) gloss.push(planeLine(g, 0.6));
+      g = [];
     }
-    // Runs along the thick strokes: a wet gloss, and where the distant
-    // lights land on the ink.
-    let g = [];
-    let t = [];
-    for (let i = 0; i <= stroke.length; i++) {
-      const w = i < stroke.length ? widths[i] : 0;
-      if (w > 5.5) g.push({ x: stroke[i].x - 0.9, y: stroke[i].y + 1 });
-      else if (g.length) {
-        if (g.length > 3) gloss.push(planeLine(g, 0.6));
-        g = [];
-      }
-      if (w > 6.5) t.push(stroke[i]);
-      else if (t.length) {
-        if (t.length > 4) thick.push(t);
-        t = [];
-      }
+    if (w > 6) t.push(stroke[i]);
+    else if (t.length) {
+      if (t.length > 3) thick.push(t);
+      t = [];
     }
   }
   return { body: pieces.join(' '), gloss: gloss.join(' '), thick, pool: W(0, 0, 0.5) };
@@ -757,7 +997,7 @@ const SCENE = (() => {
     sig: signaturePaths(),
     tip: project(v3(0, 0, 0)),
     lightsOnScreen: LIGHTS.map((l) => project(l.p)),
-    vanishing: project(v3(-1e7, 0, 0)),
+    vanishing: project(v3(-80, 1e7, 0)),
   };
 })();
 
@@ -817,10 +1057,25 @@ function defs(id) {
       <stop offset="0" stop-color="#f7f2e7"/>
       <stop offset="1" stop-color="#cfc6b3"/>
     </linearGradient>
-    <linearGradient id="${id}-panelgrad" x1="${f(SCENE.page.gradFrom.x)}" y1="${f(SCENE.page.gradFrom.y)}" x2="${f(SCENE.page.gradTo.x)}" y2="${f(SCENE.page.gradTo.y)}" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1b1b1b" stop-opacity="0.75"/>
-      <stop offset="1" stop-color="#1b1b1b" stop-opacity="0"/>
+    <linearGradient id="${id}-prism" x1="0" y1="0" x2="${f(HOLO_DIR.x * 6)}" y2="${f(HOLO_DIR.y * 6)}" gradientUnits="userSpaceOnUse">
+      ${Array.from({ length: 6 }, (_, k) =>
+        HOLO.map((c, j) => `<stop offset="${f2((k + j / HOLO.length) / 6)}" stop-color="${c}"/>`).join('')).join('')}
+      <stop offset="1" stop-color="${HOLO[0]}"/>
     </linearGradient>
+    <linearGradient id="${id}-holosweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.3" stop-color="#ff9fc0" stop-opacity="0.45"/>
+      <stop offset="0.45" stop-color="#fff3d6" stop-opacity="0.85"/>
+      <stop offset="0.6" stop-color="#9cf2c6" stop-opacity="0.5"/>
+      <stop offset="0.75" stop-color="#8fc3ff" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="${id}-holomask" maskUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640" >
+      <use href="#${id}-art1" fill="#ffffff" stroke="#ffffff"/>
+      <use href="#${id}-whites" fill="#000000"/>
+      <use href="#${id}-art2" stroke="#ffffff"/>
+      <use href="#${id}-sigpath" fill="#ffffff"/>
+    </mask>
     <radialGradient id="${id}-lamp" cx="250" cy="250" r="330" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fffaf0" stop-opacity="0.25"/>
       <stop offset="0.55" stop-color="#fffaf0" stop-opacity="0"/>
@@ -840,7 +1095,9 @@ function defs(id) {
     <filter id="${id}-blur8" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="8"/></filter>
     <filter id="${id}-soft" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="1.1"/></filter>
     <clipPath id="${id}-nib"><path d="${SCENE.outline}"/></clipPath>
-    <clipPath id="${id}-sig"><path d="${SCENE.sig.body}"/></clipPath>
+    <path id="${id}-sigpath" d="${SCENE.sig.body}"/>
+    <path id="${id}-whites" d="${SCENE.page.white}"/>
+    <clipPath id="${id}-sig"><use href="#${id}-sigpath"/></clipPath>
     <clipPath id="${id}-pageclip"><path d="${SCENE.page.sheet}"/></clipPath>
     <linearGradient id="${id}-sweep" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
@@ -890,8 +1147,8 @@ function art(id, frame) {
     // Renderers choke on a faded layer that lies wholly off the canvas.
     if (p.x < -r || p.x > 512 + r || p.y < -r || p.y > 512 + r) return '';
     return `<g class="pp-l${i}" opacity="${lightOpacity(i)}">
-      <circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r * 2.6)}" fill="${l.color}" opacity="0.12" filter="url(#${id}-blur8)"/>
-      <circle cx="${f(p.x)}" cy="${f(p.y)}" r="${r}" fill="url(#${id}-bokeh${i})"/>
+      <circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r * 3.2)}" fill="${l.color}" opacity="0.22" filter="url(#${id}-blur8)"/>
+      <circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r * 1.2)}" fill="url(#${id}-bokeh${i})"/>
     </g>`;
   }).join('');
 
@@ -907,10 +1164,22 @@ function art(id, frame) {
     <path d="${p.sheet}" fill="url(#${id}-paper)"/>
     <g clip-path="url(#${id}-pageclip)">
       <path d="${p.sheet}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.35"/>
-      <path d="${p.dots}" fill="#16171a" opacity="0.85"/>
-      <path d="${p.speed}" fill="none" stroke="#16171a" stroke-width="0.8" stroke-linecap="round" opacity="0.8"/>
-      <path d="${p.grad}" fill="url(#${id}-panelgrad)"/>
-      <path d="${p.frames}" fill="none" stroke="#0f1012" stroke-width="2" stroke-linejoin="miter"/>
+      <g fill="${INK}" stroke="${INK}">
+        <g id="${id}-art1">
+          <path d="${p.fill}" stroke="none"/>
+          <g fill="none" stroke-linecap="round">
+            ${p.back.map((q) => `<path d="${q.d}" stroke-width="${q.w}"/>`).join('')}
+          </g>
+        </g>
+      </g>
+      <use href="#${id}-whites" fill="#f6f1e6"/>
+      <g stroke="${INK}">
+        <g id="${id}-art2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <use href="#${id}-whites" stroke-width="0.7"/>
+          ${p.strokes.map((q) => `<path d="${q.d}" stroke-width="${q.w}"/>`).join('')}
+          <path d="${p.frames}" stroke-width="${p.frameWidth}" stroke-linejoin="miter"/>
+        </g>
+      </g>
       <path d="${p.sheet}" fill="url(#${id}-lamp)"/>
     </g>
     <path d="${p.edges}" fill="none" stroke="#fffaf0" stroke-width="1" opacity="0.6"/>
@@ -926,14 +1195,15 @@ function art(id, frame) {
     const run = sig.thick[i % Math.max(1, sig.thick.length)];
     if (!run) return '';
     const k = Math.floor(run.length * (0.2 + 0.08 * (i % 3)));
-    const seg = run.slice(k, Math.min(run.length, k + 4)).map((q) => ({ x: q.x + 1.2, y: q.y - 0.4 }));
+    const seg = run.slice(k, Math.min(run.length, k + 6)).map((q) => ({ x: q.x + 1.2, y: q.y - 0.4 }));
     if (seg.length < 2) return '';
     return `<g class="pp-l${i}" opacity="${lightOpacity(i)}">
-      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="3" stroke-linecap="round" opacity="0.55" filter="url(#${id}-soft)"/>
-      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="5.1" stroke-linecap="round" opacity="0.9" filter="url(#${id}-soft)"/>
+      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="1.9" stroke-linecap="round"/>
+      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="#ffffff" stroke-width="0.6" stroke-linecap="round" opacity="0.8"/>
     </g>`;
   }).join('');
-  const inkLayer = `<path d="${sig.body}" fill="#0b0d10"/>
+  const inkLayer = `<use href="#${id}-sigpath" fill="#0b0d10"/>
     <g clip-path="url(#${id}-sig)">
       <path d="${sig.gloss}" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
       ${sigLights}
@@ -946,7 +1216,12 @@ function art(id, frame) {
     .map((q) => `<path fill="${q.color}" stroke="${q.color}" d="${poly(clipProject(q.quad))}"/>`)
     .join('');
   const reflections = s.lines
-    .map((pts, i) => `<g class="pp-l${i}" opacity="${lightOpacity(i)}">${intensityStrokes(pts, LIGHTS[i].color, 2.6, '')}</g>`)
+    .map(
+      (pts, i) => `<g class="pp-l${i}" opacity="${lightOpacity(i)}">
+        <g filter="url(#${id}-blur4)" opacity="0.7">${intensityStrokes(pts, LIGHTS[i].color, 10, '')}</g>
+        ${intensityStrokes(pts, LIGHTS[i].color, 4.4, '')}
+      </g>`,
+    )
     .join('');
   const key = intensityStrokes(s.keyLine, '#ffffff', 3.4, 'pp-key');
   const d = s.details;
@@ -969,7 +1244,19 @@ function art(id, frame) {
     <path d="${s.outline}" fill="none" stroke="#05090a" stroke-width="1" stroke-linejoin="round" opacity="0.7"/>
     <circle cx="${f(s.tip.x)}" cy="${f(s.tip.y)}" r="1.6" fill="#ffffff" opacity="0.9"/>`;
 
-  return `${bg}${lights}${page}${inkLayer}${nibLayer}`;
+  // The hologram: a prism that drifts across everything drawn on the page,
+  // the panels and the signature alike.
+  const ht = frame ? frame.t : STILL.t;
+  const holo = `<g clip-path="url(#${id}-pageclip)"><g mask="url(#${id}-holomask)">
+      <g class="pp-holo" transform="translate(${f(-HOLO_DIR.x * ht)} ${f(-HOLO_DIR.y * ht)})" opacity="0.42">
+        <rect x="-60" y="-140" width="760" height="720" fill="url(#${id}-prism)"/>
+      </g>
+      <g class="pp-sweep" transform="translate(${sweepX} 0)">
+        <rect x="0" y="-40" width="150" height="600" fill="url(#${id}-holosweep)" transform="skewX(-30)"/>
+      </g>
+    </g></g>`;
+
+  return `${bg}${lights}${page}${inkLayer}${holo}${nibLayer}`;
 }
 
 // The rounded square and its gold border.
@@ -997,9 +1284,11 @@ const ANIMATION_CSS = (() => {
   return `<style>
     ${rules}
     .pp-sweep { animation: pp-sweep ${LOOP_SECONDS}s linear infinite; }
+    .pp-holo { animation: pp-holo ${LOOP_SECONDS}s linear infinite; }
+    @keyframes pp-holo { from { transform: translate(0px, 0px); } to { transform: translate(${-HOLO_DIR.x}px, ${-HOLO_DIR.y}px); } }
     @keyframes pp-sweep { from { transform: translate(-140px, 0px); } to { transform: translate(380px, 0px); } }
     @media (prefers-reduced-motion: reduce) {
-      ${LIGHTS.map((_, i) => `.pp-l${i}`).join(', ')}, .pp-sweep { animation: none; }
+      ${LIGHTS.map((_, i) => `.pp-l${i}`).join(', ')}, .pp-sweep, .pp-holo { animation: none; }
     }
   </style>`;
 })();
