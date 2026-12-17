@@ -1,4 +1,4 @@
-import { MAX_SIZE, MIN_SIZE, PALETTE, SIZES } from '../../core/studio/types';
+import { BRUSH_KINDS, MAX_SIZE, MIN_SIZE, PALETTE, SIZES, STABILIZER_MAX } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import type { Brush } from './DrawingCanvas';
@@ -67,5 +67,70 @@ export function SizeAndColor({ brush, onChange }: Props) {
         />
       </div>
     </>
+  );
+}
+
+/** Brush presets and the stabilizer (shared by the toolbar and the pill popover). */
+export function BrushOptions({ brush, onChange }: Props) {
+  const B = t.studio.brushes;
+  return (
+    <>
+      <div className={styles.group} role="group" aria-label={B.label}>
+        {BRUSH_KINDS.map((kind, i) => {
+          const on = brush.tool === 'brush' && brush.kind === kind;
+          return (
+            <button
+              key={kind}
+              type="button"
+              className={`${styles.tool} ${styles.preset} ${on ? styles.active : ''}`}
+              aria-pressed={on}
+              title={`${B[kind]} (${i + 1}): ${B[`${kind}Hint`]}`}
+              onClick={() => onChange({ ...brush, tool: 'brush', kind })}
+            >
+              <BrushIcon kind={kind} />
+              {B[kind]}
+            </button>
+          );
+        })}
+      </div>
+      <label className={styles.group} title={t.studio.stabilizerHint}>
+        <span className={styles.sizeLabel}>{t.studio.stabilizer}</span>
+        <input
+          type="range"
+          className={styles.slider}
+          min={0}
+          max={STABILIZER_MAX}
+          value={brush.stabilizer}
+          aria-label={t.studio.stabilizer}
+          onChange={(e) => onChange({ ...brush, stabilizer: Number(e.target.value) })}
+        />
+        <span className={styles.sizeLabel}>{brush.stabilizer === 0 ? t.studio.stabilizerOff : brush.stabilizer}</span>
+      </label>
+    </>
+  );
+}
+
+/** A small drawn sample of each preset (our own simple shapes). */
+function BrushIcon({ kind }: { kind: Brush['kind'] }) {
+  const path = 'M2 12 C 6 4, 10 4, 13 8 S 19 13, 22 5';
+  return (
+    <svg className={styles.presetIcon} viewBox="0 0 24 16" aria-hidden="true">
+      {kind === 'round' && <path d={path} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" />}
+      {kind === 'ink' && (
+        <path d="M2 12 C 6 4, 10 4, 13 8 S 19 13, 22 5 C 18 11, 14 10, 12.5 9 S 6 6, 2 12 Z" fill="currentColor" />
+      )}
+      {kind === 'pencil' && (
+        <path d={path} fill="none" stroke="currentColor" strokeWidth={1.4} strokeDasharray="1.2 0.8" strokeLinecap="round" />
+      )}
+      {kind === 'marker' && (
+        <path d={path} fill="none" stroke="currentColor" strokeOpacity={0.45} strokeWidth={4.5} strokeLinecap="round" />
+      )}
+      {kind === 'airbrush' && (
+        <>
+          <path d={path} fill="none" stroke="currentColor" strokeOpacity={0.18} strokeWidth={6} strokeLinecap="round" />
+          <path d={path} fill="none" stroke="currentColor" strokeOpacity={0.3} strokeWidth={3} strokeLinecap="round" />
+        </>
+      )}
+    </svg>
   );
 }

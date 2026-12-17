@@ -12,7 +12,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useRef, useState } from 'react';
 import { activeLayer, canAddLayer, canRemoveLayer } from '../../core/studio/layers';
 import { TEMPLATE_IDS, type PageTemplateId } from '../../core/studio/templates';
-import { MAX_LAYER_NAME_LENGTH, MAX_LAYERS, type Drawing, type Layer } from '../../core/studio/types';
+import { BLEND_MODES, MAX_LAYER_NAME_LENGTH, MAX_LAYERS, type BlendMode, type Drawing, type Layer } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import type { DrawingState } from './useDrawing';
@@ -20,7 +20,7 @@ import styles from './LayersPanel.module.css';
 
 type Actions = Pick<
   DrawingState,
-  'addLayer' | 'removeLayer' | 'renameLayer' | 'moveLayer' | 'setVisible' | 'setLocked' | 'setOpacity' | 'selectLayer'
+  'addLayer' | 'removeLayer' | 'renameLayer' | 'moveLayer' | 'setVisible' | 'setLocked' | 'setOpacity' | 'setBlend' | 'selectLayer'
 >;
 
 interface Props {
@@ -134,6 +134,19 @@ export function LayersPanel({ drawing, actions, paneling, page, onClose, side = 
             }
           />
           <span className={styles.value}>{fill(L.opacityValue, { n: String(Math.round(current.opacity * 100)) })}</span>
+        </label>
+        <label className={styles.opacity}>
+          <span>{L.blend}</span>
+          <select
+            value={current.blend ?? 'normal'}
+            onChange={(e) => actions.setBlend(current.id, e.target.value as BlendMode)}
+          >
+            {BLEND_MODES.map((m) => (
+              <option key={m} value={m}>
+                {L.blendModes[m]}
+              </option>
+            ))}
+          </select>
         </label>
         {confirmRemove ? (
           <div className={styles.confirm} role="alertdialog" aria-label={L.remove}>

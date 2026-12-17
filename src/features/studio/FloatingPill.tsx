@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { clampPillY, type PillPlacement } from '../../core/studio/pill';
 import { t } from '../../i18n';
 import type { Brush } from './DrawingCanvas';
-import { SizeAndColor } from './ToolControls';
+import { BrushOptions, SizeAndColor } from './ToolControls';
 import styles from './Studio.module.css';
 
 interface Props {
@@ -164,6 +164,7 @@ export function FloatingPill({
 
       {open && (
         <div className={`${styles.popover} ${placement.side === 'left' ? styles.popoverRight : styles.popoverLeft}`}>
+          <BrushOptions brush={brush} onChange={onBrush} />
           <SizeAndColor brush={brush} onChange={onBrush} />
         </div>
       )}

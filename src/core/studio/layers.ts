@@ -4,10 +4,12 @@
  */
 
 import {
+  BLEND_MODES,
   FIRST_LAYER_ID,
   MAX_LAYER_NAME_LENGTH,
   MAX_LAYERS,
   newLayer,
+  type BlendMode,
   type Drawing,
   type Layer,
   type LegacyDrawing,
@@ -92,6 +94,16 @@ export const setLayerLocked = (d: Drawing, id: string, locked: boolean) => updat
 export function setLayerOpacity(d: Drawing, id: string, opacity: number): Drawing {
   if (!Number.isFinite(opacity)) return d;
   return updateLayer(d, id, { opacity: Math.round(Math.max(0, Math.min(1, opacity)) * 100) / 100 });
+}
+
+/** Sets how a layer mixes with the ones under it (`normal` is stored as absent, like older layers). */
+export function setLayerBlend(d: Drawing, id: string, blend: BlendMode): Drawing {
+  if (!BLEND_MODES.includes(blend)) return d;
+  const layer = d.layers.find((l) => l.id === id);
+  if (!layer || (layer.blend ?? 'normal') === blend) return d;
+  const next: Layer = { ...layer, blend };
+  if (blend === 'normal') delete next.blend;
+  return { ...d, layers: d.layers.map((l) => (l.id === id ? next : l)) };
 }
 
 export function setActiveLayer(d: Drawing, id: string): Drawing {

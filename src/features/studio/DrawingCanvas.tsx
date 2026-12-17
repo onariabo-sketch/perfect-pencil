@@ -16,8 +16,9 @@ import {
   type ReadingDirection,
 } from '../../core/studio/panels';
 import { drawBlock, type DrawBlock } from '../../core/studio/layers';
+import { catchUp, pull, STABILIZER_PX_PER_LEVEL } from '../../core/studio/stabilizer';
 import { appendPoint, usesPressure } from '../../core/studio/stroke';
-import type { Drawing, Stroke, StrokeTool } from '../../core/studio/types';
+import type { BrushKind, Drawing, Stroke, StrokePoint, StrokeTool } from '../../core/studio/types';
 import { fitPage, pageVisible, pinch, toPage, wheel, zoomAt, type Vec, type View } from '../../core/studio/view';
 import { t } from '../../i18n';
 import { applyView, clipStroke, drawStroke, HANDLE_RADIUS_PX, LayerStack, onlyAddedStroke, type PanelOverlay } from './render';
@@ -25,8 +26,12 @@ import styles from './Studio.module.css';
 
 export interface Brush {
   tool: StrokeTool;
+  /** Preset used by the brush tool (the eraser always erases with a round tip). */
+  kind: BrushKind;
   color: string;
   size: number;
+  /** 0 (off) to STABILIZER_MAX: how far the pointer may run ahead of the line to smooth it. */
+  stabilizer: number;
 }
 
 interface Props {
@@ -68,6 +73,10 @@ interface Live {
   fromTouch: boolean;
   /** A Capa Cero cut being sketched (not part of the drawing). */
   cut: boolean;
+  /** Stabilizer string length in page units (0 = off). */
+  pullRadius: number;
+  /** Last pointer position: with the stabilizer on, the line trails it. */
+  pointer: StrokePoint;
 }
 
 interface HandleDrag {
@@ -288,7 +297,11 @@ export function DrawingCanvas(all: Props) {
       for (const s of samples.length ? samples : [e]) {
         const page = toPage(v, point(s, rect));
         const p = l.stroke.pressure ? s.pressure : 1;
-        appendPoint(l.stroke.points, { x: page.x, y: page.y, p, t: Math.round(s.timeStamp - l.start) }, step);
+        const raw = { x: page.x, y: page.y, p, t: Math.round(s.timeStamp - l.start) };
+        l.pointer = raw;
+        const pts = l.stroke.points;
+        const next = l.pullRadius > 0 ? pull(pts[pts.length - 1]!, raw, l.pullRadius) : raw;
+        if (next) appendPoint(pts, next, step);
         pendingLatency.current.push(s.timeStamp);
       }
       paintLive();
@@ -323,6 +336,8 @@ export function DrawingCanvas(all: Props) {
             size: b.size,
             pressure,
             points: [{ x: page.x, y: page.y, p: pressure ? e.pressure || 0.5 : 1, t: 0 }],
+            // Round is the default, so older and new round strokes look the same in files.
+            ...(b.tool === 'brush' && b.kind !== 'round' ? { brush: b.kind } : {}),
           };
       // A stroke stays inside the panel it starts in.
       const panel = !cut && d.layer0 ? panelAt(shapes, page) : undefined;
@@ -334,6 +349,8 @@ export function DrawingCanvas(all: Props) {
         fromTouch: e.pointerType === 'touch',
         cut,
         stroke,
+        pullRadius: cut ? 0 : (b.stabilizer * STABILIZER_PX_PER_LEVEL) / v.scale,
+        pointer: stroke.points[0]!,
       };
       pendingLatency.current.push(e.timeStamp);
       paintLive();
@@ -371,6 +388,13 @@ export function DrawingCanvas(all: Props) {
 
     const endStroke = (commit: boolean) => {
       const l = live.current;
+      // With the stabilizer on, the line catches up with where the pen was lifted.
+      if (l && commit && !l.cut && l.pullRadius > 0 && viewRef.current) {
+        const pts = l.stroke.points;
+        const step = MIN_STEP_PX / viewRef.current.scale;
+        for (const q of catchUp(pts[pts.length - 1]!, l.pointer, step)) appendPoint(pts, q, step);
+        paintLive();
+      }
       live.current = null;
       if (!l) return;
       if (l.cut) {
@@ -379,6 +403,12 @@ export function DrawingCanvas(all: Props) {
         return;
       }
       if (commit) {
+        const v = viewRef.current;
+        const ctx = ctxRef.current;
+        if (v && ctx && stack.current) {
+          stack.current.commitLive(props.current.drawing, v, size.current.dpr, l.stroke);
+          stack.current.compose(ctx);
+        }
         handedOver.current = l.stroke;
         props.current.onStroke(l.stroke);
       }

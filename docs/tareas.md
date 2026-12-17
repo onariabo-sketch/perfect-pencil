@@ -20,6 +20,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | 1.3 | **Plantillas de página**: B4 y A5 (manga), tira vertical (webtoon) y 16:9 (storyboard). Hoy todo usa A4 | M | E (B) | ✅ 10-12-2026 (formato por disciplina y selector por página en blanco; A4 antiguos intactos; sin cambiar las tablas de Dexie; respaldo sigue en v3) |
 | 1.4 | **Biblioteca con miniaturas y búsqueda** | S | E (B) | 🟢 (hoy la Biblioteca no tiene buscador ni miniaturas; las escenas y planos sí tienen miniatura desde la 1.2) |
 | 1.5 | **Rotación del lienzo con dos dedos** | S | E (B) | 🟢 (hoy el lienzo hace zoom y desplazamiento, no rota) |
+| 1.7 | **Herramientas de dibujo profesionales**: 5 tipos de pincel, estabilizador y modos de fusión por capa (pedido por Omar el 16-12-2026) | M | N | 🟡 16-12-2026 en la rama `feature/pro-drawing-tools`: build y pruebas pasan; falta probarlo a mano y que Omar lo apruebe. Siguen: formas y reglas, relleno, selección y transformación (ver el documento «Editor de dibujo profesional») |
 | 1.6 | **Modo Demo**: espacio de trabajo aislado con los proyectos de ejemplo, sin tocar proyectos reales | M | N (aprobado) | ✅ 11-12-2026 (botón «Probar Modo Demo» en la Biblioteca; franja amarilla con «Reiniciar demo» y «Salir»; usa una base de datos aparte con las mismas tablas, sin cambiar el esquema; sin recordatorio de respaldo dentro de la demo; 7 pruebas confirman que no toca los proyectos reales) |
 
 ## Bloque 2 — Tantō y onboarding

@@ -18,7 +18,7 @@ Revisión completa con Pepe el 11-12-2026: ya no queda ninguna fila en "¿?". Lo
 | Lienzo por modo de hardware según la especificación (`core_philosophy_and_ux.os_like_modular_architecture.adaptive_studio_layout`): "PC solo" y "Tablet sola" | A (rev. 11-12-2026) |
 | Modo "doble pantalla" (PC + tableta con pantalla) | Después de la demo (rev. 11-12-2026) |
 | Estudio de Escena: 8 capas, 200 pasos de deshacer, presión, rechazo de palma (antes decía 100 pasos) | B (rev. 11-12-2026) |
-| Estabilizador de trazo | C — no hace falta para la demo (rev. 11-12-2026) |
+| Estabilizador de trazo | B — Omar pidió herramientas profesionales el 16-12-2026; hecho en la tarea 1.7 (antes C) |
 | Lista de proyectos con miniaturas y búsqueda | B (C6 original de Omar) |
 | Plantillas de página B4, A5, tira webtoon y 16:9 (A4 se mantiene) | B (C5 original de Omar) — hecha en la tarea 1.3 |
 | Rotación del lienzo con dos dedos | B (C4 original de Omar) |
