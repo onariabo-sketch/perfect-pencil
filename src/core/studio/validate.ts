@@ -1,3 +1,4 @@
+import { isFigure, MAX_FIGURES } from './mannequin';
 import { MAX_GUTTER, type Cut, type Layer0, type PanelNode } from './panels';
 import { BLEND_MODES, BRUSH_KINDS, MAX_LAYER_NAME_LENGTH, MAX_LAYERS, MAX_SIZE, MIN_OPACITY, MIN_SIZE, type Drawing, type Layer, type LegacyDrawing, type Stroke, type StrokePoint } from './types';
 
@@ -58,6 +59,8 @@ export function isLayer(v: unknown): v is Layer {
     (v.blend === undefined || (BLEND_MODES as readonly unknown[]).includes(v.blend)) &&
     (v.adjust === undefined || isAdjust(v.adjust)) &&
     (v.clipped === undefined || typeof v.clipped === 'boolean') &&
+    (v.figures === undefined ||
+      (Array.isArray(v.figures) && v.figures.length <= MAX_FIGURES && v.figures.every(isFigure))) &&
     Array.isArray(v.strokes) &&
     v.strokes.every(isStroke)
   );

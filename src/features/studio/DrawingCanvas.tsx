@@ -37,6 +37,8 @@ import { fill } from '../../i18n/format';
 import { pagePerspective, perspectiveLayer, snapToPerspective } from '../../core/studio/perspective';
 import { dragRuler, gripAt, handles, partAt, pinchRuler, shownDegrees, snapToRuler, type Grip, type Ruler, type RulerPart } from '../../core/studio/ruler';
 import { applyView, clipStroke, drawStroke, HANDLE_RADIUS_PX, LayerStack, onlyAddedStroke, type PanelOverlay } from './render';
+import { figureBounds, handlePoints, hitsFigure, pinchFigure, poseToward, type Figure, type HandleId } from '../../core/studio/mannequin';
+import { figureBlock, figuresOf, putFigure } from '../../core/studio/mannequinLayer';
 import styles from './Studio.module.css';
 
 /**
@@ -93,7 +95,22 @@ interface Props {
   ruler?: Ruler | null;
   /** The ruler was moved, turned or resized on the canvas. */
   onRuler?: (ruler: Ruler) => void;
+  /** Mannequin mode: presses pose, move, turn and scale the 3D figures instead of drawing. */
+  figureMode?: boolean;
+  selectedFigure?: string | null;
+  onSelectFigure?: (id: string | null) => void;
 }
+
+/** How close a press must be to grab a figure's posing handle (screen px): pen and mouse, then finger. */
+const FIGURE_HANDLE_PX = 14;
+const FIGURE_TOUCH_PX = 30;
+const FIGURE_COLOR = '#d35400';
+
+/** A figure being posed or moved with one pointer, or moved, turned and scaled with two fingers. */
+type FigureDrag =
+  | { kind: 'pose'; pointerId: number; handle: HandleId; base: Drawing; figure: Figure; touch: boolean; last: Vec }
+  | { kind: 'move'; pointerId: number; base: Drawing; figure: Figure; from: Vec; touch: boolean; last: Vec }
+  | { kind: 'two'; ids: [number, number]; base: Drawing; figure: Figure; from: [Vec, Vec]; now: Map<number, Vec> };
 
 /** A stroke starting this close to the ruler (screen px) follows it. */
 const RULER_REACH_PX = 36;
@@ -191,6 +208,27 @@ const keepOnRuler = (l: Live, q: StrokePoint): StrokePoint => {
   return { ...q, x: on.x, y: on.y };
 };
 
+/** Outlines the selected figure and draws its posing handles; `px` is one screen pixel in page units. */
+function drawFigureHandles(ctx: CanvasRenderingContext2D, f: Figure, px: number) {
+  const box = figureBounds(f);
+  const pad = 8 * px;
+  ctx.save();
+  ctx.strokeStyle = FIGURE_COLOR;
+  ctx.lineWidth = 1.5 * px;
+  ctx.setLineDash([6 * px, 5 * px]);
+  ctx.strokeRect(box.minX - pad, box.minY - pad, box.maxX - box.minX + 2 * pad, box.maxY - box.minY + 2 * pad);
+  ctx.setLineDash([]);
+  for (const h of handlePoints(f)) {
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, 7 * px, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fill();
+    ctx.lineWidth = 2.5 * px;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** Draws the ruler and its handles; `px` is one screen pixel in page units. */
 function drawRuler(ctx: CanvasRenderingContext2D, r: Ruler, px: number, page: { width: number; height: number }) {
   ctx.save();
@@ -284,7 +322,11 @@ export function DrawingCanvas(all: Props) {
   };
   // A selection being moved, or strokes being warped, show their result before it is committed.
   const [editPreview, setEditPreviewState] = useState<Drawing | null>(null);
-  const setEditPreview = (next: Drawing | null) => setEditPreviewState(next);
+  const editPreviewRef = useRef<Drawing | null>(null);
+  const setEditPreview = (next: Drawing | null) => {
+    editPreviewRef.current = next;
+    setEditPreviewState(next);
+  };
   const [selection, setSelectionState] = useState<ReadonlySet<string> | null>(null);
   const selectionRef = useRef<ReadonlySet<string> | null>(null);
   const setSelection = (next: ReadonlySet<string> | null) => {
@@ -336,6 +378,8 @@ export function DrawingCanvas(all: Props) {
   const rulerPreview = useRef<Ruler | null>(null);
   const rulerNow = (): Ruler | null =>
     props.current.layer0Mode ? null : (rulerPreview.current ?? props.current.ruler ?? null);
+  const figureDrag = useRef<FigureDrag | null>(null);
+  const figureMode = () => !!props.current.figureMode && !props.current.layer0Mode;
   const touches = useRef(new Map<number, { now: Vec; start: Vec }>());
   const gesture = useRef<Gesture | null>(null);
   const panning = useRef<{ pointerId: number; last: Vec } | null>(null);
@@ -440,6 +484,10 @@ export function DrawingCanvas(all: Props) {
     }
     const r = rulerNow();
     if (r) drawRuler(ctx, r, px, d);
+    if (props.current.figureMode && !cutting) {
+      const sel = figuresOf(d).find((f) => f.id === props.current.selectedFigure);
+      if (sel) drawFigureHandles(ctx, sel, px);
+    }
     ctx.restore();
   };
 
@@ -519,7 +567,7 @@ export function DrawingCanvas(all: Props) {
   useEffect(() => {
     refreshUi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all.ruler]);
+  }, [all.ruler, all.figureMode, all.selectedFigure]);
   // The selection box follows the selection.
   useEffect(() => {
     refreshUi();
@@ -1038,6 +1086,117 @@ export function DrawingCanvas(all: Props) {
       return true;
     };
 
+    /**
+     * Mannequin mode: a press on a posing handle of the selected figure poses
+     * it, a press on a figure selects and moves it, and a second finger while
+     * one holds a figure moves, turns and scales it with both. A finger on
+     * the empty page still pans and zooms. False when the press isn't one.
+     */
+    const grabFigure = (e: PointerEvent, at: Vec): boolean => {
+      const v = viewRef.current;
+      if (!v || !figureMode()) return false;
+      const page = toPage(v, at);
+      const touch = e.pointerType === 'touch';
+      const held = figureDrag.current;
+      if (held) {
+        if (held.kind !== 'two' && held.touch && touch) {
+          const figure = figuresOf(props.current.drawing).find((f) => f.id === held.figure.id) ?? held.figure;
+          figureDrag.current = {
+            kind: 'two',
+            ids: [held.pointerId, e.pointerId],
+            base: held.base,
+            figure,
+            from: [held.last, page],
+            now: new Map([
+              [held.pointerId, held.last],
+              [e.pointerId, page],
+            ]),
+          };
+          return true;
+        }
+        return touch;
+      }
+      if (e.pointerType === 'mouse' && e.button !== 0) return false;
+      if (touch && touches.current.size > 0) return false;
+      const d = props.current.drawing;
+      const figures = figuresOf(d);
+      const selected = figures.find((f) => f.id === props.current.selectedFigure);
+      const reach = (touch ? FIGURE_TOUCH_PX : FIGURE_HANDLE_PX) / v.scale;
+      const blocked = figureBlock(d);
+      if (selected) {
+        let best: { id: HandleId; dist: number } | null = null;
+        for (const h of handlePoints(selected)) {
+          const dist = Math.hypot(h.x - page.x, h.y - page.y);
+          if (dist <= reach && (!best || dist < best.dist)) best = { id: h.id, dist };
+        }
+        if (best) {
+          if (blocked) {
+            props.current.onBlocked(blocked);
+            return true;
+          }
+          figureDrag.current = { kind: 'pose', pointerId: e.pointerId, handle: best.id, base: d, figure: selected, touch, last: page };
+          return true;
+        }
+      }
+      // The figure on top wins; the selected one first, so it stays easy to grab.
+      const order = [...(selected ? [selected] : []), ...[...figures].reverse().filter((f) => f !== selected)];
+      const hit = order.find((f) => hitsFigure(f, page, (touch ? 10 : 4) / v.scale));
+      if (hit) {
+        if (hit.id !== props.current.selectedFigure) props.current.onSelectFigure?.(hit.id);
+        if (blocked) {
+          props.current.onBlocked(blocked);
+          return true;
+        }
+        figureDrag.current = { kind: 'move', pointerId: e.pointerId, base: d, figure: hit, from: page, touch, last: page };
+        return true;
+      }
+      if (touch) return false;
+      // Pen or mouse on the empty page: nothing is selected, nothing is drawn.
+      if (props.current.selectedFigure) props.current.onSelectFigure?.(null);
+      return true;
+    };
+
+    /** Follows a figure drag; false when the pointer isn't one. */
+    const moveFigure = (e: PointerEvent): boolean => {
+      const drag = figureDrag.current;
+      const v = viewRef.current;
+      if (!drag || !v) return false;
+      const page = toPage(v, point(e, el.getBoundingClientRect()));
+      let next: Figure;
+      if (drag.kind === 'two') {
+        if (!drag.now.has(e.pointerId)) return false;
+        drag.now.set(e.pointerId, page);
+        const [a, b] = drag.ids;
+        next = pinchFigure(drag.figure, drag.from, [drag.now.get(a)!, drag.now.get(b)!]);
+      } else {
+        if (drag.pointerId !== e.pointerId) return false;
+        drag.last = page;
+        next =
+          drag.kind === 'pose'
+            ? poseToward(drag.figure, drag.handle, page)
+            : { ...drag.figure, x: drag.figure.x + page.x - drag.from.x, y: drag.figure.y + page.y - drag.from.y };
+      }
+      setEditPreview(putFigure(drag.base, next));
+      return true;
+    };
+
+    /** Ends a figure drag (one undo step); false when the pointer isn't one. */
+    const endFigure = (e: PointerEvent): boolean => {
+      const drag = figureDrag.current;
+      if (!drag) return false;
+      const mine = drag.kind === 'two' ? drag.now.has(e.pointerId) : drag.pointerId === e.pointerId;
+      if (!mine) return false;
+      figureDrag.current = null;
+      touches.current.delete(e.pointerId);
+      const id = drag.figure.id;
+      const moved = editPreviewRef.current && figuresOf(editPreviewRef.current).find((f) => f.id === id);
+      setEditPreview(null);
+      if (moved && moved !== drag.figure && e.type === 'pointerup') props.current.onEdit((d) => putFigure(d, moved));
+      if (drag.kind === 'two') for (const other of drag.ids) touches.current.delete(other);
+      refreshUi();
+      return true;
+    };
+
     const onDown = (e: PointerEvent) => {
       // Buttons floating over the canvas are not drawing surface.
       if (e.target instanceof Element && e.target.closest('[data-canvas-ui]')) return;
@@ -1051,6 +1210,7 @@ export function DrawingCanvas(all: Props) {
 
       const v = viewRef.current;
       if (grabRuler(e, at)) return;
+      if (grabFigure(e, at)) return;
 
       // Capa Cero: grabbing a cut handle drags it instead of drawing.
       const base = props.current.drawing.layer0;
@@ -1074,7 +1234,7 @@ export function DrawingCanvas(all: Props) {
           startGesture();
           return;
         }
-        if (touchDraws(penSeen.current) && !live.current) startTool(e);
+        if (touchDraws(penSeen.current) && !live.current && !figureMode()) startTool(e);
         else startGesture();
         return;
       }
@@ -1083,7 +1243,7 @@ export function DrawingCanvas(all: Props) {
         panning.current = { pointerId: e.pointerId, last: at };
         return;
       }
-      if (e.button === 0 && !live.current && !editDrag.current) startTool(e);
+      if (e.button === 0 && !live.current && !editDrag.current && !figureMode()) startTool(e);
     };
 
     const onMove = (e: PointerEvent) => {
@@ -1092,6 +1252,7 @@ export function DrawingCanvas(all: Props) {
         return;
       }
       if (moveRuler(e)) return;
+      if (moveFigure(e)) return;
       if (moveEdit(e)) return;
       if (props.current.brush.tool === 'warp' && e.pointerType !== 'touch' && viewRef.current) {
         hover.current = toPage(viewRef.current, point(e, el.getBoundingClientRect()));
@@ -1131,6 +1292,7 @@ export function DrawingCanvas(all: Props) {
 
     const onUp = (e: PointerEvent) => {
       if (endRuler(e)) return;
+      if (endFigure(e)) return;
       if (endEdit(e)) return;
       const drag = dragging.current;
       if (drag?.pointerId === e.pointerId) {

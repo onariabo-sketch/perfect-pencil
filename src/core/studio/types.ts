@@ -1,3 +1,4 @@
+import type { Figure } from './mannequin';
 /**
  * Scene Studio (Screen 2) drawing model. Strokes are kept as vectors (input
  * points with pressure), never as pixels, so every stroke stays editable and
@@ -89,6 +90,8 @@ export interface Layer {
    * has paint (to colour inside the line art without going over). Absent means false.
    */
   clipped?: boolean;
+  /** 3D drawing mannequins shown under the layer's strokes (the «Muñecos» layer); absent means none. */
+  figures?: Figure[];
   strokes: Stroke[];
 }
 
