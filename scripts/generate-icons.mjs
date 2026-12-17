@@ -1,15 +1,14 @@
 // Generates the Perfect Pencil app icon: a rounded square with a gold border,
-// framing a night street seen in perspective. A silver manga G-pen nib with an
-// engraved (guilloché) pattern comes toward the viewer from outside the frame
-// and touches a concrete wall, where it has just drawn a glossy graffiti-style
-// ink stroke. The "hologram" is the reflection of distant coloured lights:
-// the lights glow down the street, and they reflect on the chrome of the nib,
-// on the wet ink and on the wet pavement.
+// framing a manga page seen in perspective on a desk at night. A silver manga
+// G-pen nib with an engraved (guilloché) pattern comes toward the viewer from
+// outside the frame and is finishing an invented signature in a romantic hand
+// on the page, whose corner is folded up. The "hologram" is the reflection of
+// distant coloured lights: they glow beyond the page and reflect on the chrome
+// of the nib and on the wet ink of the signature.
 //
-// The scene is modelled in 3D (wall plane, street plane, a curled metal sheet
-// for the nib) and projected with a pinhole camera, so the perspective is
-// real: the wall recedes to a vanishing point and the nib grows as it nears
-// the viewer.
+// The scene is modelled in 3D (the page plane and a curled metal sheet for the
+// nib) and projected with a pinhole camera, so the perspective is real: the
+// page recedes to a vanishing point and the nib grows as it nears the viewer.
 //
 // Outputs (in public/):
 //   icon.svg, favicon.svg       static icon (rounded square, gold border)
@@ -77,9 +76,9 @@ function rng(seed) {
 
 // ---------------------------------------------------------------- camera
 //
-// World: the wall is the plane z = 0 (x to the right along the wall, y up,
-// z toward the viewer), topped at WALL_TOP; beyond it, far away, the city's
-// lights. The nib tip touches the wall at the origin.
+// World: the manga page lies in the plane z = 0 (x to the right, y up, z
+// toward the viewer); beyond its top edge, far away, the city's lights. The
+// nib tip touches the page at the origin.
 
 const CAM = v3(250, 120, 430);
 const LOOK = v3(-90, 40, 0);
@@ -88,7 +87,7 @@ const FWD = norm(sub(LOOK, CAM));
 const RIGHT = norm(cross(FWD, v3(0, 1, 0)));
 const UP = cross(RIGHT, FWD);
 const CENTER = { x: 190, y: 250 };
-const WALL_TOP = 150;
+const PAGE_TOP = 128;
 
 function project(p) {
   const d = sub(p, CAM);
@@ -197,7 +196,7 @@ function edgePoint(out, inn) {
 
 // ---------------------------------------------------------------- lights
 
-// Distant lights over the wall: the city at night, out of focus. Their
+// Distant lights beyond the page: the city at night, out of focus. Their
 // colours are the brand's prism plus gold and jade. `at` is where each one
 // sits on screen and `dist` how far away it is; `amp` and `speed` drive the
 // flicker (speed is cycles per loop, so the GIF loops without a seam).
@@ -263,7 +262,7 @@ const TOP = (() => {
   // Face the camera.
   return dot(t, sub(CAM, v3(0, 0, 0))) > 0 ? t : mul(t, -1);
 })();
-const NIB_LIFT = 1.2; // the tip just touches the wall
+const NIB_LIFT = 1.2; // the tip just touches the page
 
 /** A point on the nib's top surface: u along the axis, v across (-w..w). */
 function nibPoint(u, v, depth = 0) {
@@ -283,7 +282,7 @@ function nibNormal(u, v) {
 // band near it (the lit street far away), below it the dark street.
 function environment(r) {
   // Night sky, darker overhead; a band of city glow at the horizon; the
-  // street lamp as a broad soft lobe; the dark wall and ground below.
+  // street lamp as a broad soft lobe; the dark desk and page below.
   let lum = r.y > 0 ? mix(0.34, 0.14, Math.pow(clamp(r.y / 0.8), 0.7)) : mix(0.2, 0.06, Math.pow(clamp(-r.y / 0.6), 0.6));
   lum += 0.55 * Math.exp(-Math.pow((r.y - 0.04) / 0.07, 2));
   lum += 0.45 * Math.pow(clamp(dot(r, KEY)), 5);
@@ -476,10 +475,10 @@ function nibOutline() {
   return poly([...left, ...right.reverse()]);
 }
 
-/** The nib's shadow on the wall, from the street lamp. */
+/** The nib's shadow on the page, from the lamp. */
 function nibShadow() {
   const d = mul(KEY, -1); // the way the lamp light travels
-  const onWall = (p) => {
+  const onPage = (p) => {
     const t = -p.z / d.z;
     return project(add(p, mul(d, t)));
   };
@@ -487,166 +486,257 @@ function nibShadow() {
   const right = [];
   for (let i = 0; i <= 60; i++) {
     const u = UMAX * (i / 60);
-    left.push(onWall(nibPoint(u, -halfWidth(u))));
-    right.push(onWall(nibPoint(u, halfWidth(u))));
+    left.push(onPage(nibPoint(u, -halfWidth(u))));
+    right.push(onPage(nibPoint(u, halfWidth(u))));
   }
   return poly([...left, ...right.reverse()]);
 }
 
-// ---------------------------------------------------------------- the wall
+// ---------------------------------------------------------------- the page
+//
+// A manga page lying in the plane z = 0, seen in perspective, with its lower
+// right corner folded up. Page coordinates are the plane's (x, y): the page
+// runs from PAGE.left to PAGE.right and from PAGE.bottom to PAGE.top.
 
 const W = (x, y, z = 0) => project(v3(x, y, z));
+const PAGE = { left: -2400, right: 150, bottom: -138, top: PAGE_TOP };
+const FOLD = 62; // size of the folded corner
+const P2 = (x, y, z = 0) => v3(x, y, z);
+const planePoly = (pts, z = 0.4) => poly(clipProject(pts.map((p) => P2(p.x, p.y, z))));
+const planeLine = (pts, z = 0.4) => line(pts.map((p) => W(p.x, p.y, z)));
 
-function wallPaths() {
-  const far = -60000;
-  const P = v3;
-  const low = -3000;
-  const wall = poly(clipProject([P(far, WALL_TOP, 0), P(4000, WALL_TOP, 0), P(4000, low, 0), P(far, low, 0)]));
-  const seg = (a, b) => {
-    const s = clipSegment(a, b);
-    return s ? line(s) : '';
-  };
-  // Concrete panels: vertical joints and one horizontal joint.
-  const joints = [];
-  for (const x of [-1260, -660, -160, 340, 840]) joints.push(seg(P(x, WALL_TOP, 0), P(x, low, 0)));
-  joints.push(seg(P(far, -120, 0), P(4000, -120, 0)));
-  const top = seg(P(far, WALL_TOP, 0), P(4000, WALL_TOP, 0));
-  return { wall, joints: joints.join(' '), top };
-}
+function pagePaths() {
+  const { left, right, bottom, top } = PAGE;
+  // The page, missing the corner that is folded up.
+  const sheet = poly(
+    clipProject([
+      P2(left, top),
+      P2(right, top),
+      P2(right, bottom + FOLD),
+      P2(right - FOLD, bottom),
+      P2(left, bottom),
+    ]),
+  );
+  // The page underneath, a little shifted: a stack of pages.
+  const under = poly(clipProject([P2(left, top - 6, -1.5), P2(right + 7, top - 6, -1.5), P2(right + 7, bottom - 7, -1.5), P2(left, bottom - 7, -1.5)]));
+  // The desk the pages lie on, dark wood fading into the night.
+  const desk = poly(clipProject([P2(-4000, top - 14, -3), P2(3000, top - 14, -3), P2(3000, -3000, -3), P2(-4000, -3000, -3)]));
+  // The folded corner: the corner triangle mirrored over the fold line and
+  // lifted off the page, so its back shows.
+  const a = P2(right - FOLD, bottom);
+  const b = P2(right, bottom + FOLD);
+  const c = P2(right - FOLD, bottom + FOLD, 16);
+  const flap = poly(clipProject([a, b, c]));
+  const flapShadow = poly(clipProject([a, b, P2(right - FOLD - 10, bottom + FOLD + 8, 0.3)]));
+  const foldLine = line([W(a.x, a.y, 0.5), W(b.x, b.y, 0.5)]);
+  const edges = line([W(left, top, 0.5), W(right, top, 0.5), W(right, bottom + FOLD, 0.5)]) +
+    ' ' + line([W(right - FOLD, bottom, 0.5), W(left, bottom, 0.5)]);
 
-// ---------------------------------------------------------------- the ink
-
-function cubic(p0, p1, p2, p3, t) {
-  const u = 1 - t;
-  return {
-    x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
-    y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y,
-  };
-}
-
-// The stroke in wall coordinates (x, y on the wall). Two linked curves make a
-// bold wave, thick in the middle and sharp at both ends, like a tag drawn with
-// full confidence; it ends at the nib tip.
-const STROKE = [
-  [{ x: -400, y: -60 }, { x: -370, y: 170 }, { x: -200, y: 165 }, { x: -165, y: 15 }],
-  [{ x: -165, y: 15 }, { x: -130, y: -150 }, { x: -18, y: -130 }, { x: 0, y: 0 }],
-];
-
-function strokeCenter(n = 64) {
-  const pts = [];
-  for (let s = 0; s < STROKE.length; s++) {
-    for (let i = s ? 1 : 0; i <= n; i++) pts.push(cubic(...STROKE[s], i / n));
+  // Panels: black frames with gutters, like a page in progress. The big
+  // lower panel is blank, waiting for the signature; the upper ones carry a
+  // screentone, speed lines and a soft tone, all abstract.
+  const m = 16;
+  const gutter = 12;
+  const split = 74; // y of the gutter between the rows
+  const panels = [
+    { x0: -700, x1: -290, y0: split + gutter / 2, y1: top - m, fill: 'tone' },
+    { x0: -290 + gutter, x1: -40, y0: split + gutter / 2, y1: top - m, fill: 'speed' },
+    { x0: -40 + gutter, x1: right - m, y0: split + gutter / 2, y1: top - m, fill: 'grad' },
+    { x0: -700, x1: right - m, y0: bottom + m, y1: split - gutter / 2, fill: 'blank' },
+  ];
+  const frame = (p) => [
+    { x: p.x0, y: p.y0 },
+    { x: p.x1, y: p.y0 },
+    { x: p.x1, y: p.y1 },
+    { x: p.x0, y: p.y1 },
+  ];
+  const frames = panels.map((p) => planePoly(frame(p)));
+  // Screentone: a dot grid in perspective, dots shrinking toward one side.
+  const dots = [];
+  const tone = panels[0];
+  for (let y = tone.y0 + 6; y < tone.y1 - 3; y += 9) {
+    for (let x = tone.x0 + 6 + ((y / 9) % 2) * 4.5; x < tone.x1 - 3; x += 9) {
+      const k = clamp((x - tone.x0) / (tone.x1 - tone.x0));
+      const r = 1.1 + 2.4 * k;
+      const c = W(x, y, 0.45);
+      const e = W(x + r, y, 0.45);
+      const rx = Math.abs(e.x - c.x);
+      if (rx < 0.25) continue;
+      const ry = rx * 0.82;
+      dots.push(`M${f(c.x - rx)} ${f(c.y)}a${f2(rx)} ${f2(ry)} 0 1 0 ${f2(2 * rx)} 0a${f2(rx)} ${f2(ry)} 0 1 0 ${f2(-2 * rx)} 0`);
+    }
   }
-  return pts;
+  // Speed lines converging on a point inside the panel.
+  const speed = [];
+  const sp = panels[1];
+  const focus = { x: sp.x1 - 30, y: (sp.y0 + sp.y1) / 2 };
+  const rand = rng(11);
+  for (let i = 0; i < 26; i++) {
+    const t = i / 26;
+    const edge = t < 0.5 ? { x: mix(sp.x0, sp.x1, t * 2), y: sp.y1 } : { x: sp.x0, y: mix(sp.y1, sp.y0, (t - 0.5) * 2) };
+    const len = 0.45 + rand() * 0.3;
+    speed.push(planeLine([edge, { x: mix(edge.x, focus.x, len), y: mix(edge.y, focus.y, len) }]));
+  }
+  return {
+    sheet,
+    under,
+    desk,
+    flap,
+    flapShadow,
+    foldLine,
+    edges,
+    frames: frames.join(' '),
+    dots: dots.join(' '),
+    speed: speed.join(' '),
+    grad: planePoly(frame(panels[2])),
+    gradFrom: W(panels[2].x0, panels[2].y1),
+    gradTo: W(panels[2].x1, panels[2].y0),
+  };
 }
 
-function strokeWidth(t) {
-  // Fast attack, a full belly, a second swell, then a sharp exit at the tip.
-  const belly = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), 0.9);
-  return 1.2 + 38 * belly;
+// ---------------------------------------------------------------- the signature
+//
+// An invented signature in a romantic hand: a tall curled capital whose foot
+// runs on into a long underline, then a run of flowing joined small letters
+// whose exit stroke ends under the nib.
+// It spells no real name. Drawn like a pointed pen: thick on downstrokes,
+// hairline on upstrokes.
+
+function catmull(points, steps = 10) {
+  const out = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const c = (a, b, cc, d) => 0.5 * (2 * b + (-a + cc) * t + (2 * a - 5 * b + 4 * cc - d) * t2 + (-a + 3 * b - 3 * cc + d) * t3);
+      out.push({ x: c(p0.x, p1.x, p2.x, p3.x), y: c(p0.y, p1.y, p2.y, p3.y) });
+    }
+  }
+  out.push(points[points.length - 1]);
+  return out;
 }
 
-/** The ink stroke as a closed outline in wall coordinates. */
-function strokeOutline(grow = 0) {
-  const c = strokeCenter();
-  const left = [];
-  const right = [];
-  const n = c.length - 1;
-  for (let i = 0; i <= n; i++) {
-    const a = c[Math.max(0, i - 1)];
-    const b = c[Math.min(n, i + 1)];
+const BASE = -24; // the signature's baseline on the page
+const XH = 28; // its x-height
+
+/** The signature's pen strokes, in the order they were written. */
+function signatureStrokes() {
+  const P = (x, y) => ({ x, y });
+  // First stroke: a tall capital that opens with a curl, swells down to the
+  // line, loops at its foot and runs on into a long underline beneath the
+  // whole name.
+  const capital = [
+    P(-196, 30), P(-204, 52), P(-220, 64), P(-236, 60), P(-238, 46), P(-226, 36),
+    P(-216, 20), P(-222, -4), P(-238, -28), P(-258, -40), P(-272, -32), P(-266, -18),
+    P(-246, -18), P(-218, -38), P(-176, -62), P(-124, -80), P(-60, -86), P(10, -80),
+    P(66, -66), P(98, -52),
+  ];
+  // Second stroke: the small letters, joined, loops like e and l and arches
+  // like n, and an exit hairline rising into the nib.
+  const pts = [P(-214, BASE + 4), P(-206, BASE + 2)];
+  let x = -204;
+  const loop = (h, w = 26, r = 9) => {
+    for (let k = 1; k <= 12; k++) {
+      const t = (k / 12) * Math.PI * 2;
+      pts.push(P(x + (w * t) / (2 * Math.PI) - r * Math.sin(t), BASE + (h / 2) * (1 - Math.cos(t))));
+    }
+    x += w;
+  };
+  const arch = (h, w = 20) => {
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      pts.push(P(x + w * t, BASE + h * Math.sin(Math.PI * Math.pow(t, 0.75))));
+    }
+    x += w;
+  };
+  loop(XH);
+  loop(84, 28, 10);
+  arch(XH);
+  arch(XH);
+  loop(XH);
+  loop(78, 28, 10);
+  loop(XH);
+  pts.push(P(x + 8, BASE + 6), P(x + 20, BASE + 16), P(0, 0));
+  return [catmull(capital, 7), catmull(pts, 5)];
+}
+
+/** Width of the pen line at each point: thick going down, thin going up. */
+function penWidths(pts) {
+  const n = pts.length - 1;
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(n, i + 1)];
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const len = Math.hypot(dx, dy) || 1;
-    const w = strokeWidth(i / n) + grow;
-    left.push({ x: c[i].x - (dy / len) * w, y: c[i].y + (dx / len) * w, t: i / n });
-    right.push({ x: c[i].x + (dy / len) * w, y: c[i].y - (dx / len) * w, t: i / n });
-  }
-  return { left, right, center: c };
+    const down = clamp(-dy / len); // page y points up
+    const t = i / n;
+    const taper = Math.min(1, t / 0.03, (1 - t) / 0.06);
+    return (1.1 + 9.5 * Math.pow(down, 1.4)) * clamp(taper, 0.15, 1);
+  });
 }
 
-const wallPoly = (pts, dx = 0, dy = 0) => poly(pts.map((p) => W(p.x + dx, p.y + dy, 0.5)));
-const wallLine = (pts, dx = 0, dy = 0) => line(pts.map((p) => W(p.x + dx, p.y + dy, 0.5)));
+function smoothWidths(w, passes = 3) {
+  let cur = w;
+  for (let k = 0; k < passes; k++) cur = cur.map((x, i) => (cur[Math.max(0, i - 1)] + 2 * x + cur[Math.min(cur.length - 1, i + 1)]) / 4);
+  return cur;
+}
 
-function inkPaths() {
-  const o = strokeOutline();
-  const outline = [...o.left, ...o.right.slice().reverse()];
-  const body = wallPoly(outline);
-  // Graffiti block extrusion: the letterform pushed back and down.
-  // The outline swept back by (dx, dy): the shape, its moved copy and a quad
-  // per edge, all wound the same way so the union fills without holes.
-  const sweep = (dx, dy) => {
-    const a = outline.map((p) => W(p.x, p.y, 0.5));
-    const b = outline.map((p) => W(p.x + dx, p.y + dy, 0.5));
-    const area = (q) => q.reduce((acc, p, i) => {
-      const r = q[(i + 1) % q.length];
-      return acc + p.x * r.y - r.x * p.y;
-    }, 0);
-    const wound = (q) => (area(q) < 0 ? q.slice().reverse() : q);
-    const parts = [poly(wound(a)), poly(wound(b))];
-    for (let i = 0; i < a.length; i++) {
-      const j = (i + 1) % a.length;
-      parts.push(poly(wound([a[i], a[j], b[j], b[i]])));
-    }
-    return parts.join(' ');
-  };
-  const extrude = [
-    { k: 2, d: sweep(22, -29) },
-    { k: 1, d: sweep(9, -12) },
-  ];
-  const rim = wallPoly([...strokeOutline(5).left, ...strokeOutline(5).right.slice().reverse()]);
-  // Gloss: a highlight riding the upper edge of the stroke.
+/** A variable-width line as a filled outline, in page coordinates. */
+function ribbon(pts, widths) {
+  const left = [];
+  const right = [];
+  const n = pts.length - 1;
+  for (let i = 0; i <= n; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(n, i + 1)];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const w = widths[i] / 2;
+    left.push({ x: pts[i].x - (dy / len) * w, y: pts[i].y + (dx / len) * w });
+    right.push({ x: pts[i].x + (dy / len) * w, y: pts[i].y - (dx / len) * w });
+  }
+  return [...left, ...right.reverse()];
+}
+
+function signaturePaths() {
+  const pieces = [];
   const gloss = [];
-  for (const p of o.left) {
-    if (p.t < 0.06 || p.t > 0.94) continue;
-    gloss.push(p);
-  }
-  const glossPts = gloss.map((p, i) => {
-    const c = o.center[Math.round(p.t * (o.center.length - 1))];
-    const k = 0.62 + 0.08 * Math.sin(i / 9);
-    return { x: mix(c.x, p.x, k), y: mix(c.y, p.y, k) };
-  });
-  // Drips falling from the lower edge.
-  const rand = rng(7);
-  const drips = [];
-  for (const t of [0.2, 0.42, 0.7, 0.86]) {
-    const i = Math.round(t * (o.right.length - 1));
-    const a = o.right[i];
-    const b = o.left[i];
-    const lower = a.y < b.y ? a : b;
-    const len = 26 + rand() * 70;
-    const w = 5 + rand() * 4;
-    const pts = [];
-    const end = lower.y + 6 - len;
-    const shaft = (s) => w * (0.55 + 0.35 * s);
-    for (let k = 0; k <= 16; k++) pts.push({ x: lower.x - shaft(k / 16), y: lower.y + 6 - (k / 16) * len });
-    for (let k = 0; k <= 16; k++) {
-      const ang = Math.PI * 1.15 + (k / 16) * Math.PI * 0.7;
-      pts.push({ x: lower.x + Math.cos(ang) * w * 1.05, y: end + Math.sin(ang) * w * 1.05 });
+  const thick = [];
+  for (const stroke of signatureStrokes()) {
+    const widths = smoothWidths(penWidths(stroke));
+    // Draw the ribbon in short overlapping pieces: one long self-crossing
+    // outline would leave holes where the loops cross.
+    const step = 6;
+    for (let i = 0; i < stroke.length - 1; i += step) {
+      const j = Math.min(stroke.length - 1, i + step + 1);
+      pieces.push(planePoly(ribbon(stroke.slice(i, j + 1), widths.slice(i, j + 1)), 0.5));
     }
-    for (let k = 16; k >= 0; k--) pts.push({ x: lower.x + shaft(k / 16), y: lower.y + 6 - (k / 16) * len });
-    drips.push({ body: wallPoly(pts), tip: W(lower.x - w * 0.35, end - w * 0.2, 0.6) });
+    // Runs along the thick strokes: a wet gloss, and where the distant
+    // lights land on the ink.
+    let g = [];
+    let t = [];
+    for (let i = 0; i <= stroke.length; i++) {
+      const w = i < stroke.length ? widths[i] : 0;
+      if (w > 5.5) g.push({ x: stroke[i].x - 0.9, y: stroke[i].y + 1 });
+      else if (g.length) {
+        if (g.length > 3) gloss.push(planeLine(g, 0.6));
+        g = [];
+      }
+      if (w > 6.5) t.push(stroke[i]);
+      else if (t.length) {
+        if (t.length > 4) thick.push(t);
+        t = [];
+      }
+    }
   }
-  // Overspray: fine speckles around the stroke.
-  const specks = [];
-  for (let i = 0; i < 160; i++) {
-    const c = o.center[Math.floor(rand() * o.center.length)];
-    const ang = rand() * Math.PI * 2;
-    const dist = 50 + Math.pow(rand(), 1.8) * 70;
-    const p = W(c.x + Math.cos(ang) * dist, c.y + Math.sin(ang) * dist, 0.5);
-    const r = 0.35 + rand() * 0.9;
-    specks.push(`M${f(p.x - r)} ${f(p.y)} a${f2(r)} ${f2(r)} 0 1 0 ${f2(2 * r)} 0 a${f2(r)} ${f2(r)} 0 1 0 ${f2(-2 * r)} 0`);
-  }
-  return {
-    body,
-    extrude,
-    rim,
-    gloss: wallLine(glossPts),
-    drips,
-    specks: specks.join(' '),
-    outlineWall: outline,
-    center: o.center,
-  };
+  return { body: pieces.join(' '), gloss: gloss.join(' '), thick, pool: W(0, 0, 0.5) };
 }
 
 // ---------------------------------------------------------------- SVG parts
@@ -663,8 +753,8 @@ const SCENE = (() => {
     details: nibDetails(),
     outline: nibOutline(),
     shadow: nibShadow(),
-    wall: wallPaths(),
-    ink: inkPaths(),
+    page: pagePaths(),
+    sig: signaturePaths(),
     tip: project(v3(0, 0, 0)),
     lightsOnScreen: LIGHTS.map((l) => project(l.p)),
     vanishing: project(v3(-1e7, 0, 0)),
@@ -718,15 +808,23 @@ function defs(id) {
       <stop offset="0.4" stop-color="#20333a" stop-opacity="0.35"/>
       <stop offset="1" stop-color="#0b1414" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="${id}-wall" x1="${f(vp.x)}" y1="0" x2="512" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0c1514"/>
-      <stop offset="0.55" stop-color="#1b2725"/>
-      <stop offset="1" stop-color="#2a3633"/>
+    <linearGradient id="${id}-paper" x1="0" y1="0" x2="512" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b9b1a0"/>
+      <stop offset="0.45" stop-color="#e6dfcf"/>
+      <stop offset="1" stop-color="#f3eee2"/>
+    </linearGradient>
+    <linearGradient id="${id}-flapfill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7f2e7"/>
+      <stop offset="1" stop-color="#cfc6b3"/>
+    </linearGradient>
+    <linearGradient id="${id}-panelgrad" x1="${f(SCENE.page.gradFrom.x)}" y1="${f(SCENE.page.gradFrom.y)}" x2="${f(SCENE.page.gradTo.x)}" y2="${f(SCENE.page.gradTo.y)}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1b1b1b" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#1b1b1b" stop-opacity="0"/>
     </linearGradient>
     <radialGradient id="${id}-lamp" cx="250" cy="250" r="330" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#e3eeea" stop-opacity="0.2"/>
-      <stop offset="0.55" stop-color="#e3eeea" stop-opacity="0.05"/>
-      <stop offset="1" stop-color="#000000" stop-opacity="0.45"/>
+      <stop offset="0" stop-color="#fffaf0" stop-opacity="0.25"/>
+      <stop offset="0.55" stop-color="#fffaf0" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.5"/>
     </radialGradient>
     <linearGradient id="${id}-street" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#0d1719"/>
@@ -742,13 +840,8 @@ function defs(id) {
     <filter id="${id}-blur8" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="8"/></filter>
     <filter id="${id}-soft" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="1.1"/></filter>
     <clipPath id="${id}-nib"><path d="${SCENE.outline}"/></clipPath>
-    <clipPath id="${id}-ink"><path d="${SCENE.ink.body}"/></clipPath>
-    <clipPath id="${id}-wallclip"><path d="${SCENE.wall.wall}"/></clipPath>
-    <linearGradient id="${id}-inkfill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0d2a24"/>
-      <stop offset="0.5" stop-color="#04100d"/>
-      <stop offset="1" stop-color="#010605"/>
-    </linearGradient>
+    <clipPath id="${id}-sig"><path d="${SCENE.sig.body}"/></clipPath>
+    <clipPath id="${id}-pageclip"><path d="${SCENE.page.sheet}"/></clipPath>
     <linearGradient id="${id}-sweep" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
       <stop offset="0.35" stop-color="#ffcf7a" stop-opacity="0.18"/>
@@ -802,59 +895,53 @@ function art(id, frame) {
     </g>`;
   }).join('');
 
-  const w = s.wall;
-  const wall = `<path d="${w.wall}" fill="url(#${id}-wall)"/>
-    <path d="${w.wall}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.5"/>
-    <path d="${w.wall}" fill="url(#${id}-lamp)"/>
-    <g clip-path="url(#${id}-wallclip)">
-      <path d="${w.joints}" fill="none" stroke="#050b0a" stroke-width="1.6" opacity="0.85"/>
-      <path d="${w.joints}" fill="none" stroke="#9fb5af" stroke-width="0.6" opacity="0.18" transform="translate(1.2 0.6)"/>
-
+  // The manga page: the stack under it, the sheet, its panels and the
+  // folded corner.
+  const p = s.page;
+  const page = `<path d="${p.desk}" fill="#1c1410"/>
+    <path d="${p.desk}" fill="url(#${id}-lamp)"/>
+    <path d="${p.desk}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.12"/>
+    <path d="${p.under}" fill="#a39b8a"/>
+    <path d="${p.under}" fill="url(#${id}-lamp)"/>
+    <path d="${p.sheet}" fill="#000000" opacity="0.5" filter="url(#${id}-blur4)" transform="translate(3 4)"/>
+    <path d="${p.sheet}" fill="url(#${id}-paper)"/>
+    <g clip-path="url(#${id}-pageclip)">
+      <path d="${p.sheet}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.35"/>
+      <path d="${p.dots}" fill="#16171a" opacity="0.85"/>
+      <path d="${p.speed}" fill="none" stroke="#16171a" stroke-width="0.8" stroke-linecap="round" opacity="0.8"/>
+      <path d="${p.grad}" fill="url(#${id}-panelgrad)"/>
+      <path d="${p.frames}" fill="none" stroke="#0f1012" stroke-width="2" stroke-linejoin="miter"/>
+      <path d="${p.sheet}" fill="url(#${id}-lamp)"/>
     </g>
-    <path d="${w.top}" fill="none" stroke="#c9d8d3" stroke-width="1.2" opacity="0.4"/>`;
+    <path d="${p.edges}" fill="none" stroke="#fffaf0" stroke-width="1" opacity="0.6"/>
+    <path d="${p.flapShadow}" fill="#000000" opacity="0.35" filter="url(#${id}-blur2)"/>
+    <path d="${p.flap}" fill="url(#${id}-flapfill)"/>
+    <path d="${p.flap}" fill="url(#${id}-lamp)"/>
+    <path d="${p.foldLine}" fill="none" stroke="#fffdf6" stroke-width="1.2" opacity="0.9"/>`;
 
-  // The ink: extrusion, overspray, body, drips, gloss and the light it catches.
-  const ink = s.ink;
-  // Graffiti block letter depth: a dark far face, a lit near face.
-  const extrude = ink.extrude
-    .map(({ k, d }) => `<path d="${d}" fill="${k === 2 ? '#0a3329' : C.jade}"/>`)
-    .join('');
-  const drips = ink.drips.map((d) => `<path d="${d.body}" fill="url(#${id}-inkfill)"/>`).join('');
-  const dripGlints = ink.drips
-    .map((d) => `<circle cx="${f(d.tip.x)}" cy="${f(d.tip.y)}" r="0.9" fill="#ffffff" opacity="0.7"/>`)
-    .join('');
-  // Where each distant light reflects on the wet ink: soft coloured streaks
-  // along the stroke's upper edge, nearer lights brighter.
-  const inkLights = LIGHTS.map((l, i) => {
-    const n = ink.center.length;
-    const from = Math.round(n * (0.12 + 0.1 * i));
-    const to = Math.min(n - 3, from + Math.round(n * 0.12));
-    const seg = [];
-    for (let k = from; k <= to; k++) {
-      const c = ink.center[k];
-      const o = ink.outlineWall[k];
-      seg.push({ x: mix(c.x, o.x, 0.42), y: mix(c.y, o.y, 0.42) });
-    }
+  // The signature: wet black ink, a gloss along its thick strokes and the
+  // distant lights caught on it.
+  const sig = s.sig;
+  const sigLights = LIGHTS.map((l, i) => {
+    const run = sig.thick[i % Math.max(1, sig.thick.length)];
+    if (!run) return '';
+    const k = Math.floor(run.length * (0.2 + 0.08 * (i % 3)));
+    const seg = run.slice(k, Math.min(run.length, k + 4)).map((q) => ({ x: q.x + 1.2, y: q.y - 0.4 }));
+    if (seg.length < 2) return '';
     return `<g class="pp-l${i}" opacity="${lightOpacity(i)}">
-      <path d="${wallLine(seg)}" fill="none" stroke="${l.color}" stroke-width="${f(9 - i * 0.6)}"
-        stroke-linecap="round" opacity="0.5" filter="url(#${id}-blur4)"/>
-      <path d="${wallLine(seg)}" fill="none" stroke="${l.color}" stroke-width="${f(2.4 - i * 0.15)}"
-        stroke-linecap="round" opacity="0.9"/>
+      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="3" stroke-linecap="round" opacity="0.55" filter="url(#${id}-soft)"/>
+      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="1.1" stroke-linecap="round"/>
     </g>`;
   }).join('');
-  const inkLayer = `<path d="${ink.body}" fill="${C.jadeLight}" opacity="0.18" filter="url(#${id}-blur8)"/>
-    <path d="${ink.specks}" fill="#06120f" opacity="0.8"/>
-    ${extrude}
-    <path d="${ink.rim}" fill="none" stroke="${C.jadeGlint}" stroke-width="0.9" opacity="0.35"/>
-    ${drips}
-    <path d="${ink.body}" fill="url(#${id}-inkfill)"/>
-    <g clip-path="url(#${id}-ink)">
-      ${inkLights}
-      <path d="${ink.gloss}" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.55" filter="url(#${id}-soft)"/>
+  const inkLayer = `<path d="${sig.body}" fill="#0b0d10"/>
+    <g clip-path="url(#${id}-sig)">
+      <path d="${sig.gloss}" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+      ${sigLights}
     </g>
-    ${dripGlints}`;
+    <ellipse cx="${f(sig.pool.x - 1)}" cy="${f(sig.pool.y + 1)}" rx="5.5" ry="2.6" fill="#0b0d10"/>
+    <ellipse cx="${f(sig.pool.x - 2.5)}" cy="${f(sig.pool.y)}" rx="2" ry="0.8" fill="#ffffff" opacity="0.6"/>`;
 
-  // The nib: shadow on the wall, the metal, engraving, reflections.
+  // The nib: shadow on the page, the metal, engraving, reflections.
   const faces = s.nib
     .map((q) => `<path fill="${q.color}" stroke="${q.color}" d="${poly(clipProject(q.quad))}"/>`)
     .join('');
@@ -882,7 +969,7 @@ function art(id, frame) {
     <path d="${s.outline}" fill="none" stroke="#05090a" stroke-width="1" stroke-linejoin="round" opacity="0.7"/>
     <circle cx="${f(s.tip.x)}" cy="${f(s.tip.y)}" r="1.6" fill="#ffffff" opacity="0.9"/>`;
 
-  return `${bg}${lights}${wall}${inkLayer}${nibLayer}`;
+  return `${bg}${lights}${page}${inkLayer}${nibLayer}`;
 }
 
 // The rounded square and its gold border.

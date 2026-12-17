@@ -14,7 +14,10 @@ Animación: `docs/identidad-visual/icono-animado.gif`.
   pidió **volumen y perspectiva**, un estilo más urbano, **como grafiti de un artista con
   trayectoria**, la forma de los íconos de apps actuales (**cuadrado de esquinas redondeadas**) con
   **borde dorado**, la plumilla **plateada con un patrón complejo grabado en el metal**, y que el
-  holograma actúe como **reflejo de luces que están a la distancia**.
+  holograma actúe como **reflejo de luces que están a la distancia**. Tercera corrección del mismo
+  día: en vez del muro, que la plumilla dibuje sobre algo que parezca **páginas de un manga**, con
+  **la esquina de la página a la vista**, y que esté dibujando **una firma genérica de estilo
+  romántico**.
 - **Jade oscuro y reflectante:** la mayoría de las herramientas y el contorno.
 - **Dorado anaranjado, también con efecto prisma:** las partes importantes y lo que señala el
   asistente (Tantō).
@@ -58,24 +61,31 @@ jade 7,7 · texto sobre dorado 6,7 a 8,0 · dorado de Tantō 11,1 · peligro 7,0
 ## Ícono
 - **Forma:** cuadrado de esquinas redondeadas con un borde dorado metálico (brillo arriba a la
   izquierda, sombra fina adentro y afuera), como los íconos de apps de hoy.
-- **Escena en perspectiva real:** el script arma la escena en 3D y la proyecta con una cámara. Un
-  muro de hormigón con juntas de paneles se aleja hacia la izquierda; sobre el muro, de noche, las
-  luces de la ciudad desenfocadas (rosa, ámbar, menta, celeste, violeta, dorado y jade).
+- **Escena en perspectiva real:** el script arma la escena en 3D y la proyecta con una cámara. Una
+  página de manga descansa sobre un escritorio oscuro y se aleja hacia la izquierda, con otra hoja
+  debajo; más allá de la página, de noche, las luces de la ciudad desenfocadas (rosa, ámbar, menta,
+  celeste, violeta, dorado y jade).
+- **Página de manga:** papel cálido con viñetas de borde negro: arriba una con tramado de puntos,
+  otra con líneas de velocidad y otra con un degradado; abajo una viñeta grande en blanco donde va
+  la firma. Todo es abstracto, sin copiar ningún manga. La esquina inferior derecha está doblada
+  hacia arriba y deja ver el dorso del papel.
 - **Plumilla G plateada:** una lámina de metal curvada (el lomo redondo de la plumilla G), con punta
   larga, ranura, orificio de respiración, el grosor del metal en los bordes y sombreado de cromo
-  (refleja el cielo, el resplandor del horizonte y el farol). Lleva grabado un guilloché (líneas
+  (refleja el cielo, el resplandor del horizonte y la lámpara). Lleva grabado un guilloché (líneas
   entrelazadas, como en los billetes y relojes finos) y dos volutas junto al orificio. Viene hacia
   quien mira desde fuera del cuadro, arriba a la derecha: crece con la perspectiva y el marco la
-  corta, así que solo se ve la parte delantera. Toca el muro con la punta y proyecta sombra.
-- **Tinta estilo grafiti:** el trazo es una onda con presión (fina, llena, fina) que termina en la
-  punta. Tiene profundidad de letra de grafiti (cara cercana jade y cara lejana jade oscuro), tinta
-  negra brillante con un reflejo blanco, chorreones que caen y un poco de rocío alrededor.
+  corta, así que solo se ve la parte delantera. Toca la página con la punta y proyecta sombra.
+- **Firma romántica:** una firma inventada, que no corresponde a ningún nombre real, en caligrafía
+  de plumilla: gruesa al bajar y fina como un cabello al subir. Una mayúscula alta que abre con un
+  rizo y cuyo pie sigue en un subrayado largo bajo todo el nombre, y luego letras pequeñas unidas
+  con lazos y arcos, cuyo trazo de salida sube hasta la punta de la plumilla, donde queda una gota de
+  tinta. La tinta está mojada: negra con un brillo blanco en los trazos gruesos.
 - **El holograma son reflejos:** cada luz lejana se refleja como una línea de su color sobre el
-  cromo de la plumilla y como un brillo de su color sobre la tinta mojada.
+  cromo de la plumilla y como un brillo de su color sobre la tinta mojada de la firma.
 - **Estático y animado:** las pantallas de inicio de iPad, Android y PC no animan los íconos, así
   que el ícono instalado es estático. La animación se ve dentro de la app, en la bienvenida y en la
   barra superior de la biblioteca (`public/icon-animated.svg`, con CSS): cada luz titila a su ritmo
-  y su reflejo en la plumilla y en la tinta titila con ella, y un destello recorre el metal, en un
+  y su reflejo en la plumilla y en la firma titila con ella, y un destello recorre el metal, en un
   ciclo de 4 s. Se detiene si el equipo pide menos movimiento. Dentro de un proyecto la barra usa el
   ícono quieto, para no distraer.
 - **Variantes:** el ícono «maskable» de Android no lleva borde, porque Android recorta con su propia
@@ -93,5 +103,5 @@ dice cómo instalarlo sin guardarlo. Los PNG ya van en el repositorio.
 - Los colores de las ayudas sobre la hoja (selección, recorte, regla, muñecos) no cambiaron.
 - Probar a mano en el iPad y en PC: ícono instalado, botones dorados, Tantō y la franja demo, y
   ver la animación del ícono en un navegador real (aquí solo se revisó en el GIF y en imágenes).
-- Los SVG del ícono pesan unos 175 KB cada uno por el detalle de la escena; si la barra superior
+- Los SVG del ícono pesan unos 160 KB cada uno por el detalle de la escena; si la barra superior
   se siente lenta en el iPad, se puede cambiar por el PNG.
