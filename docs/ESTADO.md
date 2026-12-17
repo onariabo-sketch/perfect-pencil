@@ -89,10 +89,11 @@
 
 ## Dirección de arte (tarea 3.1): aplicada en el PR 8
 - 17-12-2026: Omar eligió su propia dirección, y luego pidió la paleta del ícono en toda la interfaz en su misma proporción, así que la interfaz pasó a clara (papel y plata, línea dorada bajo la barra superior): jade para herramientas y contornos, dorado anaranjado para lo importante y lo que señala Tantō, prisma solo para recompensas, e ícono de plumilla G plateada y grabada que firma, con un latido de corazón, la última página de un manga en la esquina de un block blanco, de día y con desenfoque como la foto de referencia de Omar, con un holograma de varios focos que se cruzan sobre lo dibujado, en cuadrado redondeado con borde dorado; los focos se mueven dentro de la app. Luego pidió una versión Noche y herramientas con símbolos: hay tema Día, Noche o Automático (botón en la barra superior y en Configuración), y las herramientas son íconos con una etiqueta al pasar el puntero (o con toque largo en el iPad) que reacciona con un pulso si se pasa de nuevo. Detalle en `docs/identidad-visual.md`. Falta su prueba a mano.
+- 17-12-2026: Tantō en modo Tamagotchi (tarea 2.5, PR 9): la plumilla del ícono con cara, en el panel de Tantō, con 5 estados (tranquilo, atento, bromeando, conforme, en silencio); bromea solo con el registro informal, sobre la obra, y se calla con el Modo Sigilo o mientras dibujas. Se activa en el cuestionario o en Configuración.
 - Antes (historial):
 - 3 estilos en `docs/estilo-propuesta.md`: Tinta y Papel (claro), Mesa de Luz (oscuro técnico) y Tramado Pop (oscuro expresivo). Cada uno trae su paleta con el contraste medido, tipografías del sistema y un boceto del avatar de Tantō;
 - capturas reales de la Biblioteca, la Bóveda y el Estudio en `docs/estilo-capturas/`;
-- todavía no se aplica ninguno: espera la elección de Omar, y con eso se decide también el Tamagotchi (tarea 2.5).
+- Omar eligió su propia dirección (PR 8) y el Tamagotchi se hizo con ese estilo (PR 9).
 
 ## Pantalla 3 — Mesa Editorial y Exportación: no construida
 

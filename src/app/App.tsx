@@ -179,6 +179,7 @@ export function App() {
             onTogglePanel={togglePanel}
             register={register}
             onRegisterChange={changeRegister}
+            companion={profile.companion}
             onCopilotCount={onCopilotCount}
             onProjectChange={setProject}
             screen={screen}

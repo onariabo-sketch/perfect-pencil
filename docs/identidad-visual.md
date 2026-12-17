@@ -133,6 +133,34 @@ Pedido de Omar (17-12-2026): las herramientas se entienden mejor con un símbolo
 - Los lectores de pantalla leen el nombre de cada ícono. La lógica (tiempos y posición) está en
   `src/core/ui/tooltip.ts`, con pruebas.
 
+## Tantō en modo Tamagotchi (tarea 2.5)
+Omar lo eligió el 17-12-2026, después de la versión Noche. Maquetas (no capturas):
+`docs/identidad-visual/tanto-companero-dia.png` y `docs/identidad-visual/tanto-companero-noche.png`.
+
+- **Cómo se ve:** la misma plumilla G plateada del ícono, de pie, con el cuello dorado como el marco
+  del ícono. La cara son cejas y ojos de tinta sobre el metal; la ranura y el orificio quedan como
+  están. Va al lado del nombre «Tantō», en el panel de Tantō, con una línea que dice cómo está.
+- **Cinco estados:** *tranquilo* (sin observaciones; parpadea cada tanto), *atento* (hay algo que
+  revisar; cejas arriba, se inclina y le aparece una gota de tinta en la punta), *bromeando* (una
+  ceja arriba y un guiño, mientras se ve una broma), *conforme* (cuando resuelves una observación;
+  ojos en arco y un brillo de prisma que cruza la plumilla una vez, como las recompensas) y *en
+  silencio* (Modo Sigilo; ojos cerrados, inclinado y más tenue).
+- **No finge cariño:** sin corazones, sonrojos ni lágrimas, y no tiene hambre ni pide atención.
+  Reacciona a la obra, no a la persona.
+- **Bromas:** solo con el modo Tamagotchi y el registro informal juntos, como dice la especificación.
+  Siempre sobre la obra o la rutina del estudio (un tramo plano, un globo que no cabe, un personaje
+  que desaparece, muchos deshacer seguidos), nunca sobre la vida del autor. Como mucho una cada 10
+  minutos, ninguna en los primeros 2 minutos, nunca dos veces sobre lo mismo, y se van solas en
+  9 s o al tocarlas. Mientras dibujas (un trazo en los últimos 20 s) espera a que pares. Con el Modo
+  Sigilo no hay bromas. Los textos están en `src/i18n/es-CL.ts` (`copilot.companion.teases`).
+- **Se activa:** en la pregunta 6 del cuestionario y en Configuración (la misma pregunta). Si está
+  apagado, el panel de Tantō queda como antes.
+- La lógica (estado de ánimo, cuándo puede bromear, rachas de deshacer) está en
+  `src/core/copilot/companion.ts`, con pruebas. El Estudio solo avisa «trazo» o «deshacer» y la
+  hora; nada del dibujo sale del Estudio.
+- **Pendiente:** el cansancio todavía no se detecta (está en C); hoy el Modo Sigilo llega con 3
+  descartes seguidos. Probar a mano las animaciones y el tamaño en el iPad.
+
 ## Ícono
 - **Forma:** cuadrado de esquinas redondeadas con un borde dorado metálico (brillo arriba a la
   izquierda, sombra fina adentro y afuera), como los íconos de apps de hoy.

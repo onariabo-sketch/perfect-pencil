@@ -2,21 +2,43 @@ import { REGISTERS, type Observation, type Register } from '../../core/copilot/t
 import { t } from '../../i18n';
 import { formatObservation } from './formatObservation';
 import type { CopilotHandle } from './useCopilot';
+import { CompanionFace } from './CompanionFace';
+import { useCompanion } from './useCompanion';
 import styles from './Copilot.module.css';
+import companionStyles from './Companion.module.css';
 
 interface Props {
   copilot: CopilotHandle;
   register: Register;
   onRegisterChange: (register: Register) => void;
   onGoTo: (observation: Observation) => void;
+  /** Tamagotchi mode: Tantō shows as a small companion that reacts to the work. */
+  companion: boolean;
 }
 
 /** Right panel: Tantō observations. Never shown over the canvas. */
-export function CopilotPanel({ copilot, register, onRegisterChange, onGoTo }: Props) {
+export function CopilotPanel({ copilot, register, onRegisterChange, onGoTo, companion }: Props) {
+  const C = t.copilot.companion;
+  const buddy = useCompanion({
+    enabled: companion,
+    register,
+    silenced: copilot.silenced,
+    observations: copilot.observations,
+  });
   return (
     <div className={styles.panel}>
       <div className={styles.head}>
-        <span className={styles.name}>{t.copilot.name}</span>
+        {companion ? (
+          <div className={companionStyles.row} role="img" aria-label={`${C.label}: ${C.moods[buddy.mood]}`}>
+            <CompanionFace mood={buddy.mood} />
+            <div>
+              <span className={styles.name}>{t.copilot.name}</span>
+              <p className={companionStyles.mood}>{C.moods[buddy.mood]}</p>
+            </div>
+          </div>
+        ) : (
+          <span className={styles.name}>{t.copilot.name}</span>
+        )}
         <label className={styles.register}>
           <span>{t.copilot.registerLabel}</span>
           <select value={register} onChange={(e) => onRegisterChange(e.target.value as Register)}>
@@ -28,6 +50,18 @@ export function CopilotPanel({ copilot, register, onRegisterChange, onGoTo }: Pr
           </select>
         </label>
       </div>
+
+      {companion && buddy.tease && (
+        <button
+          type="button"
+          className={companionStyles.bubble}
+          onClick={buddy.hideTease}
+          aria-label={`${buddy.tease} (${C.closeTease})`}
+          aria-live="polite"
+        >
+          {buddy.tease}
+        </button>
+      )}
 
       {copilot.silenced ? (
         <div className={styles.silenced}>

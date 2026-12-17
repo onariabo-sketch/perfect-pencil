@@ -37,6 +37,8 @@ interface Props {
   onTogglePanel: (side: keyof PanelsOpen) => void;
   register: Register;
   onRegisterChange: (register: Register) => void;
+  /** Tamagotchi mode from the profile. */
+  companion: boolean;
   /** Reports how many observations the Tantō has, for the top bar indicator. */
   onCopilotCount: (count: number) => void;
   /** The project changed outside this view (e.g. converted to another type). */
@@ -75,6 +77,7 @@ export function ProjectView({
   onTogglePanel,
   register,
   onRegisterChange,
+  companion,
   onCopilotCount,
   onProjectChange,
   screen,
@@ -195,7 +198,15 @@ export function ProjectView({
       panels={panels}
       onTogglePanel={onTogglePanel}
       left={tree}
-      right={<CopilotPanel copilot={copilot} register={register} onRegisterChange={onRegisterChange} onGoTo={goTo} />}
+      right={
+        <CopilotPanel
+          copilot={copilot}
+          register={register}
+          onRegisterChange={onRegisterChange}
+          onGoTo={goTo}
+          companion={companion}
+        />
+      }
     >
       {screen === 'studio' ? (
         <StudioView

@@ -1,0 +1,143 @@
+/* Tantō in Tamagotchi mode. Motions are small and stop with reduced motion. */
+
+.face {
+  flex: none;
+  overflow: visible;
+}
+
+.body {
+  transform-origin: 32px 60px;
+  transition: transform 300ms ease, opacity 300ms ease;
+}
+
+.glint {
+  opacity: 0;
+}
+
+.calm .eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pp-blink 6s ease-in-out infinite;
+}
+
+.attentive .body {
+  transform: rotate(-6deg);
+}
+
+.teasing .body {
+  transform: rotate(5deg);
+}
+
+.pleased .glint {
+  opacity: 1;
+  animation: pp-glint 1200ms ease-out 1;
+}
+
+.quiet {
+  opacity: 0.62;
+}
+
+.quiet .body {
+  transform: rotate(10deg) translateY(2px);
+}
+
+.drop {
+  animation: pp-drop 2.4s ease-in-out infinite;
+}
+
+@keyframes pp-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes pp-glint {
+  from {
+    transform: rotate(18deg) translateX(0);
+  }
+  to {
+    transform: rotate(18deg) translateX(90px);
+  }
+}
+
+@keyframes pp-drop {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Header row with the companion */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mood {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* The joke: a paper bubble with the gold edge of Tantō */
+.bubble {
+  position: relative;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--assistant);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow: var(--shadow-pop);
+  cursor: pointer;
+  animation: pp-bubble 220ms ease-out 1;
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 18px;
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid var(--assistant);
+  border-left: 1px solid var(--border);
+  background: var(--surface-2);
+  transform: rotate(45deg);
+}
+
+@keyframes pp-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm .eye,
+  .drop,
+  .pleased .glint,
+  .bubble {
+    animation: none;
+  }
+  .body {
+    transition: none;
+  }
+  .pleased .glint {
+    transform: rotate(18deg) translateX(48px);
+  }
+}

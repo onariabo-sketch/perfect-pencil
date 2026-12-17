@@ -36,7 +36,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | 2.2 | **Onboarding reformulado** (6 preguntas de `docs/onboarding-propuesta.md`) | M | N | 🟢 propuesta aprobada 11-12-2026 (las preguntas 2, 4 y la intervención de la 5 requieren trabajo nuevo) |
 | 2.3 | **Idioma y jerga por proyecto**: preferencia por defecto más campo por proyecto (solo español de Chile por ahora, sin cerrar el diseño) | S | N (A) | ✅ 10-12-2026 (selector «Idioma de este proyecto» en la Bóveda; sin cambiar las tablas de Dexie; respaldo sigue en v3) |
 | 2.4 | **Tantō "real, pero pequeño"**: probar 2 o 3 modelos pequeños con licencia comercial y medir si corren en PC y en tablet | L | N (A) | 🟢 arquitectura aprobada 11-12-2026 (agregar el modelo o su librería se pide antes) |
-| 2.5 | **Tamagotchi** como forma visual de Tantō (avatar con expresiones) | M | N | ⏳ se decide junto con el estilo de la 3.1 (elige Omar); hay un boceto del avatar de Tantō para cada estilo en `docs/estilo-propuesta.md` |
+| 2.5 | **Tamagotchi** como forma visual de Tantō (avatar con expresiones) | M | N | 🟡 hecho en el PR 9 (17-12-2026): plumilla plateada con 5 estados y bromas solo en registro informal (`docs/identidad-visual.md`); falta la prueba a mano de Omar |
 | 2.6 | **Respuestas preparadas de Tantō para el video** (capa 4 de `docs/tanto-ia-pequena.md`): guiones fijos ligados a los proyectos de ejemplo | M | C | No se necesita para el video (el guion aprobado usa solo los avisos que ya existen); queda para después |
 
 ## Bloque 3 — Pulido
@@ -64,7 +64,7 @@ Revisado el 11-12-2026 con las decisiones de esa fecha: primero lo que se ve en 
 
 ## Decisiones pendientes de ustedes
 1. **0.4 Preguntas para Omar:** Tamagotchi en Configuración, repositorio en GitHub y nombres de los pinceles de entintado.
-2. **3.1 Estilo visual:** Omar eligió su propia dirección (jade, dorado y prisma) el 17-12-2026; está en el PR 8 y en `docs/identidad-visual.md`. Falta decidir el Tamagotchi (2.5) con este estilo.
+2. **3.1 Estilo visual:** Omar eligió su propia dirección (jade, dorado y prisma) el 17-12-2026; está en el PR 8 y en `docs/identidad-visual.md`. El Tamagotchi (2.5) va en el PR 9, con este estilo.
 3. **3.4 Prueba en tablet:** el 12-12-2026, con una guía que preparo antes.
 
 Aprobado el 11-12-2026: onboarding (2.2) y arquitectura de Tantō (2.4).
