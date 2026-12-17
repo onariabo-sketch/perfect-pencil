@@ -5,10 +5,13 @@ una dirección propia el 17-12-2026, en vez de las tres de `docs/estilo-propuest
 
 Vista previa: `docs/identidad-visual/vista-previa.png` (maqueta del ícono, la paleta y los
 componentes; no es una captura de la app). Ícono: `docs/identidad-visual/icono-512.png`.
+Animación: `docs/identidad-visual/icono-animado.gif`.
 
 ## Pedido de Omar
-- **Ícono:** un círculo de fondo y una pluma sofisticada que raya la superficie; la pluma suelta
-  tinta con efecto prismático, estilo holograma.
+- **Ícono:** un círculo de fondo y una plumilla G de mangaka (corrección del mismo día: no una
+  pluma de ave), de la que solo se ve la parte delantera, como si saliera en parte del cuadro.
+  La plumilla raya la superficie y suelta tinta con efecto prismático, estilo holograma,
+  animado como un GIF.
 - **Jade oscuro y reflectante:** la mayoría de las herramientas y el contorno.
 - **Dorado anaranjado, también con efecto prisma:** las partes importantes y lo que señala el
   asistente (Tantō).
@@ -50,8 +53,20 @@ jade 7,7 · texto sobre dorado 6,7 a 8,0 · dorado de Tantō 11,1 · peligro 7,0
 - Barra superior: el ícono junto al nombre y una línea de luz jade abajo.
 
 ## Ícono
-`npm run icons` escribe `public/icon.svg`, `public/favicon.svg` y `public/icon-maskable.svg`, y
-genera los PNG (64, 192 y 512; «maskable» de 192 y 512; Apple de 180). Para los PNG usa el
+- Plumilla G dorada vista de frente: punta afilada, ranura, orificio de respiración, un grabado
+  fino y la curva del metal con brillo y un reflejo jade. Entra desde arriba a la derecha y el
+  círculo la corta, así que solo se ve la parte delantera. Proyecta una sombra suave que se junta
+  en la punta, donde toca la superficie.
+- La tinta es un trazo con presión (fino, lleno, fino) en forma de onda, con el prisma encima.
+- **Estático y animado:** las pantallas de inicio de iPad, Android y PC no animan los íconos, así
+  que el ícono instalado es estático. La animación (el prisma recorre la tinta, pasa un brillo y
+  titilan dos destellos, en un ciclo de 3,2 s) se ve dentro de la app: en la bienvenida y en la
+  barra superior de la biblioteca (`public/icon-animated.svg`, con CSS; se detiene si el equipo
+  pide menos movimiento). Dentro de un proyecto la barra usa el ícono quieto, para no distraer.
+
+`npm run icons` escribe `public/icon.svg`, `public/favicon.svg`, `public/icon-maskable.svg` y
+`public/icon-animated.svg`, y genera los PNG (64, 192 y 512; «maskable» de 192 y 512; Apple de
+180). Con `npm run icons -- --gif` también escribe el GIF (necesita ImageMagick). Para los PNG usa el
 renderizador `@resvg/resvg-js` si está instalado; **no es dependencia del proyecto**: el script
 dice cómo instalarlo sin guardarlo. Los PNG ya van en el repositorio.
 

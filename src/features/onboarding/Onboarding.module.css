@@ -20,6 +20,13 @@
   border-radius: 14px;
 }
 
+.logo {
+  display: block;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 4px;
+}
+
 .title {
   margin: 0;
   padding: 0;

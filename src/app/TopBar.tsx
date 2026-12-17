@@ -40,7 +40,7 @@ export function TopBar({
   return (
     <header className={styles.bar}>
       <span className={project ? `${styles.brand} ${styles.brandInProject}` : styles.brand}>
-        <img className={styles.logo} src="/favicon.svg" alt="" />
+        <img className={styles.logo} src={project ? '/favicon.svg' : '/icon-animated.svg'} alt="" />
         {t.app.name}
       </span>
       {project && (
