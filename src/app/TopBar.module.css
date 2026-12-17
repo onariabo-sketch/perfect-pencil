@@ -105,6 +105,8 @@
   font: inherit;
   font-size: 18px;
   line-height: 1;
+  display: inline-grid;
+  place-items: center;
   cursor: pointer;
 }
 

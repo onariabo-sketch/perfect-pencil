@@ -7,6 +7,7 @@ import { isShape, type Brush, type CanvasTool } from './DrawingCanvas';
 import { ColorPicker } from './ColorPicker';
 import { pushRecent } from '../../core/studio/color';
 import { loadRecentColors, saveRecentColors } from '../../storage/preferences';
+import { Glyph, type GlyphName } from '../../ui/Glyph';
 
 /** Ink tools keep drawing with the brush; any other tool goes back to it when a colour or preset is chosen. */
 const inkTool = (tool: CanvasTool): CanvasTool => (tool === 'brush' || isShape(tool) ? tool : 'brush');
@@ -15,6 +16,38 @@ import styles from './Studio.module.css';
 interface Props {
   brush: Brush;
   onChange: (brush: Brush) => void;
+}
+
+interface IconToolProps {
+  glyph: GlyphName;
+  /** The tool's name: read by screen readers and shown first in its label. */
+  label: string;
+  /** What it does, shown under the name when the person hovers or long-presses. */
+  hint: string;
+  on?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  className?: string;
+}
+
+/**
+ * A tool shown as its symbol. The name and what it does appear in a label on
+ * hover, long press or keyboard focus (src/ui/Tooltips.tsx).
+ */
+export function IconTool({ glyph, label, hint, on, disabled, onClick, className }: IconToolProps) {
+  return (
+    <button
+      type="button"
+      className={`${className ?? `${styles.tool} ${styles.iconTool}`} ${on ? styles.active : ''}`}
+      aria-pressed={on === undefined ? undefined : on}
+      aria-label={label}
+      data-tip={`${label}: ${hint}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Glyph name={glyph} />
+    </button>
+  );
 }
 
 /** Size presets, a size slider and colour swatches (shared by the toolbar and the pill popover). */
@@ -145,13 +178,13 @@ export function BrushOptions({ brush, onChange }: Props) {
             <button
               key={kind}
               type="button"
-              className={`${styles.tool} ${styles.preset} ${on ? styles.active : ''}`}
+              className={`${styles.tool} ${styles.iconTool} ${on ? styles.active : ''}`}
               aria-pressed={on}
-              title={`${B[kind]} (${i + 1}): ${B[`${kind}Hint`]}`}
+              aria-label={B[kind]}
+              data-tip={`${B[kind]} (${i + 1}): ${B[`${kind}Hint`]}`}
               onClick={() => onChange({ ...brush, tool: inkTool(brush.tool), kind })}
             >
               <BrushIcon kind={kind} />
-              {B[kind]}
             </button>
           );
         })}
@@ -187,25 +220,25 @@ export function EditTools({ brush, onChange }: Props) {
           <button
             key={tool}
             type="button"
-            className={`${styles.tool} ${styles.preset} ${on ? styles.active : ''}`}
+            className={`${styles.tool} ${styles.iconTool} ${on ? styles.active : ''}`}
             aria-pressed={on}
-            title={`${T[tool]}: ${T[`${tool}Hint`]}`}
+            aria-label={T[tool]}
+            data-tip={`${T[tool]}: ${T[`${tool}Hint`]}`}
             onClick={() => pick(tool)}
           >
             <ToolIcon tool={tool} />
-            {T[tool]}
           </button>
         );
       })}
       <button
         type="button"
-        className={`${styles.tool} ${styles.preset} ${brush.symmetry ? styles.active : ''}`}
+        className={`${styles.tool} ${styles.iconTool} ${brush.symmetry ? styles.active : ''}`}
         aria-pressed={brush.symmetry}
-        title={`${T.symmetry}: ${T.symmetryHint}`}
+        aria-label={T.symmetry}
+        data-tip={`${T.symmetry}: ${T.symmetryHint}`}
         onClick={() => onChange({ ...brush, symmetry: !brush.symmetry })}
       >
         <ToolIcon tool="symmetry" />
-        {T.symmetry}
       </button>
     </div>
   );

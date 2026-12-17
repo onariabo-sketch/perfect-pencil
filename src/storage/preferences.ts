@@ -4,6 +4,7 @@ import { parseBackupState, type BackupState } from '../core/backup/reminder';
 import { DEFAULT_REGISTER, REGISTERS, type Register } from '../core/copilot/types';
 import { parseStoredProfile, type StoredProfile } from '../core/onboarding/profile';
 import { DEFAULT_LAYOUT_MODE, isLayoutMode, type LayoutMode } from '../core/layout';
+import { DEFAULT_THEME, isThemeChoice, type ThemeChoice } from '../core/ui/theme';
 
 /**
  * Small UI preferences kept in localStorage. Project data goes to IndexedDB
@@ -162,6 +163,26 @@ export function loadFavoriteFigures(): Favorite[] {
 export function saveFavoriteFigures(list: readonly Favorite[]): void {
   try {
     localStorage.setItem(FAVORITE_FIGURES_KEY, JSON.stringify(list));
+  } catch {
+    // Preference simply won't persist.
+  }
+}
+
+const THEME_KEY = 'pp.theme';
+
+/** Day, night or automatic (follows the device). */
+export function loadTheme(): ThemeChoice {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    return isThemeChoice(stored) ? stored : DEFAULT_THEME;
+  } catch {
+    return DEFAULT_THEME;
+  }
+}
+
+export function saveTheme(choice: ThemeChoice): void {
+  try {
+    localStorage.setItem(THEME_KEY, choice);
   } catch {
     // Preference simply won't persist.
   }

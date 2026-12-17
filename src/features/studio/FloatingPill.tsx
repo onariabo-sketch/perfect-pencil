@@ -3,6 +3,7 @@ import { clampPillY, type PillPlacement } from '../../core/studio/pill';
 import { t } from '../../i18n';
 import type { Brush } from './DrawingCanvas';
 import { BrushOptions, EditTools, SizeAndColor } from './ToolControls';
+import { Glyph } from '../../ui/Glyph';
 import styles from './Studio.module.css';
 
 interface Props {
@@ -48,6 +49,7 @@ export function FloatingPill({
   figures,
   sketch,
 }: Props) {
+  const H = t.studio.toolHints;
   const [open, setOpen] = useState(false);
   const drag = useRef<{
     startY: number;
@@ -90,40 +92,40 @@ export function FloatingPill({
         type="button"
         className={styles.grip}
         aria-label={t.studio.movePill}
-        title={t.studio.movePill}
+        data-tip={`${t.studio.movePill}: ${H.movePill}`}
         onPointerDown={onGrip}
         onPointerMove={onGripMove}
         onPointerUp={onGripUp}
         onPointerCancel={onGripUp}
       >
-        ⋯
+        <Glyph name="grip" />
       </button>
       <button
         type="button"
         className={`${styles.pillButton} ${brush.tool === 'brush' ? styles.active : ''}`}
         aria-pressed={brush.tool === 'brush'}
         aria-label={t.studio.brush}
-        title={t.studio.brush}
+        data-tip={`${t.studio.brush}: ${H.brush}`}
         onClick={() => onBrush({ ...brush, tool: 'brush' })}
       >
-        ✎
+        <Glyph name="brush" size={24} />
       </button>
       <button
         type="button"
         className={`${styles.pillButton} ${brush.tool === 'eraser' ? styles.active : ''}`}
         aria-pressed={brush.tool === 'eraser'}
         aria-label={t.studio.eraser}
-        title={t.studio.eraser}
+        data-tip={`${t.studio.eraser}: ${H.eraser}`}
         onClick={() => onBrush({ ...brush, tool: 'eraser' })}
       >
-        ⌫
+        <Glyph name="eraser" size={24} />
       </button>
       <button
         type="button"
         className={`${styles.pillButton} ${open ? styles.active : ''}`}
         aria-expanded={open}
         aria-label={t.studio.sizeAndColor}
-        title={t.studio.sizeAndColor}
+        data-tip={`${t.studio.sizeAndColor}: ${H.sizeAndColor}`}
         onClick={() => setOpen((o) => !o)}
       >
         <span className={styles.pillColor} style={{ background: brush.color }} />
@@ -134,10 +136,10 @@ export function FloatingPill({
           className={`${styles.pillButton} ${perspective.on ? styles.active : ''}`}
           aria-pressed={perspective.on}
           aria-label={t.studio.perspective.label}
-          title={t.studio.perspective.label}
+          data-tip={`${t.studio.perspective.label}: ${H.perspective}`}
           onClick={perspective.onToggle}
         >
-          ⟁
+          <Glyph name="perspective" size={24} />
         </button>
       )}
       {ruler && (
@@ -146,10 +148,10 @@ export function FloatingPill({
           className={`${styles.pillButton} ${ruler.on ? styles.active : ''}`}
           aria-pressed={ruler.on}
           aria-label={t.studio.ruler.label}
-          title={t.studio.ruler.label}
+          data-tip={`${t.studio.ruler.label}: ${H.ruler}`}
           onClick={ruler.onToggle}
         >
-          📏
+          <Glyph name="ruler" size={24} />
         </button>
       )}
       {figures && (
@@ -158,10 +160,10 @@ export function FloatingPill({
           className={`${styles.pillButton} ${figures.on ? styles.active : ''}`}
           aria-pressed={figures.on}
           aria-label={t.studio.mannequin.label}
-          title={t.studio.mannequin.label}
+          data-tip={`${t.studio.mannequin.label}: ${H.figures}`}
           onClick={figures.onToggle}
         >
-          🧍
+          <Glyph name="figures" size={24} />
         </button>
       )}
       {sketch && (
@@ -170,10 +172,10 @@ export function FloatingPill({
           className={`${styles.pillButton} ${sketch.on ? styles.active : ''}`}
           aria-pressed={sketch.on}
           aria-label={t.studio.sketchFit.label}
-          title={t.studio.sketchFit.label}
+          data-tip={`${t.studio.sketchFit.label}: ${H.sketch}`}
           onClick={sketch.onToggle}
         >
-          ✍️
+          <Glyph name="sketch" size={24} />
         </button>
       )}
       {layer0 && (
@@ -182,10 +184,10 @@ export function FloatingPill({
           className={`${styles.pillButton} ${layer0.on ? styles.active : ''}`}
           aria-pressed={layer0.on}
           aria-label={t.studio.layer0.toggle}
-          title={t.studio.layer0.toggle}
+          data-tip={`${t.studio.layer0.toggle}: ${H.layer0}`}
           onClick={layer0.onToggle}
         >
-          ▦
+          <Glyph name="layer0" size={24} />
         </button>
       )}
       <button
@@ -194,9 +196,9 @@ export function FloatingPill({
         onClick={onUndo}
         disabled={!canUndo}
         aria-label={t.studio.undo}
-        title={t.studio.undo}
+        data-tip={`${t.studio.undo}: ${H.undo}`}
       >
-        ↶
+        <Glyph name="undo" size={24} />
       </button>
       <button
         type="button"
@@ -204,9 +206,9 @@ export function FloatingPill({
         onClick={onRedo}
         disabled={!canRedo}
         aria-label={t.studio.redo}
-        title={t.studio.redo}
+        data-tip={`${t.studio.redo}: ${H.redo}`}
       >
-        ↷
+        <Glyph name="redo" size={24} />
       </button>
       <button
         type="button"
@@ -218,9 +220,9 @@ export function FloatingPill({
           })
         }
         aria-label={t.studio.swapHand}
-        title={t.studio.swapHand}
+        data-tip={`${t.studio.swapHand}: ${H.swapHand}`}
       >
-        ⇄
+        <Glyph name="swap" />
       </button>
 
       {open && (

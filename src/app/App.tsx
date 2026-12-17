@@ -21,7 +21,12 @@ import {
   saveLayoutMode,
   saveProfile,
   saveRegister,
+  loadTheme,
+  saveTheme,
 } from '../storage/preferences';
+import type { ThemeChoice } from '../core/ui/theme';
+import { Tooltips } from '../ui/Tooltips';
+import { applyTheme, followDevice } from './theme';
 import { db } from '../storage/db';
 import { isDemoMode, resetDemoDatabase, saveDemoMode } from '../storage/demoMode';
 import { seedSamplesIfEmpty } from '../storage/samples';
@@ -44,11 +49,22 @@ export function App() {
   const [register, setRegister] = useState<Register>(loadRegister);
   const [profile, setProfile] = useState<StoredProfile | null>(loadProfile);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
   const [copilotCount, setCopilotCount] = useState(0);
   const onCopilotCount = useCallback((n: number) => setCopilotCount(n), []);
   // Demo Mode is fixed for the life of the page: db.ts already opened its database.
   const [demo] = useState(isDemoMode);
   const [demoReady, setDemoReady] = useState(!demo);
+
+  // Day, night or automatic; automatic follows the device as it changes.
+  useEffect(() => {
+    applyTheme(theme);
+    return followDevice(theme);
+  }, [theme]);
+  const changeTheme = (next: ThemeChoice) => {
+    setTheme(next);
+    saveTheme(next);
+  };
 
   // The demo workspace always starts with the examples (again after a reset).
   useEffect(() => {
@@ -119,7 +135,10 @@ export function App() {
 
   return (
     <div className={styles.shell}>
+      <Tooltips />
       <TopBar
+        theme={theme}
+        onThemeChange={changeTheme}
         project={project}
         onBack={() => {
           setProject(null);
@@ -142,6 +161,8 @@ export function App() {
         <Settings
           answers={{ ...profile, hardware: mode, register }}
           onChange={applyAnswers}
+          theme={theme}
+          onThemeChange={changeTheme}
           onClose={() => setSettingsOpen(false)}
         />
       )}

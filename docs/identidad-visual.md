@@ -5,8 +5,9 @@ una dirección propia el 17-12-2026, en vez de las tres de `docs/estilo-propuest
 
 Vista previa: `docs/identidad-visual/vista-previa.png` (maqueta del ícono, la paleta y su
 proporción en la interfaz; no es una captura de la app). Ícono: `docs/identidad-visual/icono-512.png`.
-Animación: `docs/identidad-visual/icono-animado.gif`. Pantalla del Estudio con la paleta clara:
-`docs/identidad-visual/pantalla-estudio.png` (maqueta, no captura).
+Animación: `docs/identidad-visual/icono-animado.gif`. Pantalla del Estudio en sus dos versiones:
+`docs/identidad-visual/pantalla-estudio-dia.png` y `docs/identidad-visual/pantalla-estudio-noche.png`
+(maquetas, no capturas; los dibujos de los paneles son de ejemplo).
 
 ## Pedido de Omar
 - **Ícono:** una plumilla G de mangaka (corrección del mismo día: no una pluma de ave), de la que
@@ -90,6 +91,48 @@ Tantō 5,3 a 6,6 · peligro 5,1 a 6,3 · Capa Cero 5,0 a 6,2. Todos pasan AA.
   una línea dorada fina, como el marco del ícono, con el ícono junto al nombre.
 - La página de dibujo es blanca sobre la mesa clara, con una sombra suave de luz de día.
 
+## Versión Noche
+Pedido de Omar (17-12-2026): una versión nocturna con la misma paleta. La mesa pasa a grafito, los
+paneles a papel en sombra y la plata a plata oscura; la página de dibujo sigue blanca, porque es la
+hoja real. El jade y el dorado se aclaran un poco para leerse sobre lo oscuro, y el prisma queda igual.
+
+| Variable | Día | Noche |
+|---|---|---|
+| `--bg` | `#e6e3dc` | `#141516` |
+| `--surface-1` / `--surface-2` | `#f3f1ec` / `#fbfaf7` | `#1c1e20` / `#25282a` |
+| `--border` | `#bdb9b0` | `#3d4143` |
+| `--text` / `--text-muted` | `#1c1e1f` / `#56534d` | `#ecebe6` / `#a8a59e` |
+| `--accent` | jade `#0f6e56` | jade claro (`--jade-light`) |
+| `--assistant` | `#8a4a12` | dorado claro (`--gold-light`) |
+| `--danger` | `#b3261e` | `#f2877d` |
+| `--layer0-text` | `#1f5fa8` | `#8cc4ff` |
+
+Contraste (WCAG) de noche: texto 12,4 a 15,3 · secundario 6,0 a 7,4 · jade 6,0 a 7,4 · dorado de
+Tantō 9,5 a 11,7 · peligro 6,0 a 7,4 · Capa Cero 8,1 a 10 · tinta sobre jade 7,7 y sobre dorado 8,0.
+Todos pasan AA.
+
+**Cómo se elige:** el botón de la barra superior (sol, luna o un círculo mitad lleno para Automática) pasa por
+Automática, Día y Noche; lo mismo está en Configuración › Apariencia. Automática sigue al equipo
+(modo oscuro del iPad o del PC) y cambia sola si el equipo cambia. La elección se guarda en el
+equipo y se aplica antes de pintar la pantalla, para que no parpadee. La barra del sistema cambia
+de color con el tema.
+
+## Herramientas con símbolos
+Pedido de Omar (17-12-2026): las herramientas se entienden mejor con un símbolo que con texto.
+- Pincel, goma, Capa Cero, perspectiva, regla, muñecos, boceto, deshacer, rehacer, encuadrar y
+  limpiar son ahora íconos (`src/ui/Glyph.tsx`, dibujados a mano en SVG, en el color del texto). Los
+  pinceles predefinidos muestran el trazo que hacen; formas y simetría, su forma.
+- **Etiqueta al pasar:** al dejar el puntero sobre un ícono aparece, tras un momento corto, una
+  etiqueta de papel con borde dorado: el nombre en negrita y qué hace (por ejemplo, «Tinta (2) ·
+  Para entintar: puntas finas y mucha respuesta a la presión»).
+- **Reacciona si se pasa de nuevo:** si se vuelve a pasar por el mismo ícono dentro de 8 s, la
+  etiqueta sale al tiro y el botón da un pulso suave en jade, para señalar su función. Con «menos
+  movimiento» el pulso es un contorno quieto.
+- **En el iPad (sin puntero):** mantener el dedo medio segundo sobre el ícono muestra la etiqueta sin
+  activar la herramienta; al soltar se oculta sola. Con teclado, aparece al llegar con Tab.
+- Los lectores de pantalla leen el nombre de cada ícono. La lógica (tiempos y posición) está en
+  `src/core/ui/tooltip.ts`, con pruebas.
+
 ## Ícono
 - **Forma:** cuadrado de esquinas redondeadas con un borde dorado metálico (brillo arriba a la
   izquierda, sombra fina adentro y afuera), como los íconos de apps de hoy.
@@ -144,9 +187,9 @@ dice cómo instalarlo sin guardarlo. Los PNG ya van en el repositorio.
 ## Pendiente
 - No hay pantalla de logros todavía; las clases de recompensa quedan listas para cuando exista.
 - Los colores de las ayudas sobre la hoja (selección, recorte, regla, muñecos) no cambiaron.
-- Probar a mano en el iPad y en PC: la interfaz clara en todas las pantallas (aquí no se pudo abrir
-  un navegador, así que solo hay maquetas), el ícono instalado, los botones dorados, Tantō, la
-  franja demo y la animación del ícono.
-- Revisar si algún botón secundario se ve apagado sobre los paneles claros; usan el color de la mesa.
+- Probar a mano en el iPad y en PC: las versiones Día y Noche en todas las pantallas (aquí no se pudo
+  abrir un navegador, así que solo hay maquetas), el ícono instalado, los botones dorados, Tantō,
+  la franja demo, la animación del ícono, las etiquetas de las herramientas y el toque largo.
+- Los símbolos son una primera versión; si alguno no se entiende, se cambia en `src/ui/Glyph.tsx`.
 - Los SVG del ícono pesan unos 220 KB cada uno por el detalle de la escena; si la barra superior
   se siente lenta en el iPad, se puede cambiar por el PNG.
