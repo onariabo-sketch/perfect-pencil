@@ -412,6 +412,18 @@
   font-size: 14px;
 }
 
+.figureCard {
+  max-height: 55%;
+  overflow-y: auto;
+}
+
+.figureRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
 .layer0Direction {
   color: var(--text-muted);
 }

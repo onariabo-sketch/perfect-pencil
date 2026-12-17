@@ -30,6 +30,18 @@ import { FloatingPill } from './FloatingPill';
 import { Layer0Controls, sceneLabel } from './Layer0Controls';
 import { PerspectiveControls } from './PerspectiveControls';
 import { RulerControls } from './RulerControls';
+import { MannequinControls } from './MannequinControls';
+import { MAX_FIGURES, newFigure, type BodyId, type Figure } from '../../core/studio/mannequin';
+import {
+  addFigure,
+  canAddFigure,
+  canAddMannequins,
+  figureBlock,
+  figuresOf,
+  openMannequinLayer,
+  putFigure,
+  removeFigure,
+} from '../../core/studio/mannequinLayer';
 import { defaultRuler, setAngleDegrees, withKind, type Ruler } from '../../core/studio/ruler';
 import { LayersPanel } from './LayersPanel';
 import { SceneContext } from './SceneContext';
@@ -133,6 +145,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     setLayer0On((on) => !on);
     setSelectedId(null);
     setPerspectiveOn(false);
+    setFiguresOn(false);
   };
 
   // Perspective assistant: guides and grid live on the «Perspectiva» layer, at the bottom of the page.
@@ -155,6 +168,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     }
     state.apply((d) => openPerspectiveLayer(d, P.layerName));
     setLayer0On(false);
+    setFiguresOn(false);
     setSelectedId(null);
     setPerspectiveOn(true);
     setBrush((b) => ({ ...b, tool: 'line' }));
@@ -200,6 +214,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     }
     setRuler(defaultRuler('straight', state.drawing));
     setPerspectiveOn(false);
+    setFiguresOn(false);
     setLayer0On(false);
     setSelectedId(null);
     setBrush((b) => (b.tool === 'brush' || b.tool === 'eraser' ? b : { ...b, tool: 'brush' }));
@@ -217,6 +232,76 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
         onRemove={() => setRuler(null)}
       />
     );
+
+  // 3D mannequins: posable reference figures on the «Muñecos» layer, near the bottom of the page.
+  const M = t.studio.mannequin;
+  const [figuresOn, setFiguresOn] = useState(false);
+  const [selectedFigure, setSelectedFigure] = useState<string | null>(null);
+  const figures = figuresOf(state.drawing);
+  const figure = figures.find((f) => f.id === selectedFigure) ?? null;
+  const baseScale = (state.drawing.height * 0.6) / 175;
+  const figureWarning = () => {
+    const blocked = figureBlock(state.drawing);
+    if (blocked) setToast(blocked === 'locked' ? M.locked : M.hidden);
+    return !!blocked;
+  };
+  const toggleFigures = () => {
+    if (figuresOn) {
+      setFiguresOn(false);
+      setSelectedFigure(null);
+      return;
+    }
+    if (!canAddMannequins(state.drawing)) {
+      setToast(M.full);
+      return;
+    }
+    state.apply((d) => openMannequinLayer(d, M.layerName));
+    setFiguresOn(true);
+    setRuler(null);
+    setPerspectiveOn(false);
+    setLayer0On(false);
+    setSelectedId(null);
+  };
+  /** A new figure from the library; each one stands a little to the right of the last. */
+  const addFromLibrary = (body: BodyId, from?: Figure) => {
+    if (!canAddFigure(state.drawing)) {
+      setToast(fill(M.tooMany, { n: String(MAX_FIGURES) }));
+      return;
+    }
+    if (figureWarning()) return;
+    const id = newId();
+    const n = figures.length;
+    state.apply((d) => {
+      const base = from ? { ...from, id } : newFigure(id, body, d);
+      const step = d.width * 0.12;
+      const placed = from ? { ...base, x: base.x + step, y: base.y } : { ...base, x: base.x + ((n % 5) - (n % 5 > 2 ? 5 : 0)) * step };
+      return addFigure(openMannequinLayer(d, M.layerName), placed);
+    });
+    setSelectedFigure(id);
+  };
+  const figureControls = (floating: boolean) => (
+    <MannequinControls
+      floating={floating}
+      figure={figure}
+      baseScale={baseScale}
+      canAdd={figures.length < MAX_FIGURES}
+      onAdd={(body) => addFromLibrary(body)}
+      onChange={(next, key) => {
+        if (figureWarning()) return;
+        state.apply((d) => putFigure(d, next), key);
+      }}
+      onDuplicate={() => figure && addFromLibrary('meso', figure)}
+      onRemove={() => {
+        if (!figure || figureWarning()) return;
+        state.apply((d) => removeFigure(d, figure.id));
+        setSelectedFigure(null);
+      }}
+      onDone={() => {
+        setFiguresOn(false);
+        setSelectedFigure(null);
+      }}
+    />
+  );
 
   const removeSelected = () => {
     if (!layer0 || !selected) return;
@@ -358,6 +443,15 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             >
               {R.toggle}
             </button>
+            <button
+              type="button"
+              className={`${styles.tool} ${figuresOn ? styles.active : ''}`}
+              aria-pressed={figuresOn}
+              onClick={toggleFigures}
+              title={M.label}
+            >
+              {M.toggle}
+            </button>
           </div>
           <BrushOptions brush={brush} onChange={setBrush} />
           <EditTools brush={brush} onChange={setBrush} />
@@ -394,6 +488,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
       {layer0Mode && !tablet && layer0Controls(false)}
       {perspectiveOn && !layer0Mode && !tablet && perspectiveControls(false)}
       {ruler && !layer0Mode && !perspectiveOn && !tablet && rulerControls(false)}
+      {figuresOn && !layer0Mode && !tablet && figureControls(false)}
 
       {confirmClear && (
         <div className={styles.notice} role="alertdialog" aria-label={t.studio.clear}>
@@ -440,6 +535,9 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             }
             ruler={ruler}
             onRuler={setRuler}
+            figureMode={figuresOn && !layer0Mode}
+            selectedFigure={selectedFigure}
+            onSelectFigure={setSelectedFigure}
             onBlocked={(reason) =>
               setToast(
                 fill(reason === 'locked' ? t.studio.layers.blockedLocked : t.studio.layers.blockedHidden, {
@@ -462,11 +560,13 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             layer0={paneling ? { on: layer0Mode, onToggle: toggleLayer0 } : undefined}
             perspective={{ on: perspectiveOn, onToggle: togglePerspective }}
             ruler={{ on: !!ruler, onToggle: toggleRuler }}
+            figures={{ on: figuresOn, onToggle: toggleFigures }}
           />
         )}
         {layer0Mode && tablet && layer0Controls(true)}
         {perspectiveOn && !layer0Mode && tablet && perspectiveControls(true)}
         {ruler && !layer0Mode && !perspectiveOn && tablet && rulerControls(true)}
+        {figuresOn && !layer0Mode && tablet && figureControls(true)}
         {toast && (
           <div className={styles.toast} role="status">
             {toast}
