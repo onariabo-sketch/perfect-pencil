@@ -23,6 +23,7 @@ import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { projectRepo } from '../../storage/projects';
 import { useAutosave } from '../vault/useAutosave';
+import { reportActivity } from './activity';
 
 type Steps = Pick<History, 'past' | 'future'>;
 
@@ -83,7 +84,10 @@ export function useDrawing(projectId: string, target: SheetTarget | undefined, t
     status,
     addStroke: (stroke: Stroke) => edit((d) => addStroke(d, stroke)),
     /** A stroke with its mirror image (symmetry): one undo step. */
-    addStrokes: (strokes: Stroke[]) => edit((d) => (strokes.length === 1 ? addStroke(d, strokes[0]!) : addStrokes(d, strokes))),
+    addStrokes: (strokes: Stroke[]) => {
+      reportActivity('stroke');
+      edit((d) => (strokes.length === 1 ? addStroke(d, strokes[0]!) : addStrokes(d, strokes)));
+    },
     /** Any other undoable change (move, warp, delete a selection…). */
     apply: (change: (d: Drawing) => Drawing, key: string | null = null) => edit(change, key),
     /** Empties the active layer. */
@@ -109,7 +113,10 @@ export function useDrawing(projectId: string, target: SheetTarget | undefined, t
       const next = setActiveLayer(value, id);
       if (next !== value) setValue(next);
     },
-    undo: () => travel(undoStep),
+    undo: () => {
+      if (steps.past.length > 0) reportActivity('undo');
+      travel(undoStep);
+    },
     redo: () => travel(redoStep),
     canUndo: steps.past.length > 0,
     canRedo: steps.future.length > 0,

@@ -90,6 +90,7 @@ Revisión completa con Pepe el 11-12-2026: ya no queda ninguna fila en "¿?". Lo
 | Onboarding reformulado según `docs/onboarding-propuesta.md` (6 preguntas; idioma y Tamagotchi pasan a Configuración). Mover el Tamagotchi fuera del cuestionario cambia la especificación: avisar a Omar | B |
 | Arquitectura de Tantō en 4 capas según `docs/tanto-ia-pequena.md` (video: capas 1, 2 y 4; demo: capa 3 con IA pequeña en PC). Agregar un modelo o librería sigue pidiendo permiso | B |
 | La dirección de arte del Tamagotchi (2.5) se decide junto con el estilo visual (3.1) | B |
+| Tamagotchi (17-12-2026, elegido por Omar): la plumilla G del ícono con cara de tinta y 5 estados en el panel de Tantō. Bromas solo con Tamagotchi + registro informal, sobre la obra o la rutina del estudio, máximo una cada 10 min, nunca mientras dibujas ni en Modo Sigilo. Sin gestos de cariño. Se activa en el cuestionario y en Configuración | B |
 | Prueba en tablet real (3.4): se hace el 12-12-2026 | Instrucción de trabajo |
 
 ## Negocio

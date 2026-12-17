@@ -601,6 +601,47 @@ export const esCL = {
     waiting: 'Genera planos o escenas para que el Tantō revise la obra.',
     silenced: 'El Tantō está en silencio porque descartaste 3 observaciones seguidas. Vuelve cuando lo llames.',
     summon: 'Llamar al Tantō',
+    companion: {
+      label: 'Tantō, compañero de taller',
+      moods: {
+        calm: 'tranquilo',
+        attentive: 'atento: tiene observaciones',
+        pleased: 'conforme: resolviste una observación',
+        teasing: 'bromeando sobre la obra',
+        quiet: 'en silencio',
+      },
+      closeTease: 'Ocultar la broma',
+      teases: {
+        undoStreak: [
+          'Van {n} deshacer seguidos en el mismo rato. Esa mano ya se la sabe de memoria; dale una pasada más y la seguimos.',
+          '{n} deshacer al hilo. La goma está pidiendo vacaciones.',
+        ],
+        flatTension: [
+          'Las escenas {from} a {to} están más planas que la mesa de dibujo. Algo tiene que reventar ahí.',
+          'De la {from} a la {to} no pasa nada; hasta los fondos se están quedando dormidos.',
+        ],
+        missingBeats: [
+          'A este arco le faltan piezas, como mueble armado sin instrucciones.',
+          'El arco viene con piezas sueltas. Después no digas que no te avisé.',
+        ],
+        missingBeat: [
+          'Al arco le falta una pieza, como mueble armado sin instrucciones.',
+          'Una pieza del arco anda perdida. Búscala antes de que la pise alguien.',
+        ],
+        dialogueOverflow: [
+          'Ese globo del plano {shot} trae más texto que contrato de arriendo. No cabe ni a empujones.',
+          'El plano {shot} habla más rápido que relator de fútbol. Hay que aliviarlo.',
+        ],
+        characterGap: [
+          '{name} salió a comprar pan en la escena {from} y volvió en la {to}. Harta fila en la panadería.',
+          '{name} se tomó vacaciones de la {from} a la {to}. ¿Le avisaste al resto del elenco?',
+        ],
+        characterGone: [
+          '{name} se fue después de la escena {last} y no dejó ni una nota. Ciérrale la puerta o déjala abierta a propósito.',
+          '{name} se esfumó en la escena {last}. Ni los fantasmas se van tan callados.',
+        ],
+      },
+    },
     indicator: 'Tantō: {n} observaciones',
     indicatorOne: 'Tantō: 1 observación',
     messages: {
@@ -681,7 +722,7 @@ export const esCL = {
       register: 'Cambia el tono, nunca el contenido de la crítica.',
       dialect: 'Más variantes pronto.',
       companion:
-        'Un pequeño acompañante que reaccionará a los hitos del estudio. Todavía no está disponible; tu respuesta queda guardada.',
+        'El Tantō se muestra como una pequeña plumilla que reacciona a tu obra. Con el registro informal, a veces bromea, solo sobre la obra. Puedes apagarlo en Configuración.',
     },
     disciplineHints: {
       manga: 'Curva Dramática: escenas sobre una curva de tensión.',
