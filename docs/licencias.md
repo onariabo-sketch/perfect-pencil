@@ -12,6 +12,8 @@ La versión queda fija porque el aspecto de los trazos guardados depende del cá
 
 Las dependencias que ya estaban (React, Dexie, @dnd-kit, Vite, Vitest y otras) son MIT o Apache 2.0.
 
+Las reglas de dibujo de la tarea 1.11 (recta, círculo y óvalo, con sus gestos) también son código propio, sin librerías.
+
 El selector de color de la tarea 1.10 (muestras, rueda, espectro, brillo y opacidad) también es código propio, sin librerías; los degradados de la rueda y el espectro son CSS del navegador. La paleta numerada son colores elegidos por nosotros.
 
 El asistente de perspectiva de la tarea 1.9 (detección de puntos de fuga, cuadrícula y ajuste de la línea) también es código propio, hecho con geometría básica, sin librerías.

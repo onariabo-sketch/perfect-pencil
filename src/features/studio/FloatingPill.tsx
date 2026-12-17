@@ -18,11 +18,13 @@ interface Props {
   layer0?: { on: boolean; onToggle: () => void };
   /** Perspective assistant toggle. */
   perspective?: { on: boolean; onToggle: () => void };
+  /** Drawing ruler toggle. */
+  ruler?: { on: boolean; onToggle: () => void };
 }
 
 /**
  * Tablet mode: one small floating bar with 5 tools (Brush, Eraser, Size and
- * colour, Undo, Redo), plus the perspective assistant and, in sequential-art
+ * colour, Undo, Redo), plus the perspective assistant, the ruler and, in sequential-art
  * projects, the Capa Cero toggle. The size and colour popover also holds the
  * brush presets and the edit tools (shapes, select, warp, picker, symmetry).
  * It can be dragged up and down and switched to the other hand.
@@ -38,6 +40,7 @@ export function FloatingPill({
   onPlacement,
   layer0,
   perspective,
+  ruler,
 }: Props) {
   const [open, setOpen] = useState(false);
   const drag = useRef<{
@@ -129,6 +132,18 @@ export function FloatingPill({
           onClick={perspective.onToggle}
         >
           ⟁
+        </button>
+      )}
+      {ruler && (
+        <button
+          type="button"
+          className={`${styles.pillButton} ${ruler.on ? styles.active : ''}`}
+          aria-pressed={ruler.on}
+          aria-label={t.studio.ruler.label}
+          title={t.studio.ruler.label}
+          onClick={ruler.onToggle}
+        >
+          📏
         </button>
       )}
       {layer0 && (

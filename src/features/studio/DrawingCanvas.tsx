@@ -35,6 +35,7 @@ import { fitPage, pageVisible, pinch, toPage, wheel, zoomAt, type Vec, type View
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { pagePerspective, perspectiveLayer, snapToPerspective } from '../../core/studio/perspective';
+import { dragRuler, gripAt, handles, partAt, pinchRuler, shownDegrees, snapToRuler, type Grip, type Ruler, type RulerPart } from '../../core/studio/ruler';
 import { applyView, clipStroke, drawStroke, HANDLE_RADIUS_PX, LayerStack, onlyAddedStroke, type PanelOverlay } from './render';
 import styles from './Studio.module.css';
 
@@ -88,7 +89,23 @@ interface Props {
   onCutRejected: (reason: 'shape' | 'panel') => void;
   /** A stroke was refused because the active layer is locked or hidden. */
   onBlocked: (reason: Exclude<DrawBlock, null>) => void;
+  /** Drawing ruler over the page (not part of the drawing), or null. */
+  ruler?: Ruler | null;
+  /** The ruler was moved, turned or resized on the canvas. */
+  onRuler?: (ruler: Ruler) => void;
 }
+
+/** A stroke starting this close to the ruler (screen px) follows it. */
+const RULER_REACH_PX = 36;
+/** How close a press must be to grab a ruler handle (screen px): pen and mouse, then finger. */
+const RULER_HANDLE_PX = 14;
+const RULER_TOUCH_PX = 28;
+const RULER_COLOR = '#8e44ad';
+
+/** The ruler being moved, turned or resized with one pointer, or with two fingers. */
+type RulerDrag =
+  | { kind: 'one'; pointerId: number; part: RulerPart; base: Ruler; from: Vec; touch: boolean; last: Vec }
+  | { kind: 'two'; ids: [number, number]; base: Ruler; from: [Vec, Vec]; now: Map<number, Vec> };
 
 /** Strokes shorter than this on screen are taps (select a panel in Capa Cero). */
 const TAP_PX = 10;
@@ -116,6 +133,8 @@ interface Live {
   /** Shape tool: the stroke is rebuilt from `origin` to the pointer on every move. */
   shape: ShapeKind | null;
   origin: Vec;
+  /** The ruler this stroke follows and where on it, or null for a free stroke. */
+  ruler: { ruler: Ruler; grip: Grip } | null;
 }
 
 /** A selection, move/scale/rotate or warp gesture in progress. */
@@ -164,6 +183,81 @@ interface Gesture {
   maxFingers: number;
   maxMove: number;
   last: [Vec, Vec] | null;
+}
+
+/** A sample of a stroke that follows the ruler, moved onto it (pressure and time kept). */
+const keepOnRuler = (l: Live, q: StrokePoint): StrokePoint => {
+  const on = snapToRuler(l.ruler!.ruler, l.ruler!.grip, q);
+  return { ...q, x: on.x, y: on.y };
+};
+
+/** Draws the ruler and its handles; `px` is one screen pixel in page units. */
+function drawRuler(ctx: CanvasRenderingContext2D, r: Ruler, px: number, page: { width: number; height: number }) {
+  ctx.save();
+  ctx.translate(r.cx, r.cy);
+  ctx.rotate(r.angle);
+  ctx.strokeStyle = RULER_COLOR;
+  ctx.fillStyle = RULER_COLOR;
+  ctx.setLineDash([]);
+  if (r.kind === 'straight') {
+    // The guide runs across the whole page; the bar shows the part with handles.
+    const far = Math.hypot(page.width, page.height) * 2;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 1 * px;
+    ctx.beginPath();
+    ctx.moveTo(-far, 0);
+    ctx.lineTo(far, 0);
+    ctx.stroke();
+    ctx.globalAlpha = 0.14;
+    ctx.fillRect(-r.rx, -14 * px, 2 * r.rx, 28 * px);
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 1 * px;
+    // Ticks every 20 screen px along the bar.
+    const step = 20 * px;
+    ctx.beginPath();
+    for (let x = 0, i = 0; x <= r.rx; x += step, i++) {
+      const h = (i % 5 === 0 ? 10 : 5) * px;
+      for (const sx of x === 0 ? [0] : [x, -x]) {
+        ctx.moveTo(sx, -14 * px);
+        ctx.lineTo(sx, -14 * px + h);
+      }
+    }
+    ctx.stroke();
+  } else {
+    ctx.globalAlpha = 0.14;
+    ctx.lineWidth = 24 * px;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r.rx, r.ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = 1.5 * px;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r.rx, r.ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-8 * px, 0);
+    ctx.lineTo(8 * px, 0);
+    ctx.moveTo(0, -8 * px);
+    ctx.lineTo(0, 8 * px);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // Handles, and the turn in degrees by the centre.
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 2 * px;
+  ctx.strokeStyle = RULER_COLOR;
+  ctx.fillStyle = '#ffffff';
+  for (const [part, at] of handles(r)) {
+    ctx.beginPath();
+    ctx.arc(at.x, at.y, (part === 'centre' ? 9 : 7) * px, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = RULER_COLOR;
+  ctx.font = `${12 * px}px system-ui, sans-serif`;
+  ctx.fillText(`${shownDegrees(r)}°`, r.cx + 14 * px, r.cy - 14 * px);
+  ctx.restore();
 }
 
 const point = (e: PointerEvent, rect: DOMRect): Vec => ({
@@ -237,6 +331,11 @@ export function DrawingCanvas(all: Props) {
   committed.current = drawing;
 
   const live = useRef<Live | null>(null);
+  const rulerDrag = useRef<RulerDrag | null>(null);
+  /** The ruler while it is being dragged (committed with onRuler when let go). */
+  const rulerPreview = useRef<Ruler | null>(null);
+  const rulerNow = (): Ruler | null =>
+    props.current.layer0Mode ? null : (rulerPreview.current ?? props.current.ruler ?? null);
   const touches = useRef(new Map<number, { now: Vec; start: Vec }>());
   const gesture = useRef<Gesture | null>(null);
   const panning = useRef<{ pointerId: number; last: Vec } | null>(null);
@@ -339,6 +438,8 @@ export function DrawingCanvas(all: Props) {
       ctx.arc(h.x, h.y, warpRadius(b.size, v.scale), 0, Math.PI * 2);
       ctx.stroke();
     }
+    const r = rulerNow();
+    if (r) drawRuler(ctx, r, px, d);
     ctx.restore();
   };
 
@@ -414,6 +515,11 @@ export function DrawingCanvas(all: Props) {
     setSelection(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawing.activeLayerId]);
+  // The ruler is drawn over the page; it moves without repainting the drawing.
+  useEffect(() => {
+    refreshUi();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all.ruler]);
   // The selection box follows the selection.
   useEffect(() => {
     refreshUi();
@@ -554,11 +660,12 @@ export function DrawingCanvas(all: Props) {
       for (const s of samples.length ? samples : [e]) {
         const page = toPage(v, point(s, rect));
         const p = l.stroke.pressure ? s.pressure : 1;
-        const raw = { x: page.x, y: page.y, p, t: Math.round(s.timeStamp - l.start) };
+        const at = l.ruler ? snapToRuler(l.ruler.ruler, l.ruler.grip, page) : page;
+        const raw = { x: at.x, y: at.y, p, t: Math.round(s.timeStamp - l.start) };
         l.pointer = raw;
         const pts = l.stroke.points;
         const next = l.pullRadius > 0 ? pull(pts[pts.length - 1]!, raw, l.pullRadius) : raw;
-        if (next) appendPoint(pts, next, step);
+        if (next) appendPoint(pts, l.ruler ? keepOnRuler(l, next) : next, step);
         pendingLatency.current.push(s.timeStamp);
       }
       if (l.mirror) l.mirror.points = mirrorStroke(l.stroke, props.current.drawing.width / 2, l.mirror.id).points;
@@ -615,7 +722,18 @@ export function DrawingCanvas(all: Props) {
         mirror: null,
         shape,
         origin: page,
+        ruler: null,
       };
+      // A free stroke that starts near the ruler follows it.
+      const r = !cut && !shape ? rulerNow() : null;
+      const grip = r ? gripAt(r, page, RULER_REACH_PX / v.scale) : null;
+      if (r && grip !== null) {
+        live.current.ruler = { ruler: r, grip };
+        const first = stroke.points[0]!;
+        const on = snapToRuler(r, grip, first);
+        stroke.points[0] = { ...first, x: on.x, y: on.y };
+        live.current.pointer = stroke.points[0]!;
+      }
       if (!cut && b.symmetry) {
         const mirror = mirrorStroke(stroke, d.width / 2, newId());
         const mpanel = d.layer0 ? panelAt(shapes, mirror.points[0]!) : undefined;
@@ -663,7 +781,7 @@ export function DrawingCanvas(all: Props) {
       if (l && commit && !l.cut && l.pullRadius > 0 && viewRef.current) {
         const pts = l.stroke.points;
         const step = MIN_STEP_PX / viewRef.current.scale;
-        for (const q of catchUp(pts[pts.length - 1]!, l.pointer, step)) appendPoint(pts, q, step);
+        for (const q of catchUp(pts[pts.length - 1]!, l.pointer, step)) appendPoint(pts, l.ruler ? keepOnRuler(l, q) : q, step);
         if (l.mirror) l.mirror.points = mirrorStroke(l.stroke, props.current.drawing.width / 2, l.mirror.id).points;
         paintLive();
       }
@@ -845,6 +963,81 @@ export function DrawingCanvas(all: Props) {
       return true;
     };
 
+    /**
+     * A press on the ruler moves it instead of drawing: its handles with any
+     * pointer, its edge with a finger when the pen draws. A second finger
+     * while one holds the ruler turns and resizes it with both.
+     */
+    const grabRuler = (e: PointerEvent, at: Vec): boolean => {
+      const v = viewRef.current;
+      const r = rulerNow();
+      if (!v || !r || live.current) return false;
+      const page = toPage(v, at);
+      const held = rulerDrag.current;
+      if (held) {
+        if (held.kind === 'one' && held.touch && e.pointerType === 'touch') {
+          const base = rulerPreview.current ?? held.base;
+          // Both fingers start from where they are now, on the ruler as it is now.
+          const firstNow = held.last;
+          rulerDrag.current = {
+            kind: 'two',
+            ids: [held.pointerId, e.pointerId],
+            base,
+            from: [firstNow, page],
+            now: new Map([
+              [held.pointerId, firstNow],
+              [e.pointerId, page],
+            ]),
+          };
+          return true;
+        }
+        return held.kind === 'two' && e.pointerType === 'touch';
+      }
+      if (e.pointerType === 'mouse' && e.button !== 0) return false;
+      const touch = e.pointerType === 'touch';
+      // A finger grabs the ruler's edge only when it isn't drawing (a pen is in use), and only as the first finger.
+      const body = touch && touches.current.size === 0 && !touchDraws(penSeen.current);
+      const part = partAt(r, page, (touch ? RULER_TOUCH_PX : RULER_HANDLE_PX) / v.scale, body);
+      if (!part) return false;
+      if (touch && touches.current.size > 0) return false;
+      rulerDrag.current = { kind: 'one', pointerId: e.pointerId, part, base: r, from: page, touch, last: page };
+      return true;
+    };
+
+    /** Follows a ruler drag; false when the pointer isn't one. */
+    const moveRuler = (e: PointerEvent): boolean => {
+      const drag = rulerDrag.current;
+      const v = viewRef.current;
+      if (!drag || !v) return false;
+      const page = toPage(v, point(e, el.getBoundingClientRect()));
+      if (drag.kind === 'one') {
+        if (drag.pointerId !== e.pointerId) return false;
+        drag.last = page;
+        rulerPreview.current = dragRuler(drag.base, drag.part, drag.from, page);
+      } else {
+        if (!drag.now.has(e.pointerId)) return false;
+        drag.now.set(e.pointerId, page);
+        const [a, b] = drag.ids;
+        rulerPreview.current = pinchRuler(drag.base, drag.from, [drag.now.get(a)!, drag.now.get(b)!]);
+      }
+      refreshUi();
+      return true;
+    };
+
+    /** Ends a ruler drag when its pointer (or one of its two fingers) lifts; false when it isn't one. */
+    const endRuler = (e: PointerEvent): boolean => {
+      const drag = rulerDrag.current;
+      if (!drag) return false;
+      const mine = drag.kind === 'one' ? drag.pointerId === e.pointerId : drag.now.has(e.pointerId);
+      if (!mine) return false;
+      rulerDrag.current = null;
+      const moved = rulerPreview.current;
+      rulerPreview.current = null;
+      if (moved) props.current.onRuler?.(moved);
+      refreshUi();
+      return true;
+    };
+
     const onDown = (e: PointerEvent) => {
       // Buttons floating over the canvas are not drawing surface.
       if (e.target instanceof Element && e.target.closest('[data-canvas-ui]')) return;
@@ -856,8 +1049,10 @@ export function DrawingCanvas(all: Props) {
       }
       const at = point(e, el.getBoundingClientRect());
 
-      // Capa Cero: grabbing a cut handle drags it instead of drawing.
       const v = viewRef.current;
+      if (grabRuler(e, at)) return;
+
+      // Capa Cero: grabbing a cut handle drags it instead of drawing.
       const base = props.current.drawing.layer0;
       const drawsHere = e.pointerType !== 'touch' || (touches.current.size === 0 && touchDraws(penSeen.current));
       if (props.current.layer0Mode && base && v && drawsHere && (e.pointerType !== 'mouse' || e.button === 0)) {
@@ -896,6 +1091,7 @@ export function DrawingCanvas(all: Props) {
         addSamples(e);
         return;
       }
+      if (moveRuler(e)) return;
       if (moveEdit(e)) return;
       if (props.current.brush.tool === 'warp' && e.pointerType !== 'touch' && viewRef.current) {
         hover.current = toPage(viewRef.current, point(e, el.getBoundingClientRect()));
@@ -934,6 +1130,7 @@ export function DrawingCanvas(all: Props) {
     };
 
     const onUp = (e: PointerEvent) => {
+      if (endRuler(e)) return;
       if (endEdit(e)) return;
       const drag = dragging.current;
       if (drag?.pointerId === e.pointerId) {

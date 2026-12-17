@@ -19,6 +19,7 @@ Revisión completa con Pepe el 11-12-2026: ya no queda ninguna fila en "¿?". Lo
 | Modo "doble pantalla" (PC + tableta con pantalla) | Después de la demo (rev. 11-12-2026) |
 | Estudio de Escena: 8 capas, 200 pasos de deshacer, presión, rechazo de palma (antes decía 100 pasos) | B (rev. 11-12-2026) |
 | Estabilizador de trazo | B — Omar pidió herramientas profesionales el 16-12-2026; hecho en la tarea 1.7 (antes C) |
+| Reglas de dibujo (tarea 1.11): la regla es una ayuda de la vista y no se guarda en el dibujo (sin campos nuevos ni cambios de respaldo); el trazo que empieza a menos de 36 px de pantalla la sigue, a la misma distancia a la que empezó; con lápiz en uso, un dedo mueve la regla y dos la giran y agrandan; diseño propio, sin copiar el de otra app | B — pedido por Omar el 17-12-2026 |
 | Selector de color (tarea 1.10): código propio, sin librerías; la opacidad elegida va en un campo opcional `opacity` de cada trazo (el color sigue en #rrggbb), y un trazo Redondo semitransparente se rellena como un solo contorno para que no se oscurezcan las uniones | B — pedido por Omar el 17-12-2026 |
 | Asistente de perspectiva (tarea 1.9): las líneas guía y la cuadrícula son trazos comunes en una capa «Perspectiva» al fondo de la página, sin campos nuevos en el archivo; se ocultan, borran y deshacen como cualquier trazo | B — pedido por Omar el 16-12-2026 |
 | Lista de proyectos con miniaturas y búsqueda | B (C6 original de Omar) |
