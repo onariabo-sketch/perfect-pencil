@@ -1,22 +1,23 @@
 // Generates the Perfect Pencil app icon: a rounded square with a gold border,
-// framing the finished last page of an invented manga on a desk at night,
-// seen from the author's seat. A silver manga G-pen nib with an engraved
-// (guilloché) pattern comes in from outside the frame and is finishing, in the
-// foreground, an invented signature in a romantic hand that turns into a
-// heartbeat and a heart. A prism hologram drifts over everything drawn on the
-// page, and distant coloured lights glow beyond it and reflect on the chrome of
-// the nib and on the wet ink.
+// framing a white drawing block on a desk in daylight, seen from the
+// author's seat, low and close, with the block's corner in the foreground and
+// the far side of the desk out of focus. On its top sheet, the finished last
+// page of an invented manga; in the foreground, a silver manga G-pen nib with
+// an engraved (guilloché) pattern is finishing an invented signature in a
+// romantic hand that turns into a heartbeat and a heart. Points of prism
+// light drift over everything drawn on the page, cross and fade, and their
+// colours catch on the chrome of the nib and on the wet ink.
 //
-// The scene is modelled in 3D (the page plane and a curled metal sheet for the
-// nib) and projected with a pinhole camera, so the perspective is real: the
-// page recedes to a vanishing point and the nib grows as it nears the viewer.
+// The scene is modelled in 3D (the block, the page plane and a curled metal
+// sheet for the nib) and projected with a pinhole camera, so the perspective
+// is real: the page recedes and the nib grows as it nears the viewer.
 //
 // Outputs (in public/):
 //   icon.svg, favicon.svg       static icon (rounded square, gold border)
 //   icon-maskable.svg           full-bleed square without the border (maskable)
-//   icon-animated.svg           same art with the lights flickering and a
-//                               reflection sweeping the nib, in CSS (stops
-//                               with reduced motion)
+//   icon-animated.svg           same art with the points of light drifting,
+//                               the reflections shimmering and a sweep on the
+//                               nib, in CSS (stops with reduced motion)
 //   PNGs for the PWA manifest   only if `@resvg/resvg-js` can be imported
 // With `--gif`, it also writes docs/identidad-visual/icono-animado.gif, which
 // needs `@resvg/resvg-js` and ImageMagick's `convert`. Neither is a project
@@ -45,11 +46,8 @@ const C = {
 
 const LOOP_SECONDS = 4; // one animation cycle
 const INK = '#121316';
-// The hologram's colours, saturated so the ink stays readable on paper, and
-// the width of one round of them (the drift moves one round per loop).
+// The hologram's colours, saturated so the ink stays readable on paper.
 const HOLO = ['#e0457b', '#e3a22b', '#1fb57f', '#2f8fe0', '#7d5be0'];
-// One round of colours, slanting up to the right.
-const HOLO_DIR = { x: 176.6, y: -93.9 };
 const f = (n) => Number(n.toFixed(1));
 const f2 = (n) => Number(n.toFixed(2));
 
@@ -83,17 +81,25 @@ function rng(seed) {
 
 // ---------------------------------------------------------------- camera
 //
-// World: the manga page lies in the plane z = 0 (x to the right, y up, z
-// toward the viewer); beyond its top edge, far away, the city's lights. The
-// nib tip touches the page at the origin.
+// World: the drawing block lies on the desk with its top sheet in the plane
+// z = 0 (x to the right, y away from the author, z up). The camera sits low
+// at the author's seat, close to the block's lower right corner, and rolls a
+// little, like a photo taken leaning over the desk. The nib tip touches the
+// page at the origin.
 
-const CAM = v3(0, -200, 380);
-const LOOK = v3(-80, 200, 0);
-const FOCAL = 420;
+const CAM = v3(160, -320, 300);
+const LOOK = v3(-180, 200, 0);
+const FOCAL = 560;
+const CAM_ROLL = 0.12;
 const FWD = norm(sub(LOOK, CAM));
-const RIGHT = norm(cross(FWD, v3(0, 1, 0)));
-const UP = cross(RIGHT, FWD);
-const CENTER = { x: 250, y: 240 };
+const [RIGHT, UP] = (() => {
+  const r = norm(cross(FWD, v3(0, 0, 1)));
+  const u = cross(r, FWD);
+  const c = Math.cos(CAM_ROLL);
+  const s = Math.sin(CAM_ROLL);
+  return [add(mul(r, c), mul(u, s)), add(mul(u, c), mul(r, -s))];
+})();
+const CENTER = { x: 290, y: 192 }; // off centre, to frame the block's corner
 const PAGE_TOP = 600;
 
 function project(p) {
@@ -203,22 +209,20 @@ function edgePoint(out, inn) {
 
 // ---------------------------------------------------------------- lights
 
-// Distant lights beyond the page: the city at night, out of focus. Their
-// colours are the brand's prism plus gold and jade. `at` is where each one
-// sits on screen and `dist` how far away it is; `amp` and `speed` drive the
-// flicker (speed is cycles per loop, so the GIF loops without a seam).
+// The hologram's glow, caught as coloured streaks on the chrome of the nib
+// and on the wet ink. `p` is the direction each glow comes from; `amp` and
+// `speed` drive a gentle shimmer (speed is cycles per loop, so the GIF loops
+// without a seam).
 const LIGHTS = [
-  { at: [46, 96], dist: 9000, color: '#ff8fab', r: 20, amp: 0.55, speed: 1, phase: 0.1 },
-  { at: [122, 58], dist: 12000, color: '#ffcf7a', r: 24, amp: 0.25, speed: 1, phase: 0.55 },
-  { at: [84, 126], dist: 15000, color: '#7cc8ff', r: 15, amp: 0.6, speed: 2, phase: 0.3 },
-  { at: [196, 40], dist: 11000, color: '#9cf2c6', r: 17, amp: 0.45, speed: 1, phase: 0.8 },
-  { at: [26, 46], dist: 14000, color: '#b79bff', r: 14, amp: 0.6, speed: 2, phase: 0.05 },
-  { at: [158, 94], dist: 18000, color: '#f7c873', r: 11, amp: 0.35, speed: 1, phase: 0.35 },
-  { at: [262, 28], dist: 16000, color: '#3fb894', r: 12, amp: 0.5, speed: 1, phase: 0.65 },
-].map((l) => ({ ...l, p: unproject(l.at[0], l.at[1], l.dist) }));
+  { color: '#ff8fab', p: v3(-0.7, 1, 0.3), amp: 0.5, speed: 1, phase: 0.1 },
+  { color: '#ffcf7a', p: v3(-0.3, 1, 0.45), amp: 0.25, speed: 1, phase: 0.55 },
+  { color: '#7cc8ff', p: v3(0.1, 1, 0.3), amp: 0.55, speed: 2, phase: 0.3 },
+  { color: '#9cf2c6', p: v3(-0.5, 1, 0.6), amp: 0.45, speed: 1, phase: 0.8 },
+  { color: '#b79bff', p: v3(0.3, 1, 0.5), amp: 0.55, speed: 2, phase: 0.05 },
+];
 
-// Key light: the desk lamp, above and behind the author's left shoulder.
-const KEY = norm(v3(-0.5, -0.35, 0.8));
+// Key light: daylight from a window, beyond the block and to the left.
+const KEY = norm(v3(-0.45, 0.55, 0.7));
 
 // ---------------------------------------------------------------- the nib
 
@@ -226,7 +230,7 @@ const KEY = norm(v3(-0.5, -0.35, 0.8));
 // G-pen's long point, the shoulder notches, then the body that leaves the
 // frame. Units match the world.
 const NIB_LEN = 520;
-const NIB_SCALE = 1.5; // the nib is drawn larger than life next to the ink
+const NIB_SCALE = 1.1; // the nib is drawn larger than life next to the ink
 function halfWidth(u) {
   u /= NIB_SCALE;
   const k = [
@@ -255,12 +259,14 @@ const CURL = 58 * NIB_SCALE; // radius of the sheet's curl: the nib's rounded ba
 const THICK = 2.6; // metal thickness, seen on the edges
 
 // Nib frame: AXIS from the tip toward the holder, SIDE across, TOP out of
-// the convex back. Rolled so the viewer sees the engraved back.
-// Up and to the right on screen, and toward the viewer.
-const AXIS = norm(add(add(mul(RIGHT, 0.55), mul(UP, 0.85)), mul(FWD, -0.2)));
+// the convex back. The pen is held as the author would hold it: leaning to
+// the right, up from the page and a little toward the author, with its
+// engraved back turned toward the viewer and then rolled a little.
+const AXIS = norm(v3(0.5, 0, 0.86));
 const ROLL = 0.3; // radians around the axis
 const SIDE = (() => {
-  const s0 = norm(cross(v3(0, 0, 1), AXIS));
+  const toCam = norm(sub(CAM, v3(0, 0, 0)));
+  const s0 = norm(cross(AXIS, toCam));
   const t0 = norm(cross(s0, AXIS));
   return norm(add(mul(s0, Math.cos(ROLL)), mul(t0, Math.sin(ROLL))));
 })();
@@ -286,15 +292,15 @@ function nibNormal(u, v) {
 }
 
 // Chrome: what the metal reflects. The world's up is +z (out of the desk);
-// +y runs away from the author toward the window and the night beyond.
+// +y runs away from the author toward the window.
 function environment(r) {
-  // Below: the lit page and desk, warm and fairly bright. Above: a dark
-  // room, a little lighter overhead. Toward the window, a band of city glow
-  // at the horizon; the desk lamp as a broad soft lobe.
-  let lum = r.z < 0 ? mix(0.46, 0.3, clamp(-r.z)) : mix(0.12, 0.26, Math.pow(clamp(r.z), 0.8));
-  lum += 0.6 * Math.exp(-Math.pow((r.z - 0.04) / 0.08, 2)) * clamp(r.y + 0.4);
-  lum += 0.5 * Math.pow(clamp(dot(r, KEY)), 5);
-  return lum;
+  // Below: the white page and the pale desk in daylight. At the horizon, a
+  // dark band (the far side of the room), which gives the chrome its
+  // contrast. Above: the room, lighter toward the window.
+  let lum = r.z < 0 ? mix(0.74, 0.6, clamp(-r.z)) : mix(0.42, 0.5, clamp(r.z));
+  lum -= 0.42 * Math.exp(-Math.pow((r.z - 0.06) / 0.1, 2));
+  lum += 0.55 * Math.pow(clamp(dot(r, KEY)), 6);
+  return clamp(lum);
 }
 
 const SILVER_DARK = [24, 30, 34];
@@ -309,7 +315,7 @@ function shadeMetal(p, n, underside = false) {
   lum = clamp(lum + key);
   if (underside) lum *= 0.45;
   const c = SILVER_DARK.map((d, i) => mix(d, SILVER_LIGHT[i], lum));
-  // A faint cool tint from the night sky.
+  // A faint cool tint from the window daylight.
   return rgb([c[0] * 0.97, c[1] * 0.99, c[2] * 1.02]);
 }
 
@@ -364,7 +370,7 @@ function nibGeometry() {
   return faces;
 }
 
-/** Along the nib, the line where the curl reflects the street lamp. */
+/** Along the nib, the line where the curl reflects the window. */
 function reflectionLine(dir, sharp) {
   const out = [];
   for (let i = 0; i <= 80; i++) {
@@ -388,7 +394,7 @@ function reflectionLine(dir, sharp) {
 }
 
 /**
- * A distant light's reflection in the chrome: a thin coloured line running
+ * A coloured point of light reflected in the chrome: a thin coloured line running
  * along the curl, brightest where the light "lands" on the metal. The lights
  * sit up and to the left, so their lines gather on the side of the curl that
  * faces them, each at its own place across the nib.
@@ -483,9 +489,9 @@ function nibOutline() {
   return poly([...left, ...right.reverse()]);
 }
 
-/** The nib's shadow on the page, from the lamp. */
+/** The nib's shadow on the page, from the window light. */
 function nibShadow() {
-  const d = mul(KEY, -1); // the way the lamp light travels
+  const d = mul(KEY, -1); // the way the window light travels
   const onPage = (p) => {
     const t = -p.z / d.z;
     return project(add(p, mul(d, t)));
@@ -502,16 +508,19 @@ function nibShadow() {
 
 // ---------------------------------------------------------------- the page
 //
-// The last page of a manga, finished and inked, lying on the author's desk
-// and seen from the author's seat: its lower right corner fills the frame,
-// the far edge recedes toward the night beyond. Page coordinates are the
-// plane's (x, y): the page runs from PAGE.left to PAGE.right and from
-// PAGE.bottom to PAGE.top, and the signature sits in the bottom margin, the
-// part nearest the viewer.
+// The last page of a manga, finished and inked, on the top sheet of a white
+// drawing block that lies on the author's desk. Seen from the author's seat,
+// low and close, the block's lower right corner points at the viewer and its
+// edges show the stack of sheets and the jade backing board. Page
+// coordinates are the plane's (x, y): the sheet runs from PAGE.left to
+// PAGE.right and from PAGE.bottom to PAGE.top, and the signature sits in the
+// bottom margin, the part nearest the viewer.
 
 const W = (x, y, z = 0) => project(v3(x, y, z));
-const PAGE = { left: -700, right: 96, bottom: -94, top: PAGE_TOP };
-const FOLD = 40; // size of the folded corner
+const PAGE = { left: -700, right: 62, bottom: -84, top: PAGE_TOP };
+const STACK = 22; // thickness of the block's sheets
+const BOARD = 4; // the backing board under them
+const DESK = -STACK - BOARD; // height of the desk's surface
 const P2 = (x, y, z = 0) => v3(x, y, z);
 const planePoly = (pts, z = 0.4) => poly(clipProject(pts.map((p) => P2(p.x, p.y, z))));
 const planeLine = (pts, z = 0.4) => line(pts.map((p) => W(p.x, p.y, z)));
@@ -523,13 +532,15 @@ const scaleAt = (x, y) => {
   return (Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(c.x - a.x, c.y - a.y)) / 2;
 };
 
-// Panels of the page, in page coordinates. Each panel's drawing is written in
-// its own (u, v) units: u to the right, v down from the panel's top left.
+// Panels of the page, in page coordinates: a wide establishing panel at the
+// top, two beats in the middle and the large closing panel nearest the
+// viewer. Each panel's drawing is written in its own (u, v) units: u to the
+// right, v down from the panel's top left.
 const PANELS = {
-  sky: { x0: -560, x1: 70, y0: 430, y1: 570 },
-  eye: { x0: -560, x1: -180, y0: 240, y1: 420 },
-  spark: { x0: -170, x1: 70, y0: 240, y1: 420 },
-  last: { x0: -560, x1: 70, y0: 60, y1: 230 },
+  sky: { x0: -560, x1: 40, y0: 455, y1: 580 },
+  eye: { x0: -560, x1: -160, y0: 305, y1: 440 },
+  spark: { x0: -150, x1: 40, y0: 305, y1: 440 },
+  last: { x0: -560, x1: 40, y0: 60, y1: 290 },
 };
 
 /** Flattens a path of absolute M, L, H, V, Q, C and Z commands into point lists. */
@@ -606,15 +617,55 @@ const ellipse = (cx, cy, rx, ry, rot = 0, n = 16) =>
     return `${f2(cx + ex * Math.cos(rot) - ey * Math.sin(rot))} ${f2(cy + ex * Math.sin(rot) + ey * Math.cos(rot))}`;
   }).join(' L') + ' Z';
 
+/** Signed area of a polygon (any orientation convention). */
+const area = (pts) => pts.reduce((a, p, i) => {
+  const q = pts[(i + 1) % pts.length];
+  return a + p.x * q.y - q.x * p.y;
+}, 0) / 2;
+/** Every filled shape wound the same way, so overlapping shapes add up. */
+const wound = (pts) => (area(pts) < 0 ? [...pts].reverse() : pts);
+
+/** A pen line that swells in the middle and thins to a point at both ends. */
+function inkLine(d, w, a = 0.3, b = 0.35) {
+  const out = [];
+  for (const s of flatten(d)) {
+    // Even out the points so the width changes smoothly.
+    const pts = [s.pts[0]];
+    for (const p of s.pts.slice(1)) {
+      const q = pts[pts.length - 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(p.x - q.x, p.y - q.y) / 3));
+      for (let k = 1; k <= n; k++) pts.push({ x: q.x + ((p.x - q.x) * k) / n, y: q.y + ((p.y - q.y) * k) / n });
+    }
+    const n = pts.length - 1;
+    const widths = pts.map((_, i) => {
+      const t = i / n;
+      return w * Math.pow(clamp(Math.min(1, t / a, (1 - t) / b)), 0.7) + 0.15;
+    });
+    out.push(ribbon(pts, widths));
+  }
+  return out;
+}
+
 /**
  * A panel's drawing, projected: `fills` (black), `whites` (paper-white fills
- * drawn over the black, outlined) and `strokes` (pen lines, `w` page units).
+ * drawn over the black, outlined), `over` (black fills drawn over the white
+ * ones), `inks`, `whiteInks` and `overInks` (tapered pen lines, `w` page
+ * units at their widest) and `strokes` (even pen lines; `back` ones go under
+ * the white shapes).
  */
-function panelArt(panel, { fills = [], whites = [], strokes = [] }) {
+function panelArt(panel, { fills = [], whites = [], over = [], overInks = [], inks = [], whiteInks = [], strokes = [] }) {
   const map = (p) => W(panel.x0 + p.x, panel.y1 - p.y, 0.4);
-  const out = { fill: [], white: [], strokes: [], back: [] };
-  for (const d of fills) for (const s of flatten(d)) out.fill.push(poly(s.pts.map(map)));
-  for (const d of whites) for (const s of flatten(d)) out.white.push(poly(s.pts.map(map)));
+  const out = { fill: [], white: [], over: [], strokes: [], back: [] };
+  const shapes = (list) => list.flatMap((d) => flatten(d).map((s) => s.pts));
+  for (const pts of [...shapes(fills), ...inks.flatMap(({ d, w, a, b }) => inkLine(d, w, a, b))]) {
+    out.fill.push(poly(wound(pts).map(map)));
+  }
+  for (const pts of [...shapes(whites), ...whiteInks.flatMap(({ d, w, a, b }) => inkLine(d, w, a, b))]) {
+    out.white.push(poly(wound(pts).map(map)));
+  }
+  for (const pts of [...shapes(over), ...overInks.flatMap(({ d, w, a, b }) => inkLine(d, w, a, b))]) {
+    out.over.push(poly(wound(pts).map(map)));
+  }
   for (const { d, w, back = false } of strokes) {
     for (const s of flatten(d)) {
       const p0 = s.pts[0];
@@ -631,24 +682,27 @@ function skyArt() {
   const fills = [];
   const whites = [];
   const strokes = [];
+  const pw = PANELS.sky.x1 - PANELS.sky.x0;
+  const ph = PANELS.sky.y1 - PANELS.sky.y0;
   // Screentone sky: dots that grow toward the top.
   const dots = [];
-  for (let v = 5; v < 72; v += 8) {
-    for (let u = 4 + ((v / 8) % 2) * 4; u < 626; u += 8) {
-      const r = 0.5 + 2.2 * Math.pow(1 - v / 72, 1.3);
-      if (r > 0.8) dots.push(`M${f(u - r)} ${v} L${u} ${f(v - r)} L${f(u + r)} ${v} L${u} ${f(v + r)} Z`);
+  const top = ph * 0.55;
+  for (let v = 5; v < top; v += 9) {
+    for (let u = 4 + ((v / 9) % 2) * 4.5; u < pw - 4; u += 9) {
+      const r = 0.5 + 2.4 * Math.pow(1 - v / top, 1.3);
+      if (r > 0.9) dots.push(`M${f(u - r)} ${v} L${u} ${f(v - r)} L${f(u + r)} ${v} L${u} ${f(v + r)} Z`);
     }
   }
   fills.push(dots.join(' '));
   // Crescent moon.
   const moon = [];
   for (let k = 0; k <= 24; k++) {
-    const a = -Math.PI / 2 + (k / 24) * Math.PI * 2 * 0.5;
-    moon.push(`${f2(520 + 30 * Math.cos(a - Math.PI))} ${f2(48 + 30 * Math.sin(a - Math.PI))}`);
+    const a = Math.PI / 2 + (k / 24) * Math.PI;
+    moon.push(`${f2(520 + 26 * Math.cos(a))} ${f2(40 + 26 * Math.sin(a))}`);
   }
   for (let k = 24; k >= 0; k--) {
-    const a = -Math.PI / 2 + (k / 24) * Math.PI;
-    moon.push(`${f2(510 + 26 * Math.cos(a + Math.PI) * 0.55)} ${f2(48 + 30 * Math.sin(a + Math.PI) * -1)}`);
+    const a = Math.PI / 2 + (k / 24) * Math.PI;
+    moon.push(`${f2(520 + 14 * Math.cos(a))} ${f2(40 + 26 * Math.sin(a))}`);
   }
   whites.push(`M${moon.join(' L')} Z`);
   // Towers along the bottom, with a few windows lit.
@@ -656,12 +710,11 @@ function skyArt() {
   let u = 0;
   const towers = [];
   const windows = [];
-  const pw = PANELS.sky.x1 - PANELS.sky.x0;
   while (u < pw - 20) {
     const w = Math.min(26 + rand() * 40, pw - u);
-    const h = 40 + rand() * 70;
-    towers.push(`M${f(u)} 140 L${f(u)} ${f(140 - h)} L${f(u + w)} ${f(140 - h)} L${f(u + w)} 140 Z`);
-    for (let wy = 140 - h + 8; wy < 130; wy += 11) {
+    const h = 34 + rand() * 60;
+    towers.push(`M${f(u)} ${ph} L${f(u)} ${f(ph - h)} L${f(u + w)} ${f(ph - h)} L${f(u + w)} ${ph} Z`);
+    for (let wy = ph - h + 8; wy < ph - 10; wy += 11) {
       for (let wx = u + 5; wx < u + w - 6; wx += 9) {
         if (rand() < 0.35) windows.push(`M${f(wx)} ${f(wy)} L${f(wx + 4)} ${f(wy)} L${f(wx + 4)} ${f(wy + 5)} L${f(wx)} ${f(wy + 5)} Z`);
       }
@@ -670,29 +723,38 @@ function skyArt() {
   }
   fills.push(towers.join(' '));
   whites.push(windows.join(' '));
-  strokes.push({ d: `M0 140 L${pw} 140`, w: 1.4 });
   return panelArt(PANELS.sky, { fills, whites, strokes });
 }
 
-/** Close-up of an eye: lid, lashes, an iris with highlights, a tear, hair. */
+/** Close-up of her eye: a winged lid, a dark iris with highlights, a tear. */
 function eyeArt() {
   const fills = [
-    ellipse(200, 90, 31, 33),
-    'M104 86 Q200 10 298 72 L304 60 Q200 -4 96 74 Z',
-    'M292 70 L322 52 L300 74 Z M284 62 L306 36 L294 66 Z M274 54 L290 26 L284 58 Z',
+    ellipse(232, 80, 30, 34),
+    // The upper lid, a thick band of lashes.
+    'M128 76 C168 34 262 24 334 50 L338 60 C266 38 178 46 138 82 Z',
   ];
-  const whites = [ellipse(214, 74, 10, 8, -0.4), ellipse(186, 110, 5, 4), 'M150 128 Q140 146 150 156 Q160 146 150 128 Z'];
-  const strokes = [
-    { d: circle(200, 90, 20, 24), w: 1.2 },
-    { d: 'M122 110 Q200 142 274 100', w: 2.2 },
-    { d: 'M126 30 Q200 2 282 22', w: 5 },
-    { d: 'M0 20 C60 46 110 -6 170 40', w: 1.6 },
-    { d: 'M0 44 C50 70 96 20 140 60', w: 1.6 },
-    { d: 'M20 0 C70 30 140 -8 200 18', w: 1.4 },
-    { d: 'M0 70 C40 92 70 58 100 90', w: 1.4 },
-    { d: 'M300 150 Q320 120 340 132', w: 1.2 },
+  const inks = [
+    { d: 'M322 50 Q340 40 354 26', w: 4.5, a: 0.1, b: 0.8 },
+    { d: 'M330 58 Q348 54 362 44', w: 3.5, a: 0.1, b: 0.8 },
+    { d: 'M142 74 Q128 70 116 74', w: 3, a: 0.1, b: 0.8 },
+    { d: 'M150 104 Q222 128 304 98', w: 2.6 },
+    { d: 'M176 112 L170 120 M206 118 L202 127 M268 112 L272 121', w: 1.4, a: 0.1, b: 0.7 },
+    { d: 'M150 20 Q232 0 316 18', w: 5.5 },
+    { d: 'M0 14 C60 40 110 -2 172 34', w: 4.2 },
+    { d: 'M0 40 C50 66 96 22 140 58', w: 3.6 },
+    { d: 'M24 0 C70 26 140 -8 204 12', w: 3 },
+    { d: 'M0 70 C40 92 72 60 106 88', w: 3.2 },
+    { d: 'M372 0 C362 40 384 80 370 135', w: 3 },
+    { d: 'M392 0 C384 50 400 90 392 135', w: 2.6 },
   ];
-  return panelArt(PANELS.eye, { fills, whites, strokes });
+  const whites = [
+    ellipse(244, 64, 10.5, 8, -0.4),
+    ellipse(220, 98, 4.5, 3.5),
+    'M168 116 Q158 134 168 146 Q178 134 168 116 Z',
+  ];
+  const whiteInks = [{ d: 'M208 98 Q232 112 256 96', w: 3.2 }];
+  const strokes = [{ d: circle(232, 80, 17, 24), w: 0.9, back: true }];
+  return panelArt(PANELS.eye, { fills, whites, inks, whiteInks, strokes });
 }
 
 /** A beat of emotion: focus lines toward a four-point sparkle. */
@@ -708,7 +770,7 @@ function sparkArt() {
   const wedges = [];
   for (let k = 0; k < 48; k++) {
     const a = (k / 48) * 2 * Math.PI + rand() * 0.05;
-    const r0 = 42 + rand() * 24;
+    const r0 = 38 + rand() * 22;
     const w = 0.01 + rand() * 0.018;
     const p = (r, t) => `${f(cx + r * Math.cos(t))} ${f(cy + r * Math.sin(t))}`;
     wedges.push(`M${p(r0, a)} L${p(reach(a - w), a - w)} L${p(reach(a + w), a + w)} Z`);
@@ -716,57 +778,138 @@ function sparkArt() {
   fills.push(wedges.join(' '));
   const star = (x, y, r) =>
     `M${x} ${y - r} Q${x + r * 0.12} ${y - r * 0.12} ${x + r} ${y} Q${x + r * 0.12} ${y + r * 0.12} ${x} ${y + r} Q${x - r * 0.12} ${y + r * 0.12} ${x - r} ${y} Q${x - r * 0.12} ${y - r * 0.12} ${x} ${y - r} Z`;
-  const whites = [star(cx, cy, 30), star(cx + 34, cy - 26, 9), star(cx - 30, cy + 30, 6)];
-  return panelArt(PANELS.spark, { fills, whites, strokes: [] });
+  const whites = [star(cx, cy, 28), star(cx + 32, cy - 24, 9), star(cx - 28, cy + 28, 6)];
+  return panelArt(PANELS.spark, { fills, whites });
 }
 
+/** Moves every point of an absolute path (pairs of numbers) by (dx, dy). */
+function shift(d, dx, dy) {
+  let k = 0;
+  return d.replace(/-?\d*\.?\d+(?:e-?\d+)?/g, (n) => String(f2(Number(n) + (k++ % 2 ? dy : dx))));
+}
+
+/**
+ * The closing panel: the two of them on a hill, holding hands in silhouette
+ * against a rising moon, under the branch of a tree, with petals carried by
+ * the wind. The sky is pen hatching that opens into a halo around the moon.
+ */
 function lastArt() {
   const pw = PANELS.last.x1 - PANELS.last.x0;
+  const moon = { x: 430, y: 112, r: 96 };
   const strokes = [];
-  // Evening sky in pen hatching, thinning out toward the horizon.
-  for (let v = 10; v < 84; v += 8) {
-    const gap = 330 + (v * 1.7) % 90;
-    strokes.push({ d: `M0 ${v} L${pw} ${v}`, w: 0.8, back: true });
+  // Hatched sky: heavier lines at the top, lighter toward the horizon, each
+  // broken where it would cross the moon's halo.
+  for (let v = 5; v < 196; v += 5.5) {
+    const w = 0.35 + 1.7 * Math.pow(1 - v / 196, 1.5);
+    const halo = moon.r + 16 + 10 * Math.sin(v * 0.7);
+    const dy = v - moon.y;
+    if (Math.abs(dy) < halo) {
+      const dx = Math.sqrt(halo * halo - dy * dy);
+      strokes.push({ d: `M0 ${f(v)} L${f(moon.x - dx)} ${f(v)} M${f(moon.x + dx)} ${f(v)} L${pw} ${f(v)}`, w, back: true });
+    } else strokes.push({ d: `M0 ${f(v)} L${pw} ${f(v)}`, w, back: true });
   }
-  // The hill, the tree (outlined crown, inked trunk), the two figures.
-  strokes.push({ d: `M0 128 Q170 96 330 112 Q500 128 ${pw} 100`, w: 2 });
-  strokes.push({ d: 'M0 146 Q120 132 230 140 M260 150 Q400 136 520 150', w: 0.8 });
-  // Leaf clusters in the tree's crown.
-  strokes.push({ d: 'M224 72 Q238 60 252 72 M258 46 Q274 34 290 46 M300 70 Q316 58 332 72 M238 90 Q254 80 270 92 M284 88 Q300 78 316 90 M232 52 Q244 42 256 50', w: 1.3 });
-  const fills = [
-    'M258 170 L265 96 Q267 82 257 70 L273 74 Q281 92 279 170 Z',
-    `${circle(452, 80, 7, 12)} M443 117 Q440 96 447 89 L457 89 Q463 96 461 118 Z`,
-    `${circle(480, 78, 7, 12)} M472 117 L477 88 L484 88 L494 117 Z M474 76 Q472 94 468 100 L476 88 Z`,
+  // Her, then him, drawn with their feet at (0, 0).
+  const her = [
+    `${circle(0, -97, 9.5, 16)} M-5 -104 Q-14 -107 -26 -100 Q-42 -92 -60 -96 Q-46 -86 -32 -86 Q-44 -76 -58 -71 Q-36 -67 -16 -80 Q-9 -86 -7 -91 Z`,
+    'M-2.6 -89 L2.6 -89 L2.6 -83 L-2.6 -83 Z',
+    'M-7 -84 L7 -84 Q12 -70 9 -58 L21 -24 Q2 -19 -24 -25 L-15 -40 L-9 -58 Q-12 -70 -7 -84 Z',
+    'M-7 -24 L-6.5 0 L-2.5 0 L-2.5 -24 Z M3 -24 L3 0 L7 0 L7 -24 Z',
   ];
-  const whites = [
-    'M206 80 Q194 50 228 40 Q240 14 276 22 Q308 8 324 34 Q356 40 346 68 Q354 94 322 94 Q290 106 264 94 Q228 102 206 80 Z',
-    circle(575, 46, 32, 28),
+  const him = [
+    `${circle(0, -105, 10.5, 16)} M-10.5 -107 Q-10 -120 1 -119 Q13 -121 12 -105 Q7 -112 -1 -111 Q-6 -110 -10.5 -107 Z`,
+    'M-3 -96 L3 -96 L3 -90 L-3 -90 Z',
+    'M-11 -91 L11 -91 Q15 -70 13 -49 L-12 -49 Q-15 -70 -11 -91 Z',
+    'M-11 -50 L-10.5 0 L-3 0 L-1 -38 L1 -38 L3 0 L10.5 0 L12 -50 Z',
+  ];
+  const fills = [
+    // The tree at the left: trunk, a branch reaching over them, leafy clumps.
+    'M86 212 C96 176 100 132 92 96 L106 92 C114 130 110 176 122 210 Z',
+    [[80, 70, 30], [112, 48, 34], [150, 58, 30], [64, 96, 20], [130, 86, 24], [176, 40, 22], [212, 30, 18], [248, 26, 14], [96, 30, 22]]
+      .map(([x, y, r]) => circle(x, y, r, 18)).join(' '),
+  ];
+  const over = [
+    // The hill, rising to the crest where they stand, cutting the moon.
+    `M0 214 Q140 204 260 198 Q360 190 428 184 Q500 180 ${pw} 196 L${pw} 230 L0 230 Z`,
+    ...her.map((d) => shift(d, 406, 186)),
+    ...him.map((d) => shift(d, 452, 184)),
+  ];
+  const inks = [
+    { d: 'M104 110 Q78 96 60 96', w: 5, a: 0.2, b: 0.6 },
+    { d: 'M110 62 Q190 30 290 22', w: 5.5, a: 0.1, b: 0.9 },
+    // Two birds far off.
+    { d: 'M286 66 Q293 59 300 66 Q307 59 314 66', w: 1.7, a: 0.2, b: 0.2 },
+  ];
+  const overInks = [
+    // Their arms: the outer ones at their sides, the inner ones meeting.
+    { d: 'M413 108 Q422 124 429 136', w: 4, a: 0.15, b: 0.3 },
+    { d: 'M444 101 Q435 120 430 136', w: 4.4, a: 0.15, b: 0.3 },
+    { d: 'M399 108 Q394 122 395 134', w: 3.6, a: 0.15, b: 0.3 },
+    { d: 'M462 101 Q467 118 466 132', w: 4, a: 0.15, b: 0.3 },
+    { d: 'M392 52 Q396 48 400 52 Q404 48 408 52', w: 1.3, a: 0.2, b: 0.2 },
   ];
   const rand = rng(5);
+  const whites = [circle(moon.x, moon.y, moon.r, 44)];
+  // Light through the leaves.
+  const speck = [];
+  for (let k = 0; k < 18; k++) speck.push(ellipse(60 + rand() * 150, 24 + rand() * 70, 2.4, 1.4, rand() * Math.PI, 8));
+  whites.push(speck.join(' '));
+  // Petals blown from the tree toward them: white over the dark sky, dark
+  // over the moon.
   const petals = [];
-  for (let k = 0; k < 18; k++) petals.push(ellipse(340 + rand() * 200, 18 + rand() * 84, 4.5, 2.4, rand() * Math.PI, 8));
+  const dark = [];
+  for (let k = 0; k < 24; k++) {
+    const u = 170 + rand() * 410;
+    const v = 20 + rand() * 150;
+    const e = ellipse(u, v, 5, 2.4, rand() * Math.PI, 8);
+    if (Math.hypot(u - moon.x, v - moon.y) < moon.r - 3) dark.push(e);
+    else petals.push(e);
+  }
   whites.push(petals.join(' '));
-  return panelArt(PANELS.last, { fills, whites, strokes });
+  over.push(dark.join(' '));
+  // Moonlight along the crest of the hill.
+  const whiteInks = [];
+  strokes.push({ d: `${circle(376, 62, 10, 14)} ${circle(486, 70, 7, 12)} ${circle(500, 128, 5, 10)}`, w: 0.6 });
+  return panelArt(PANELS.last, { fills, whites, over, overInks, inks, whiteInks, strokes });
 }
 
 function pagePaths() {
   const { left, right, bottom, top } = PAGE;
-  const sheet = poly(
-    clipProject([P2(left, top), P2(right, top), P2(right, bottom + FOLD), P2(right - FOLD, bottom), P2(left, bottom)]),
-  );
-  const under = poly(clipProject([P2(left, top - 6, -1.5), P2(right + 6, top - 6, -1.5), P2(right + 6, bottom - 6, -1.5), P2(left, bottom - 6, -1.5)]));
-  // The desk the pages lie on, dark wood fading into the night.
-  const desk = poly(clipProject([P2(-4000, top + 80, -3), P2(3000, top + 80, -3), P2(3000, -3000, -3), P2(-4000, -3000, -3)]));
-  const a = P2(right - FOLD, bottom);
-  const b = P2(right, bottom + FOLD);
-  const c = P2(right - FOLD, bottom + FOLD, 9);
-  const flap = poly(clipProject([a, b, c]));
-  const flapShadow = poly(clipProject([a, b, P2(right - FOLD - 6, bottom + FOLD + 5, 0.3)]));
-  const foldLine = line([W(a.x, a.y, 0.5), W(b.x, b.y, 0.5)]);
-  const edges =
-    line([W(left, top, 0.5), W(right, top, 0.5), W(right, bottom + FOLD, 0.5)]) +
-    ' ' +
-    line([W(right - FOLD, bottom, 0.5), W(left, bottom, 0.5)]);
+  const sheet = planePoly([P2(left, top), P2(right, top), P2(right, bottom), P2(left, bottom)], 0);
+  // The stack of sheets: the faces seen along the near edges, with the lines
+  // between the sheets.
+  const front = poly(clipProject([P2(left, bottom, 0), P2(right, bottom, 0), P2(right, bottom, -STACK), P2(left, bottom, -STACK)]));
+  const side = poly(clipProject([P2(right, bottom, 0), P2(right, top, 0), P2(right, top, -STACK), P2(right, bottom, -STACK)]));
+  const leaves = [];
+  for (let k = 1; k < 9; k++) {
+    const z = -(k / 9) * STACK + Math.sin(k * 2.3) * 0.3;
+    leaves.push(line([W(left, bottom, z), W(right, bottom, z), W(right, top, z)]));
+  }
+  // The backing board, a little larger than the sheets.
+  const o = 3;
+  const bl = left - o;
+  const br = right + o;
+  const bb = bottom - o;
+  const bt = top + o;
+  const boardTop = poly(clipProject([P2(bl, bt, -STACK), P2(br, bt, -STACK), P2(br, bb, -STACK), P2(bl, bb, -STACK)]));
+  const boardFront = poly(clipProject([P2(bl, bb, -STACK), P2(br, bb, -STACK), P2(br, bb, DESK), P2(bl, bb, DESK)]));
+  const boardSide = poly(clipProject([P2(br, bb, -STACK), P2(br, bt, -STACK), P2(br, bt, DESK), P2(br, bb, DESK)]));
+  // The desk, and the block's shadow on it, cast away from the window.
+  const desk = poly(clipProject([P2(-4000, 4000, DESK), P2(3000, 4000, DESK), P2(3000, -3000, DESK), P2(-4000, -3000, DESK)]));
+  const d = mul(KEY, -1);
+  const onDesk = (p) => add(p, mul(d, (DESK - p.z) / d.z));
+  const shadow = poly(clipProject([P2(bl, bt, 0), P2(br, bt, 0), P2(br, bb, 0), P2(bl, bb, 0)].map(onDesk)));
+  const edges = line([W(left, bottom, 0.3), W(right, bottom, 0.3), W(right, top, 0.3)]);
+  // A bottle of ink farther along the desk, out of focus.
+  const bottle = (() => {
+    const at = v3(-560, 820, DESK);
+    const base = project(at);
+    const up = (h) => project(add(at, v3(0, 0, h)));
+    const r = Math.hypot(...(() => {
+      const q = project(add(at, v3(62, 0, 0)));
+      return [q.x - base.x, q.y - base.y];
+    })());
+    return { base, shoulder: up(90), neck: up(118), top: up(142), r };
+  })();
   const frame = (p) => [
     { x: p.x0, y: p.y0 },
     { x: p.x1, y: p.y0 },
@@ -775,7 +918,7 @@ function pagePaths() {
   ];
   const frames = Object.values(PANELS).map((p) => planePoly(frame(p))).join(' ');
   const arts = [skyArt(), eyeArt(), sparkArt(), lastArt()];
-  const art = { fill: [], white: [], strokes: [], back: [] };
+  const art = { fill: [], white: [], over: [], strokes: [], back: [] };
   for (const x of arts) for (const k of Object.keys(art)) art[k].push(...x[k]);
   // Group the pen lines by width so the file stays small.
   const group = (list) => {
@@ -789,16 +932,21 @@ function pagePaths() {
   };
   return {
     sheet,
-    under,
+    front,
+    side,
+    leaves: leaves.join(' '),
+    boardTop,
+    boardFront,
+    boardSide,
     desk,
-    flap,
-    flapShadow,
-    foldLine,
+    shadow,
     edges,
+    bottle,
     frames,
     frameWidth: f2(2.2 * scaleAt(-150, 240)),
     fill: art.fill.filter(Boolean).join(' '),
     white: art.white.filter(Boolean).join(' '),
+    over: art.over.filter(Boolean).join(' '),
     strokes: group(art.strokes),
     back: group(art.back),
   };
@@ -957,7 +1105,7 @@ function signaturePaths() {
     const j = Math.min(stroke.length - 1, i + step + 1);
     pieces.push(planePoly(ribbon(stroke.slice(i, j + 1), widths.slice(i, j + 1)), 0.5));
   }
-  // Runs along the thick strokes: a wet gloss, and where the distant lights
+  // Runs along the thick strokes: a wet gloss, and where the points of light
   // land on the ink.
   const gloss = [];
   const thick = [];
@@ -979,12 +1127,54 @@ function signaturePaths() {
   return { body: pieces.join(' '), gloss: gloss.join(' '), thick, pool: W(0, 0, 0.5) };
 }
 
+// ---------------------------------------------------------------- the hologram
+//
+// Points of light that drift over the drawings: each is a soft disc of
+// concentric prism colours, and where two meet their colours add up, cross
+// and fade. Each one wanders on its own loop and brightens and dissolves at
+// its own pace (whole cycles per loop, so the animation has no seam). They
+// sit at page points and are drawn in screen space.
+const FOCI = [
+  { at: [-130, 175], r: 115, ax: 60, ay: 45, sx: 1, sy: 1, so: 1, ph: 0.1 },
+  { at: [-100, -10], r: 100, ax: 60, ay: 30, sx: 1, sy: 2, so: 1, ph: 0.55 },
+  { at: [-420, 210], r: 95, ax: 70, ay: 40, sx: 1, sy: 1, so: 1, ph: 0.35 },
+  { at: [-330, 380], r: 160, ax: 80, ay: 40, sx: 1, sy: 1, so: 2, ph: 0.8 },
+  { at: [-60, 390], r: 150, ax: 80, ay: 40, sx: 1, sy: 1, so: 1, ph: 0.2 },
+  { at: [-260, -20], r: 100, ax: 50, ay: 30, sx: 2, sy: 1, so: 1, ph: 0.65 },
+];
+/** Focus `k` at loop time t: its offset on screen and its strength. */
+function focusAt(k, t) {
+  const fo = FOCI[k];
+  const [x, y] = fo.at;
+  const a = 2 * Math.PI * (fo.sx * t + fo.ph);
+  const b = 2 * Math.PI * (fo.sy * t + fo.ph * 1.7);
+  const base = W(x, y, 0.4);
+  const p = W(x + fo.ax * Math.sin(a), y + fo.ay * Math.cos(b), 0.4);
+  const level = 0.5 - 0.5 * Math.cos(2 * Math.PI * (fo.so * t + fo.ph * 2.3));
+  return { base, dx: p.x - base.x, dy: p.y - base.y, opacity: 0.15 + 0.85 * level };
+}
+
 // ---------------------------------------------------------------- SVG parts
 
 const SCENE = (() => {
   const nib = nibGeometry();
   const lines = LIGHTS.map((_, i) => lightStreak(i));
   const keyLine = reflectionLine(KEY, 120);
+  // Depth of field: the camera is focused on the nib's tip. Distances along
+  // the desk, straight ahead from the tip, mapped to the screen, say where
+  // the page turns soft and where it is fully out of focus.
+  const g = norm(v3(FWD.x, FWD.y, 0));
+  const along = (s) => W(g.x * s, g.y * s, 0);
+  // The nearest point that is still well in front of the camera.
+  let near = -420;
+  while (depthOf(v3(g.x * near, g.y * near, 0)) < 120) near += 10;
+  const a = along(near);
+  const b = along(1500);
+  const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+  const at = (s) => {
+    const p = along(s);
+    return clamp(((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len2);
+  };
   return {
     nib,
     lines,
@@ -996,8 +1186,7 @@ const SCENE = (() => {
     page: pagePaths(),
     sig: signaturePaths(),
     tip: project(v3(0, 0, 0)),
-    lightsOnScreen: LIGHTS.map((l) => project(l.p)),
-    vanishing: project(v3(-80, 1e7, 0)),
+    focus: { a, b, at },
   };
 })();
 
@@ -1028,75 +1217,75 @@ function intensityStrokes(pts, color, width, cls) {
 }
 
 function defs(id) {
-  const lightDefs = LIGHTS.map(
-    (l, i) => `<radialGradient id="${id}-bokeh${i}">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
-      <stop offset="0.25" stop-color="${l.color}" stop-opacity="0.9"/>
-      <stop offset="0.7" stop-color="${l.color}" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="${l.color}" stop-opacity="0"/>
-    </radialGradient>`,
-  ).join('');
-  const vp = SCENE.vanishing;
+  // One disc of prism rings per point of light, each starting its rings on
+  // a different colour.
+  const focusDefs = FOCI.map((_, k) => {
+    const ring = HOLO.map((_, j) => HOLO[(j + k) % HOLO.length]);
+    return `<radialGradient id="${id}-focus${k}">
+      <stop offset="0" stop-color="#fff6dc" stop-opacity="0.8"/>
+      <stop offset="0.16" stop-color="${ring[0]}" stop-opacity="0.85"/>
+      <stop offset="0.36" stop-color="${ring[1]}" stop-opacity="0.75"/>
+      <stop offset="0.56" stop-color="${ring[2]}" stop-opacity="0.55"/>
+      <stop offset="0.76" stop-color="${ring[3]}" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="${ring[4]}" stop-opacity="0"/>
+    </radialGradient>`;
+  }).join('');
+  // Depth of field: how much of the soft and the very soft copy of the scene
+  // shows, along the line from near to far.
+  const { a, b, at } = SCENE.focus;
+  const dofMask = (name, stops) => `<linearGradient id="${id}-${name}g" x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" gradientUnits="userSpaceOnUse">
+      ${stops.map(([s, o]) => `<stop offset="${f2(at(s))}" stop-color="#ffffff" stop-opacity="${o}"/>`).join('')}
+    </linearGradient>
+    <mask id="${id}-${name}" maskUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640">
+      <rect x="-64" y="-64" width="640" height="640" fill="url(#${id}-${name}g)"/>
+    </mask>`;
+  const blur = (name, sd) =>
+    `<filter id="${id}-${name}" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="${sd}"/></filter>`;
   return `<defs>
-    <linearGradient id="${id}-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#040908"/>
-      <stop offset="0.55" stop-color="#0b1a1f"/>
-      <stop offset="1" stop-color="#16242c"/>
+    <linearGradient id="${id}-desk" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b9b6ad"/>
+      <stop offset="0.45" stop-color="#d3cfc5"/>
+      <stop offset="1" stop-color="#c6c1b6"/>
     </linearGradient>
-    <radialGradient id="${id}-glow" cx="${f(vp.x)}" cy="${f(vp.y)}" r="260" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3a4b63" stop-opacity="0.75"/>
-      <stop offset="0.4" stop-color="#20333a" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#0b1414" stop-opacity="0"/>
+    <radialGradient id="${id}-window" cx="40" cy="20" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="0.5" stop-color="#fffaf0" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#fffaf0" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="${id}-paper" x1="0" y1="0" x2="512" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#b9b1a0"/>
-      <stop offset="0.45" stop-color="#e6dfcf"/>
-      <stop offset="1" stop-color="#f3eee2"/>
+    <linearGradient id="${id}-paper" x1="0" y1="80" x2="460" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#fbfaf7"/>
+      <stop offset="1" stop-color="#ecebe6"/>
     </linearGradient>
-    <linearGradient id="${id}-flapfill" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f7f2e7"/>
-      <stop offset="1" stop-color="#cfc6b3"/>
-    </linearGradient>
-    <linearGradient id="${id}-prism" x1="0" y1="0" x2="${f(HOLO_DIR.x * 6)}" y2="${f(HOLO_DIR.y * 6)}" gradientUnits="userSpaceOnUse">
-      ${Array.from({ length: 6 }, (_, k) =>
-        HOLO.map((c, j) => `<stop offset="${f2((k + j / HOLO.length) / 6)}" stop-color="${c}"/>`).join('')).join('')}
-      <stop offset="1" stop-color="${HOLO[0]}"/>
-    </linearGradient>
-    <linearGradient id="${id}-holosweep" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="0.3" stop-color="#ff9fc0" stop-opacity="0.45"/>
-      <stop offset="0.45" stop-color="#fff3d6" stop-opacity="0.85"/>
-      <stop offset="0.6" stop-color="#9cf2c6" stop-opacity="0.5"/>
-      <stop offset="0.75" stop-color="#8fc3ff" stop-opacity="0.4"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
+    <radialGradient id="${id}-vignette" cx="230" cy="250" r="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0.55" stop-color="#2a2620" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2a2620" stop-opacity="0.32"/>
+    </radialGradient>
     <mask id="${id}-holomask" maskUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640" >
       <use href="#${id}-art1" fill="#ffffff" stroke="#ffffff"/>
       <use href="#${id}-whites" fill="#000000"/>
+      <use href="#${id}-over" fill="#ffffff"/>
       <use href="#${id}-art2" stroke="#ffffff"/>
       <use href="#${id}-sigpath" fill="#ffffff"/>
     </mask>
-    <radialGradient id="${id}-lamp" cx="250" cy="250" r="330" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fffaf0" stop-opacity="0.25"/>
-      <stop offset="0.55" stop-color="#fffaf0" stop-opacity="0"/>
-      <stop offset="1" stop-color="#000000" stop-opacity="0.5"/>
-    </radialGradient>
-    <linearGradient id="${id}-street" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0d1719"/>
-      <stop offset="1" stop-color="#050a0a"/>
-    </linearGradient>
+    ${focusDefs}
+    ${dofMask('dofm1', [[-420, 0.85], [-160, 0], [330, 0], [560, 1]])}
+    ${dofMask('dofm2', [[480, 0], [900, 1]])}
+    ${blur('dof1', 1.4)}
+    ${blur('dof2', 4)}
     <filter id="${id}-grain" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640">
       <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="n"/>
-      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.9  0 0 0 0 0.95  0 0 0 0 0.92  0 0 0 0.55 -0.18"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.43  0 0 0 0 0.4  0 0 0 0.55 -0.18"/>
       <feComposite in2="SourceGraphic" operator="in"/>
     </filter>
-    <filter id="${id}-blur2" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="2"/></filter>
-    <filter id="${id}-blur4" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="4"/></filter>
-    <filter id="${id}-blur8" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="8"/></filter>
-    <filter id="${id}-soft" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="1.1"/></filter>
+    ${blur('blur2', 2)}
+    ${blur('blur4', 4)}
+    ${blur('blur8', 8)}
+    ${blur('soft', 1.1)}
     <clipPath id="${id}-nib"><path d="${SCENE.outline}"/></clipPath>
     <path id="${id}-sigpath" d="${SCENE.sig.body}"/>
     <path id="${id}-whites" d="${SCENE.page.white}"/>
+    <path id="${id}-over" d="${SCENE.page.over}"/>
     <clipPath id="${id}-sig"><use href="#${id}-sigpath"/></clipPath>
     <clipPath id="${id}-pageclip"><path d="${SCENE.page.sheet}"/></clipPath>
     <linearGradient id="${id}-sweep" x1="0" y1="0" x2="1" y2="0">
@@ -1114,11 +1303,22 @@ function defs(id) {
       <stop offset="0.78" stop-color="${C.goldLight}"/>
       <stop offset="1" stop-color="${C.goldDeep}"/>
     </linearGradient>
-    ${lightDefs}
   </defs>`;
 }
 
-/** Light `i`'s brightness (0..1 of its flicker) at loop time t (0..1). */
+/** The ink bottle on the far side of the desk: dark glass and a black cap. */
+function bottleSvg({ base, shoulder, neck, top, r }) {
+  const e = (c, rx) => `M${f(c.x - rx)} ${f(c.y)} A${f(rx)} ${f(rx * 0.32)} 0 0 0 ${f(c.x + rx)} ${f(c.y)}`;
+  const body = `${e(base, r)} L${f(shoulder.x + r)} ${f(shoulder.y)} Q${f(shoulder.x + r)} ${f(neck.y)} ${f(neck.x + r * 0.42)} ${f(neck.y)} L${f(neck.x - r * 0.42)} ${f(neck.y)} Q${f(shoulder.x - r)} ${f(neck.y)} ${f(shoulder.x - r)} ${f(shoulder.y)} Z`;
+  const cap = `M${f(neck.x - r * 0.46)} ${f(neck.y + 2)} L${f(top.x - r * 0.46)} ${f(top.y)} L${f(top.x + r * 0.46)} ${f(top.y)} L${f(neck.x + r * 0.46)} ${f(neck.y + 2)} Z`;
+  return `<ellipse cx="${f(base.x + r * 0.5)}" cy="${f(base.y + 2)}" rx="${f(r * 1.3)}" ry="${f(r * 0.35)}" fill="#3b352c" opacity="0.35"/>
+    <path d="${body}" fill="#1f2a28"/>
+    <path d="M${f(base.x - r * 0.55)} ${f(base.y - 4)} L${f(shoulder.x - r * 0.6)} ${f(shoulder.y + 2)}" stroke="#ffffff" stroke-width="${f(r * 0.18)}" stroke-linecap="round" opacity="0.55"/>
+    <path d="M${f(base.x + r * 0.7)} ${f(base.y - 4)} L${f(shoulder.x + r * 0.72)} ${f(shoulder.y + 4)}" stroke="${C.jadeLight}" stroke-width="${f(r * 0.08)}" stroke-linecap="round" opacity="0.5"/>
+    <path d="${cap}" fill="#0d0f10"/>`;
+}
+
+/** Light `i`'s brightness (0..1 of its shimmer) at loop time t (0..1). */
 function lightLevel(i, t) {
   const l = LIGHTS[i];
   const c = Math.cos(2 * Math.PI * (l.speed * t + l.phase));
@@ -1127,43 +1327,34 @@ function lightLevel(i, t) {
 
 /**
  * The artwork on a 512 × 512 canvas. `frame.t` is the time through the loop
- * (0..1): it sets each light's level and the sweep across the nib. The
- * animated SVG drives the same groups with CSS instead.
+ * (0..1): it sets the points of light on the page, the shimmer of the
+ * reflections and the sweep across the nib. The animated SVG drives the same
+ * groups with CSS instead.
  */
 function art(id, frame) {
   const s = SCENE;
   const lightOpacity = (i) => (frame ? f2(lightLevel(i, frame.t)) : 1);
   const sweepX = frame ? f(-140 + 520 * ((frame.t * 1) % 1)) : 120;
+  const ht = frame ? frame.t : 0;
 
-  // Background: night sky and the glow where the street disappears.
-  const bg = `<rect width="512" height="512" fill="url(#${id}-sky)"/>
-    <rect width="512" height="512" fill="url(#${id}-glow)"/>`;
-
-  // Distant lights: soft bokeh discs, larger when farther out of focus, and
-  // their long reflections on the wet street.
-  const lights = LIGHTS.map((l, i) => {
-    const p = s.lightsOnScreen[i];
-    const r = l.r;
-    // Renderers choke on a faded layer that lies wholly off the canvas.
-    if (p.x < -r || p.x > 512 + r || p.y < -r || p.y > 512 + r) return '';
-    return `<g class="pp-l${i}" opacity="${lightOpacity(i)}">
-      <circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r * 3.2)}" fill="${l.color}" opacity="0.22" filter="url(#${id}-blur8)"/>
-      <circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r * 1.2)}" fill="url(#${id}-bokeh${i})"/>
-    </g>`;
-  }).join('');
-
-  // The manga page: the stack under it, the sheet, its panels and the
-  // folded corner.
+  // The desk in daylight, and the block: backing board, stack of sheets,
+  // the top sheet with the finished page.
   const p = s.page;
-  const page = `<path d="${p.desk}" fill="#1c1410"/>
-    <path d="${p.desk}" fill="url(#${id}-lamp)"/>
-    <path d="${p.desk}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.12"/>
-    <path d="${p.under}" fill="#a39b8a"/>
-    <path d="${p.under}" fill="url(#${id}-lamp)"/>
-    <path d="${p.sheet}" fill="#000000" opacity="0.5" filter="url(#${id}-blur4)" transform="translate(3 4)"/>
-    <path d="${p.sheet}" fill="url(#${id}-paper)"/>
+  const desk = `<rect x="-64" y="-64" width="640" height="640" fill="#cfcabf"/>
+    <path d="${p.desk}" fill="url(#${id}-desk)"/>
+    <path d="${p.desk}" fill="url(#${id}-window)"/>
+    <path d="${p.desk}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.5"/>
+    <path d="${p.shadow}" fill="#3b352c" opacity="0.3" filter="url(#${id}-blur8)"/>
+    ${bottleSvg(p.bottle)}`;
+  const block = `<path d="${p.boardTop}" fill="${C.jade}"/>
+    <path d="${p.boardFront}" fill="${C.jadeDeep}"/>
+    <path d="${p.boardSide}" fill="#072a23"/>
+    <path d="${p.front}" fill="#efede7"/>
+    <path d="${p.side}" fill="#d9d6ce"/>
+    <path d="${p.leaves}" fill="none" stroke="#b8b3a8" stroke-width="0.5" opacity="0.8"/>`;
+  const page = `<path d="${p.sheet}" fill="url(#${id}-paper)"/>
     <g clip-path="url(#${id}-pageclip)">
-      <path d="${p.sheet}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.35"/>
+      <path d="${p.sheet}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.18"/>
       <g fill="${INK}" stroke="${INK}">
         <g id="${id}-art1">
           <path d="${p.fill}" stroke="none"/>
@@ -1172,7 +1363,8 @@ function art(id, frame) {
           </g>
         </g>
       </g>
-      <use href="#${id}-whites" fill="#f6f1e6"/>
+      <use href="#${id}-whites" fill="#fbfaf7"/>
+      <use href="#${id}-over" fill="${INK}"/>
       <g stroke="${INK}">
         <g id="${id}-art2" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <use href="#${id}-whites" stroke-width="0.7"/>
@@ -1180,16 +1372,11 @@ function art(id, frame) {
           <path d="${p.frames}" stroke-width="${p.frameWidth}" stroke-linejoin="miter"/>
         </g>
       </g>
-      <path d="${p.sheet}" fill="url(#${id}-lamp)"/>
     </g>
-    <path d="${p.edges}" fill="none" stroke="#fffaf0" stroke-width="1" opacity="0.6"/>
-    <path d="${p.flapShadow}" fill="#000000" opacity="0.35" filter="url(#${id}-blur2)"/>
-    <path d="${p.flap}" fill="url(#${id}-flapfill)"/>
-    <path d="${p.flap}" fill="url(#${id}-lamp)"/>
-    <path d="${p.foldLine}" fill="none" stroke="#fffdf6" stroke-width="1.2" opacity="0.9"/>`;
+    <path d="${p.edges}" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9"/>`;
 
   // The signature: wet black ink, a gloss along its thick strokes and the
-  // distant lights caught on it.
+  // hologram's colours caught on it.
   const sig = s.sig;
   const sigLights = LIGHTS.map((l, i) => {
     const run = sig.thick[i % Math.max(1, sig.thick.length)];
@@ -1205,11 +1392,25 @@ function art(id, frame) {
   }).join('');
   const inkLayer = `<use href="#${id}-sigpath" fill="#0b0d10"/>
     <g clip-path="url(#${id}-sig)">
-      <path d="${sig.gloss}" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+      <path d="${sig.gloss}" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.55"/>
       ${sigLights}
     </g>
     <ellipse cx="${f(sig.pool.x - 1)}" cy="${f(sig.pool.y + 1)}" rx="5.5" ry="2.6" fill="#0b0d10"/>
     <ellipse cx="${f(sig.pool.x - 2.5)}" cy="${f(sig.pool.y)}" rx="2" ry="0.8" fill="#ffffff" opacity="0.6"/>`;
+
+  // The hologram: points of light over everything drawn on the page, the
+  // panels and the signature alike, and a faint glow of them on the paper.
+  const foci = (fill) => FOCI.map((fo, k) => {
+    const st = focusAt(k, ht);
+    const r = f(fo.r * scaleAt(fo.at[0], fo.at[1]));
+    return `<g transform="translate(${f(st.base.x)} ${f(st.base.y)})" style="mix-blend-mode:screen">
+        <g class="pp-o${k}" transform="translate(${f(st.dx)} ${f(st.dy)})" opacity="${f2(st.opacity)}"><circle r="${r}" fill="${fill(k)}"/></g>
+      </g>`;
+  }).join('');
+  const holo = `<g clip-path="url(#${id}-pageclip)">
+      <g opacity="0.07" style="isolation:isolate">${foci((k) => `url(#${id}-focus${k})`)}</g>
+      <g mask="url(#${id}-holomask)"><g opacity="0.6" style="isolation:isolate">${foci((k) => `url(#${id}-focus${k})`)}</g></g>
+    </g>`;
 
   // The nib: shadow on the page, the metal, engraving, reflections.
   const faces = s.nib
@@ -1225,9 +1426,9 @@ function art(id, frame) {
     .join('');
   const key = intensityStrokes(s.keyLine, '#ffffff', 3.4, 'pp-key');
   const d = s.details;
-  const nibLayer = `<path d="${s.shadow}" fill="#000000" opacity="0.38" filter="url(#${id}-blur8)"/>
-    <ellipse cx="${f(s.tip.x + 5)}" cy="${f(s.tip.y + 2)}" rx="9" ry="4" fill="#000000" opacity="0.55" filter="url(#${id}-blur2)"/>
-    <g filter="url(#${id}-soft)" clip-path="url(#${id}-nib)" stroke-width="0.6" stroke-linejoin="round">${faces}</g>
+  const shadow = `<path d="${s.shadow}" fill="#3b352c" opacity="0.32" filter="url(#${id}-blur8)"/>
+    <ellipse cx="${f(s.tip.x + 4)}" cy="${f(s.tip.y + 2)}" rx="8" ry="3.5" fill="#000000" opacity="0.4" filter="url(#${id}-blur2)"/>`;
+  const nibLayer = `<g filter="url(#${id}-soft)" clip-path="url(#${id}-nib)" stroke-width="0.6" stroke-linejoin="round">${faces}</g>
     <g clip-path="url(#${id}-nib)">
       <path d="${s.engraving}" fill="none" stroke="#0b1013" stroke-width="0.9" opacity="0.7"/>
       <path d="${s.engraving}" fill="none" stroke="#ffffff" stroke-width="0.5" opacity="0.45" transform="translate(0.6 0.7)"/>
@@ -1244,19 +1445,12 @@ function art(id, frame) {
     <path d="${s.outline}" fill="none" stroke="#05090a" stroke-width="1" stroke-linejoin="round" opacity="0.7"/>
     <circle cx="${f(s.tip.x)}" cy="${f(s.tip.y)}" r="1.6" fill="#ffffff" opacity="0.9"/>`;
 
-  // The hologram: a prism that drifts across everything drawn on the page,
-  // the panels and the signature alike.
-  const ht = frame ? frame.t : STILL.t;
-  const holo = `<g clip-path="url(#${id}-pageclip)"><g mask="url(#${id}-holomask)">
-      <g class="pp-holo" transform="translate(${f(-HOLO_DIR.x * ht)} ${f(-HOLO_DIR.y * ht)})" opacity="0.42">
-        <rect x="-60" y="-140" width="760" height="720" fill="url(#${id}-prism)"/>
-      </g>
-      <g class="pp-sweep" transform="translate(${sweepX} 0)">
-        <rect x="0" y="-40" width="150" height="600" fill="url(#${id}-holosweep)" transform="skewX(-30)"/>
-      </g>
-    </g></g>`;
-
-  return `${bg}${lights}${page}${inkLayer}${holo}${nibLayer}`;
+  // Everything but the nib is drawn once sharp, then twice more, softer and
+  // softer, where it lies farther from the tip (or nearer than it).
+  const scene = `<g id="${id}-scene">${desk}${block}${page}${inkLayer}${holo}${shadow}</g>`;
+  const dof = `<use href="#${id}-scene" filter="url(#${id}-dof1)" mask="url(#${id}-dofm1)"/>
+    <use href="#${id}-scene" filter="url(#${id}-dof2)" mask="url(#${id}-dofm2)"/>`;
+  return `${scene}${dof}${nibLayer}<rect width="512" height="512" fill="url(#${id}-vignette)"/>`;
 }
 
 // The rounded square and its gold border.
@@ -1281,14 +1475,23 @@ const ANIMATION_CSS = (() => {
     return `.pp-l${i} { animation: pp-f${i} ${dur}s ease-in-out ${delay}s infinite; }
     @keyframes pp-f${i} { 0%, 100% { opacity: 1; } 50% { opacity: ${low}; } }`;
   }).join('\n    ');
+  // Each point of light on the page, sampled through the loop.
+  const STEPS = 16;
+  const foci = FOCI.map((_, k) => {
+    const frames = Array.from({ length: STEPS + 1 }, (_, j) => {
+      const st = focusAt(k, j / STEPS);
+      return `${f((j / STEPS) * 100)}% { transform: translate(${f(st.dx)}px, ${f(st.dy)}px); opacity: ${f2(st.opacity)}; }`;
+    }).join(' ');
+    return `.pp-o${k} { animation: pp-o${k} ${LOOP_SECONDS}s linear infinite; }
+    @keyframes pp-o${k} { ${frames} }`;
+  }).join('\n    ');
   return `<style>
     ${rules}
     .pp-sweep { animation: pp-sweep ${LOOP_SECONDS}s linear infinite; }
-    .pp-holo { animation: pp-holo ${LOOP_SECONDS}s linear infinite; }
-    @keyframes pp-holo { from { transform: translate(0px, 0px); } to { transform: translate(${-HOLO_DIR.x}px, ${-HOLO_DIR.y}px); } }
+    ${foci}
     @keyframes pp-sweep { from { transform: translate(-140px, 0px); } to { transform: translate(380px, 0px); } }
     @media (prefers-reduced-motion: reduce) {
-      ${LIGHTS.map((_, i) => `.pp-l${i}`).join(', ')}, .pp-sweep, .pp-holo { animation: none; }
+      ${LIGHTS.map((_, i) => `.pp-l${i}`).join(', ')}, ${FOCI.map((_, k) => `.pp-o${k}`).join(', ')}, .pp-sweep { animation: none; }
     }
   </style>`;
 })();

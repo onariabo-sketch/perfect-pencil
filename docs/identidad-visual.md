@@ -21,7 +21,12 @@ Animación: `docs/identidad-visual/icono-animado.gif`.
   fondo, **vista desde el autor**; que en la página se vean **dibujos terminados de la última página
   del manga**; que la **firma** quede en **primerísimo primer plano**, con más estilo y **basada en el
   latido del corazón** de un electrocardiograma; que el **efecto holográfico** esté **sobre todo lo
-  dibujado** en la página; y que los **reflejos** sean **un 70 % más marcados**.
+  dibujado** en la página; y que los **reflejos** sean **un 70 % más marcados**. Quinta corrección
+  del mismo día, con una foto de referencia (un cuaderno abierto visto de muy cerca y en ángulo
+  bajo): **quitar el fondo oscuro con luces**, **mejorar la composición** de los dibujos y de la
+  imagen completa, sobre **un block blanco** (las líneas de la foto eran solo referencia), y que el
+  holograma tenga **varios focos de luz** cuyos degradados de color **se cruzan, chocan y se
+  deshacen**, **sin exagerar**.
 - **Jade oscuro y reflectante:** la mayoría de las herramientas y el contorno.
 - **Dorado anaranjado, también con efecto prisma:** las partes importantes y lo que señala el
   asistente (Tantō).
@@ -65,16 +70,18 @@ jade 7,7 · texto sobre dorado 6,7 a 8,0 · dorado de Tantō 11,1 · peligro 7,0
 ## Ícono
 - **Forma:** cuadrado de esquinas redondeadas con un borde dorado metálico (brillo arriba a la
   izquierda, sombra fina adentro y afuera), como los íconos de apps de hoy.
-- **Escena en perspectiva real, vista desde el autor:** el script arma la escena en 3D y la proyecta
-  con una cámara puesta donde se sienta quien dibuja, mirando la hoja sobre su mesa. La esquina
-  inferior derecha de la página ocupa la mayor parte del cuadro, con la punta un poco doblada y otra
-  hoja debajo; el borde lejano se aleja hacia la noche, donde se ven las luces de la ciudad
-  desenfocadas (rosa, ámbar, menta, celeste, violeta, dorado y jade). A la derecha, el escritorio.
+- **Escena en perspectiva real, como la foto de referencia:** el script arma la escena en 3D y la
+  proyecta con una cámara baja y muy cerca, al lado de quien dibuja. La esquina de un block de
+  dibujo blanco, sin líneas, cruza el cuadro en diagonal; se ve el canto de las hojas apiladas y el
+  cartón jade de abajo. Es de día: una mesa clara con luz de ventana, sin fondo oscuro ni luces de
+  ciudad. Lo cercano está nítido y lo lejano se desenfoca de a poco (la página del fondo, la mesa y
+  un frasco de tinta), como en una foto de poca profundidad de campo.
 - **Última página de un manga, terminada:** cuatro viñetas entintadas, inventadas, sin copiar ningún
-  manga: arriba una ciudad de noche con tramado de puntos, luna menguante y ventanas encendidas; al
-  medio un primer plano de un ojo con pestañas, brillo y una lágrima, y una viñeta de líneas de foco
-  hacia un destello; abajo, la última viñeta: una pareja en una colina bajo un árbol, con luna y
-  pétalos que caen.
+  manga: arriba una ciudad con tramado de puntos y ventanas; al medio un primer plano de un ojo con
+  pestañas, brillo y una lágrima, y una viñeta de líneas de foco hacia un destello; abajo, la
+  última viñeta, la más grande: una pareja de la mano, en silueta, sobre una colina contra una luna
+  enorme, con un árbol, un cielo tramado que se abre alrededor de la luna y pétalos que caen. Los
+  trazos son de plumilla, más gruesos al centro y finos en las puntas.
 - **Firma en primerísimo primer plano:** una firma inventada, que no corresponde a ningún nombre
   real, en el margen inferior, lo más cerca de quien mira. Es caligrafía de plumilla, gruesa al
   bajar y fina como un cabello al subir: una mayúscula alta con rizo, unas letras unidas, y luego el
@@ -84,22 +91,22 @@ jade 7,7 · texto sobre dorado 6,7 a 8,0 · dorado de Tantō 11,1 · peligro 7,0
   mojada: negra, con un brillo blanco en los trazos gruesos.
 - **Plumilla G plateada:** una lámina de metal curvada (el lomo redondo de la plumilla G), con punta
   larga, ranura, orificio de respiración, el grosor del metal en los bordes y sombreado de cromo
-  (refleja la página clara, la habitación oscura, el resplandor de la ventana y la lámpara). Lleva
+  (refleja la página blanca, la mesa y la luz de la ventana). Lleva
   grabado un guilloché (líneas entrelazadas, como en los billetes y relojes finos) y volutas junto
   al orificio. Entra desde fuera del cuadro, arriba a la derecha, y el marco la corta, así que solo
   se ve la parte delantera. Toca la página con la punta y proyecta sombra.
-- **Holograma sobre todo lo dibujado:** las viñetas, sus bordes y la firma llevan un brillo de
-  prisma (rosa, ámbar, verde, azul y violeta, en tonos firmes para que la tinta se siga leyendo
-  sobre el papel) que se desliza en diagonal, y un destello más claro que las recorre. Los blancos
-  de los dibujos (luna, ventanas, pétalos, copa del árbol) quedan blancos.
-- **Reflejos de luces lejanas, más marcados:** cada luz se refleja como una línea de su color con un
-  halo sobre el cromo de la plumilla, y como un brillo de su color sobre la tinta mojada de la
-  firma; las luces del fondo también brillan más (un 70 % más que en la versión anterior).
+- **Holograma de varios focos, sin exagerar:** seis puntos de luz, cada uno con su propio degradado
+  de prisma (rosa, ámbar, verde, azul y violeta, en distinto orden), se mueven despacio sobre lo
+  dibujado. Donde se cruzan, sus colores se suman y chocan, y al separarse se deshacen. Solo tiñen
+  la tinta de las viñetas, la pareja y la firma; el papel queda blanco, con apenas un resplandor.
+  Los blancos de los dibujos (luna, ventanas, pétalos) quedan blancos.
+- **Reflejos de color:** los mismos colores se reflejan como líneas finas sobre el cromo de la
+  plumilla y como brillos sobre la tinta mojada de la firma.
 - **Estático y animado:** las pantallas de inicio de iPad, Android y PC no animan los íconos, así
   que el ícono instalado es estático. La animación se ve dentro de la app, en la bienvenida y en la
-  barra superior de la biblioteca (`public/icon-animated.svg`, con CSS): cada luz titila a su ritmo
-  y su reflejo en la plumilla y en la firma titila con ella, el holograma se desliza sobre los
-  dibujos y un destello recorre el metal, en un ciclo de 4 s. Se detiene si el equipo pide menos movimiento. Dentro de un proyecto la barra usa el
+  barra superior de la biblioteca (`public/icon-animated.svg`, con CSS): los focos del holograma
+  se mueven y se cruzan sobre los dibujos, los reflejos de la plumilla y la firma titilan con ellos,
+  y un destello recorre el metal, en un ciclo de 4 s. Se detiene si el equipo pide menos movimiento. Dentro de un proyecto la barra usa el
   ícono quieto, para no distraer.
 - **Variantes:** el ícono «maskable» de Android no lleva borde, porque Android recorta con su propia
   forma; la punta y la plumilla quedan dentro de la zona segura. El de Apple llena las esquinas de
@@ -116,5 +123,5 @@ dice cómo instalarlo sin guardarlo. Los PNG ya van en el repositorio.
 - Los colores de las ayudas sobre la hoja (selección, recorte, regla, muñecos) no cambiaron.
 - Probar a mano en el iPad y en PC: ícono instalado, botones dorados, Tantō y la franja demo, y
   ver la animación del ícono en un navegador real (aquí solo se revisó en el GIF y en imágenes).
-- Los SVG del ícono pesan unos 215 KB cada uno por el detalle de la escena; si la barra superior
+- Los SVG del ícono pesan unos 220 KB cada uno por el detalle de la escena; si la barra superior
   se siente lenta en el iPad, se puede cambiar por el PNG.

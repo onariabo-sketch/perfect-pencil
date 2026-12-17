@@ -88,7 +88,7 @@
   - todo se deshace; los campos nuevos son opcionales, así que los dibujos y respaldos v3 anteriores se abren igual.
 
 ## Dirección de arte (tarea 3.1): aplicada en el PR 8
-- 17-12-2026: Omar eligió su propia dirección: jade para herramientas y contornos, dorado anaranjado para lo importante y lo que señala Tantō, prisma solo para recompensas, e ícono de plumilla G plateada y grabada que firma, con un latido de corazón, la última página de un manga vista desde el autor, con holograma en todo lo dibujado, en cuadrado redondeado con borde dorado; las luces lejanas que se reflejan titilan dentro de la app. Detalle en `docs/identidad-visual.md`. Falta su prueba a mano.
+- 17-12-2026: Omar eligió su propia dirección: jade para herramientas y contornos, dorado anaranjado para lo importante y lo que señala Tantō, prisma solo para recompensas, e ícono de plumilla G plateada y grabada que firma, con un latido de corazón, la última página de un manga en la esquina de un block blanco, de día y con desenfoque como la foto de referencia de Omar, con un holograma de varios focos que se cruzan sobre lo dibujado, en cuadrado redondeado con borde dorado; los focos se mueven dentro de la app. Detalle en `docs/identidad-visual.md`. Falta su prueba a mano.
 - Antes (historial):
 - 3 estilos en `docs/estilo-propuesta.md`: Tinta y Papel (claro), Mesa de Luz (oscuro técnico) y Tramado Pop (oscuro expresivo). Cada uno trae su paleta con el contraste medido, tipografías del sistema y un boceto del avatar de Tantō;
 - capturas reales de la Biblioteca, la Bóveda y el Estudio en `docs/estilo-capturas/`;
