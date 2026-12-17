@@ -11,6 +11,7 @@ import {
   SILHOUETTES,
   SOMATOTYPES,
   bmiOf,
+  flipFigure,
   mirrorPose,
   weightRange,
   type BodyId,
@@ -139,6 +140,9 @@ export function MannequinControls({ figure, baseScale, canAdd, onAdd, onChange, 
             ))}
             <button type="button" className={styles.tool} onClick={() => onChange({ ...figure, pose: mirrorPose(figure.pose) }, null)}>
               {M.mirror}
+            </button>
+            <button type="button" className={styles.tool} title={M.flipHint} onClick={() => onChange(flipFigure(figure), null)}>
+              {M.flip}
             </button>
           </div>
           <div className={styles.figureRow}>

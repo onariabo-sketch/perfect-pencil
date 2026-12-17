@@ -94,7 +94,7 @@ export function SketchFigureControls({ unlocked, favorites, current, fitting, on
           </button>
         </div>
       ) : null}
-      <span className={styles.layer0Direction}>{S.pick}</span>
+      <span className={styles.layer0Direction}>{floating ? `${S.pick} ${S.gestureHint}` : S.pick}</span>
       <button type="button" className={`${styles.tool} ${styles.active}`} onClick={onFit} disabled={fitting} title={S.fitHint}>
         {fitting ? S.fitting : S.fit}
       </button>

@@ -11,6 +11,7 @@ import {
   hitsFigure,
   isFigure,
   mirrorPose,
+  flipFigure,
   newFigure,
   pinchFigure,
   poseToward,
@@ -153,6 +154,21 @@ describe('mannequin view and posing', () => {
     const m = mirrorPose(POSES.walk);
     expect(m.rHip).toEqual([POSES.walk.lHip![0], -0, -0]);
     expect(m.lShoulder![2]).toBe(-POSES.walk.rShoulder![2]);
+  });
+
+  it('flips front and back without moving the outline', () => {
+    const f = { ...fig(), yaw: 30, pitch: 20, pose: { ...POSES.walk } };
+    const g = flipFigure(f);
+    expect(g.yaw).toBe(150);
+    expect(g.pitch).toBe(-20);
+    const a = projectFigure(f).joints;
+    const b = projectFigure(g).joints;
+    for (const k of Object.keys(a) as (keyof typeof a)[]) {
+      const m = (k.startsWith('l') ? `r${k.slice(1)}` : k.startsWith('r') ? `l${k.slice(1)}` : k) as keyof typeof a;
+      // The left arm now sits where the right one was, and the other way round.
+      expect(Math.abs(a[k].x - b[m].x) + Math.abs(a[k].y - b[m].y)).toBeLessThan(0.5);
+    }
+    expect(flipFigure(g)).toEqual(f);
   });
 });
 

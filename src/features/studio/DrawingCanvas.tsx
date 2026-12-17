@@ -77,6 +77,8 @@ interface Props {
   onPickColor: (color: string) => void;
   onUndo: () => void;
   onRedo: () => void;
+  /** Two fingers held still on the canvas (tablet). */
+  onTwoFingerHold?: () => void;
   meter: LatencyMeter;
   /** Increments to ask for "fit page". */
   fitRequest: number;
@@ -1326,6 +1328,7 @@ export function DrawingCanvas(all: Props) {
             });
             if (action === 'undo') props.current.onUndo();
             if (action === 'redo') props.current.onRedo();
+            if (action === 'hold') props.current.onTwoFingerHold?.();
           }
         }
       }

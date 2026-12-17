@@ -631,6 +631,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             }
             onUndo={state.undo}
             onRedo={state.redo}
+            onTwoFingerHold={sketchOn && !fitting ? fitAll : undefined}
             meter={meter}
             fitRequest={fitRequest}
             layer0Mode={layer0Mode}

@@ -699,6 +699,16 @@ export function mirrorPose(pose: Pose): Pose {
   return out;
 }
 
+/**
+ * The figure's depth turned inside out: what was nearest the viewer is now
+ * farthest. With its pose mirrored, its turn reflected and its tilt reversed,
+ * its outline on the page does not move, so this swaps front for back, which a
+ * line sketch alone can't tell apart.
+ */
+export function flipFigure(f: Figure): Figure {
+  return { ...f, yaw: wrap180(180 - f.yaw), pitch: f.pitch === 0 ? 0 : -f.pitch, pose: mirrorPose(f.pose) };
+}
+
 // ---------- File checks ----------
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
