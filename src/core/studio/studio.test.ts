@@ -176,6 +176,11 @@ describe('multi-finger taps', () => {
     expect(classifyTap({ maxFingers: 2, duration: 600, maxMove: 3 })).toBeNull();
     expect(classifyTap({ maxFingers: 2, duration: 100, maxMove: 40 })).toBeNull();
     expect(classifyTap({ maxFingers: 1, duration: 100, maxMove: 0 })).toBeNull();
+    // Two fingers held still: «hold»; held too long, or moved, it's nothing.
+    expect(classifyTap({ maxFingers: 2, duration: 900, maxMove: 4 })).toBe('hold');
+    expect(classifyTap({ maxFingers: 2, duration: 4000, maxMove: 4 })).toBeNull();
+    expect(classifyTap({ maxFingers: 2, duration: 900, maxMove: 40 })).toBeNull();
+    expect(classifyTap({ maxFingers: 3, duration: 900, maxMove: 4 })).toBeNull();
   });
 
   it('stops finger drawing once a pen has been used', () => {

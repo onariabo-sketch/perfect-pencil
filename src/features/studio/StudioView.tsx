@@ -23,7 +23,10 @@ import { canChangeTemplate, defaultTemplate, templateOf } from '../../core/studi
 import { BRUSH_KINDS, PALETTE, SIZES } from '../../core/studio/types';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
-import { loadPill, savePill } from '../../storage/preferences';
+import { loadFavoriteFigures, loadPill, saveFavoriteFigures, savePill } from '../../storage/preferences';
+import { addFavorite, leastUsed, MAX_FAVORITES, removeFavorite, renameFavorite, noteUse, type Favorite } from '../../core/studio/favorites';
+import { canAddSketchLayer, fitSketches, openSketchLayer, sketchLayer, sketchUnlocked } from '../../core/studio/sketchFit';
+import { SketchFigureControls } from './SketchFigureControls';
 import { SaveIndicator } from '../vault/SaveIndicator';
 import { DrawingCanvas, type Brush } from './DrawingCanvas';
 import { FloatingPill } from './FloatingPill';
@@ -146,6 +149,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     setSelectedId(null);
     setPerspectiveOn(false);
     setFiguresOn(false);
+    setSketchOn(false);
   };
 
   // Perspective assistant: guides and grid live on the «Perspectiva» layer, at the bottom of the page.
@@ -169,6 +173,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     state.apply((d) => openPerspectiveLayer(d, P.layerName));
     setLayer0On(false);
     setFiguresOn(false);
+    setSketchOn(false);
     setSelectedId(null);
     setPerspectiveOn(true);
     setBrush((b) => ({ ...b, tool: 'line' }));
@@ -215,6 +220,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     setRuler(defaultRuler('straight', state.drawing));
     setPerspectiveOn(false);
     setFiguresOn(false);
+    setSketchOn(false);
     setLayer0On(false);
     setSelectedId(null);
     setBrush((b) => (b.tool === 'brush' || b.tool === 'eraser' ? b : { ...b, tool: 'brush' }));
@@ -257,6 +263,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     }
     state.apply((d) => openMannequinLayer(d, M.layerName));
     setFiguresOn(true);
+    setSketchOn(false);
     setRuler(null);
     setPerspectiveOn(false);
     setLayer0On(false);
@@ -296,10 +303,102 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
         state.apply((d) => removeFigure(d, figure.id));
         setSelectedFigure(null);
       }}
+      onFavorite={() => figure && saveFavorite(figure)}
       onDone={() => {
         setFiguresOn(false);
         setSelectedFigure(null);
       }}
+    />
+  );
+
+  // «Boceto a muñeco»: favourite mannequins, each with a colour; sketching with
+  // that colour and pressing «Ajustar» fits the mannequin to the sketch.
+  const S = t.studio.sketchFit;
+  const [favorites, setFavoritesState] = useState<Favorite[]>(loadFavoriteFigures);
+  const setFavorites = (next: Favorite[]) => {
+    setFavoritesState(next);
+    saveFavoriteFigures(next);
+  };
+  const [sketchOn, setSketchOn] = useState(false);
+  const [sketching, setSketching] = useState<string | null>(null);
+  const [fitting, setFitting] = useState(false);
+  const unlocked = sketchUnlocked(state.drawing);
+  const saveFavorite = (f: Figure) => {
+    const out = favorites.length >= MAX_FAVORITES ? leastUsed(favorites) : undefined;
+    const name = fill(M.favoriteName, { n: String(favorites.length + 1) });
+    setFavorites(addFavorite(favorites, newId(), name, f, Date.now()));
+    setToast(out ? fill(M.favoriteReplaced, { name, old: out.name }) : fill(M.favoriteSaved, { name }));
+  };
+  const toggleSketch = () => {
+    if (sketchOn) {
+      setSketchOn(false);
+      return;
+    }
+    setSketchOn(true);
+    setFiguresOn(false);
+    setSelectedFigure(null);
+    setPerspectiveOn(false);
+    setLayer0On(false);
+    setSelectedId(null);
+    setRuler(null);
+  };
+  const pickFavorite = (f: Favorite) => {
+    if (!canAddSketchLayer(state.drawing)) {
+      setToast(S.full);
+      return;
+    }
+    if (!sketchLayer(state.drawing) || state.drawing.activeLayerId !== sketchLayer(state.drawing)!.id) {
+      state.apply((d) => openSketchLayer(d, S.layerName));
+    }
+    setBrush((b) => ({ ...b, tool: 'brush', color: f.color, opacity: 1 }));
+    setSketching(f.id);
+    setFavorites(noteUse(favorites, f.id, Date.now()));
+  };
+  const fitAll = () => {
+    const layer = sketchLayer(state.drawing);
+    if (layer?.locked) {
+      setToast(S.sketchLocked);
+      return;
+    }
+    setFitting(true);
+    // Let the button show «Ajustando…» before the work starts.
+    window.setTimeout(() => {
+      try {
+        const r = fitSketches(state.drawing, favorites, M.layerName);
+        if (r.drawing === state.drawing || r.fitted.size === 0) {
+          setToast(r.skipped > 0 ? (canAddMannequins(state.drawing) ? S.sketchLocked : S.full) : S.nothing);
+          return;
+        }
+        state.apply(() => r.drawing);
+        let next = favorites;
+        let n = 0;
+        for (const [id, count] of r.fitted) {
+          n += count;
+          next = noteUse(next, id, Date.now());
+        }
+        setFavorites(next);
+        if (r.skipped > 0) setToast(fill(S.tooMany, { n: String(n) }));
+        else setToast(n === 1 ? S.fitted.one : fill(S.fitted.other, { n: String(n) }));
+      } finally {
+        setFitting(false);
+      }
+    }, 30);
+  };
+  const sketchControls = (floating: boolean) => (
+    <SketchFigureControls
+      floating={floating}
+      unlocked={unlocked}
+      favorites={favorites}
+      current={favorites.find((f) => f.id === sketching) ?? null}
+      fitting={fitting}
+      onPick={pickFavorite}
+      onRename={(f, name) => setFavorites(renameFavorite(favorites, f.id, name))}
+      onRemove={(f) => {
+        setFavorites(removeFavorite(favorites, f.id));
+        setSketching(null);
+      }}
+      onFit={fitAll}
+      onDone={() => setSketchOn(false)}
     />
   );
 
@@ -452,6 +551,15 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             >
               {M.toggle}
             </button>
+            <button
+              type="button"
+              className={`${styles.tool} ${sketchOn ? styles.active : ''}`}
+              aria-pressed={sketchOn}
+              onClick={toggleSketch}
+              title={S.label}
+            >
+              {S.toggle}
+            </button>
           </div>
           <BrushOptions brush={brush} onChange={setBrush} />
           <EditTools brush={brush} onChange={setBrush} />
@@ -489,6 +597,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
       {perspectiveOn && !layer0Mode && !tablet && perspectiveControls(false)}
       {ruler && !layer0Mode && !perspectiveOn && !tablet && rulerControls(false)}
       {figuresOn && !layer0Mode && !tablet && figureControls(false)}
+      {sketchOn && !layer0Mode && !figuresOn && !tablet && sketchControls(false)}
 
       {confirmClear && (
         <div className={styles.notice} role="alertdialog" aria-label={t.studio.clear}>
@@ -522,6 +631,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             }
             onUndo={state.undo}
             onRedo={state.redo}
+            onTwoFingerHold={sketchOn && !fitting ? fitAll : undefined}
             meter={meter}
             fitRequest={fitRequest}
             layer0Mode={layer0Mode}
@@ -561,12 +671,14 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             perspective={{ on: perspectiveOn, onToggle: togglePerspective }}
             ruler={{ on: !!ruler, onToggle: toggleRuler }}
             figures={{ on: figuresOn, onToggle: toggleFigures }}
+            sketch={{ on: sketchOn, onToggle: toggleSketch }}
           />
         )}
         {layer0Mode && tablet && layer0Controls(true)}
         {perspectiveOn && !layer0Mode && tablet && perspectiveControls(true)}
         {ruler && !layer0Mode && !perspectiveOn && tablet && rulerControls(true)}
         {figuresOn && !layer0Mode && tablet && figureControls(true)}
+        {sketchOn && !layer0Mode && !figuresOn && tablet && sketchControls(true)}
         {toast && (
           <div className={styles.toast} role="status">
             {toast}

@@ -22,6 +22,8 @@ interface Props {
   ruler?: { on: boolean; onToggle: () => void };
   /** 3D mannequins toggle. */
   figures?: { on: boolean; onToggle: () => void };
+  /** «Boceto a muñeco». */
+  sketch?: { on: boolean; onToggle: () => void };
 }
 
 /**
@@ -44,6 +46,7 @@ export function FloatingPill({
   perspective,
   ruler,
   figures,
+  sketch,
 }: Props) {
   const [open, setOpen] = useState(false);
   const drag = useRef<{
@@ -159,6 +162,18 @@ export function FloatingPill({
           onClick={figures.onToggle}
         >
           🧍
+        </button>
+      )}
+      {sketch && (
+        <button
+          type="button"
+          className={`${styles.pillButton} ${sketch.on ? styles.active : ''}`}
+          aria-pressed={sketch.on}
+          aria-label={t.studio.sketchFit.label}
+          title={t.studio.sketchFit.label}
+          onClick={sketch.onToggle}
+        >
+          ✍️
         </button>
       )}
       {layer0 && (
