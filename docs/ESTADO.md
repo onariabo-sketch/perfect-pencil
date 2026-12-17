@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 17-12-2026. Verificado en la rama `feature/drawing-rulers` (que parte de `feature/color-picker`, esta de `feature/perspective-assistant`, esta de `feature/drawing-tools-2`, y esta de `feature/pro-drawing-tools`): `npm run build` correcto y **329 de 329 pruebas** pasan (38 archivos). Lista de tareas: `docs/tareas.md`.
+Última actualización: 17-12-2026. Los PR 1 a 9 se unieron a `main` el 17-12-2026, a pedido de Omar. Verificado en `main`: `npm run build` correcto y **389 pruebas pasan, 1 omitida** (46 archivos). Nada se ha probado a mano todavía. Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**
@@ -72,7 +72,7 @@
   - se elige por página en «Formato de página» (panel de Capas, en PC y tablet), solo mientras la página está en blanco; se puede deshacer;
   - la tira se abre mostrando su comienzo y en la Bóveda se ve solo su parte de arriba;
   - los dibujos A4 que ya existían se abren igual; sin cambiar las tablas ni el respaldo (sigue en v3).
-- **Herramientas de dibujo (tareas 1.7 a 1.11, en revisión, sin unir):**
+- **Herramientas de dibujo (tareas 1.7 a 1.13, en `main` desde el 17-12-2026; falta la prueba a mano):**
   - 1.7: pinceles Redondo, Tinta, Lápiz, Marcador y Aerógrafo; estabilizador; modos de fusión por capa;
   - 1.8: línea, rectángulo y elipse (Mayús para 45°, cuadrado o círculo); simetría en el eje vertical de la página;
   - 1.8: seleccionar con lazo, mover, escalar sin pérdida (los trazos son vectores), girar (Mayús en pasos de 15°), voltear, duplicar y borrar;
@@ -87,13 +87,13 @@
   - atajos: B pincel, E borrador, 1–5 pinceles, L línea, R rectángulo, O elipse, S seleccionar, W deformar, I cuentagotas;
   - todo se deshace; los campos nuevos son opcionales, así que los dibujos y respaldos v3 anteriores se abren igual.
 
-## Dirección de arte (tarea 3.1): aplicada en el PR 8
+## Dirección de arte (tarea 3.1): en `main` desde el 17-12-2026
 - 17-12-2026: Omar eligió su propia dirección, y luego pidió la paleta del ícono en toda la interfaz en su misma proporción, así que la interfaz pasó a clara (papel y plata, línea dorada bajo la barra superior): jade para herramientas y contornos, dorado anaranjado para lo importante y lo que señala Tantō, prisma solo para recompensas, e ícono de plumilla G plateada y grabada que firma, con un latido de corazón, la última página de un manga en la esquina de un block blanco, de día y con desenfoque como la foto de referencia de Omar, con un holograma de varios focos que se cruzan sobre lo dibujado, en cuadrado redondeado con borde dorado; los focos se mueven dentro de la app. Luego pidió una versión Noche y herramientas con símbolos: hay tema Día, Noche o Automático (botón en la barra superior y en Configuración), y las herramientas son íconos con una etiqueta al pasar el puntero (o con toque largo en el iPad) que reacciona con un pulso si se pasa de nuevo. Detalle en `docs/identidad-visual.md`. Falta su prueba a mano.
-- 17-12-2026: Tantō en modo Tamagotchi (tarea 2.5, PR 9): la plumilla del ícono con cara, en el panel de Tantō, con 5 estados (tranquilo, atento, bromeando, conforme, en silencio); bromea solo con el registro informal, sobre la obra, y se calla con el Modo Sigilo o mientras dibujas. Se activa en el cuestionario o en Configuración.
+- 17-12-2026: Tantō en modo Tamagotchi (tarea 2.5, en `main` desde el 17-12-2026): la plumilla del ícono con cara, en el panel de Tantō, con 5 estados (tranquilo, atento, bromeando, conforme, en silencio); bromea solo con el registro informal, sobre la obra, y se calla con el Modo Sigilo o mientras dibujas. Se activa en el cuestionario o en Configuración.
 - Antes (historial):
 - 3 estilos en `docs/estilo-propuesta.md`: Tinta y Papel (claro), Mesa de Luz (oscuro técnico) y Tramado Pop (oscuro expresivo). Cada uno trae su paleta con el contraste medido, tipografías del sistema y un boceto del avatar de Tantō;
 - capturas reales de la Biblioteca, la Bóveda y el Estudio en `docs/estilo-capturas/`;
-- Omar eligió su propia dirección (PR 8) y el Tamagotchi se hizo con ese estilo (PR 9).
+- Omar eligió su propia dirección y el Tamagotchi se hizo con ese estilo; ambos están en `main`.
 
 ## Pantalla 3 — Mesa Editorial y Exportación: no construida
 

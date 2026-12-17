@@ -1,6 +1,6 @@
 # Identidad visual de Perfect Pencil (tarea 3.1)
 
-Fecha: 17-12-2026. Estado: **aplicada en el PR 8; falta la prueba a mano de Omar.** Omar eligió
+Fecha: 17-12-2026. Estado: **en `main` desde el 17-12-2026 (unida con los PR 8 y 9); falta la prueba a mano de Omar.** Omar eligió
 una dirección propia el 17-12-2026, en vez de las tres de `docs/estilo-propuesta.md`.
 
 Vista previa: `docs/identidad-visual/vista-previa.png` (maqueta del ícono, la paleta y su
