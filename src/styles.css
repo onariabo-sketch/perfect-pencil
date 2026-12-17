@@ -1,20 +1,26 @@
 /*
  * Perfect Pencil visual identity (docs/identidad-visual.md).
- * Three families, each with one job:
- *   - Jade: tools, selection and outlines (most of the interface).
+ * The interface uses the icon's palette in the icon's proportions: mostly
+ * paper white and warm silver (the block and the nib), ink for text, an
+ * orange-gold frame and the important actions, a little jade, and prism only
+ * for rewards. Each colour family keeps one job:
+ *   - Jade: tools, selection and outlines.
  *   - Orange gold: important actions and what the assistant points out.
  *   - Prism (full spectrum): rewards only (finished projects, merits).
  * Components use the role tokens (--accent, --important, --assistant, --reward),
  * not the raw colours, so the palette can change in this one file.
  */
 :root {
-  /* Base: night with a jade tint. */
-  --bg: #0a1412;
-  --surface-1: #101d1a;
-  --surface-2: #172925;
-  --border: #24403a;
-  --text: #e7f0ed;
-  --text-muted: #9fb5af;
+  /* Base: a white drawing block on a light desk, in daylight. */
+  --bg: #e6e3dc; /* the desk */
+  --surface-1: #f3f1ec; /* paper panels */
+  --surface-2: #fbfaf7; /* fields and buttons */
+  --border: #bdb9b0; /* warm silver */
+  --text: #1c1e1f; /* ink */
+  --text-muted: #56534d;
+
+  /* Silver, like the nib: bars and tool rails. */
+  --silver-sheen: linear-gradient(180deg, #fdfdfc 0%, #f1f0ec 55%, #e4e2dc 100%);
 
   /* Jade, dark but reflective. */
   --jade-deep: #0a3a30;
@@ -36,7 +42,7 @@
   --prism-5: #b79bff;
 
   /* Sheens: a thin band of light across the surface, never a glow. */
-  --sheen-soft: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 55%);
+  --sheen-soft: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 55%);
   --jade-sheen: linear-gradient(
     135deg,
     var(--jade) 0%,
@@ -63,25 +69,26 @@
     var(--prism-1)
   );
 
-  /* Roles. */
-  --accent: var(--jade-light); /* tools, selection, outlines */
-  --accent-ink: #04120e; /* text on jade */
+  /* Roles. On light paper the jade and gold used as text are their deep tones. */
+  --accent: #0f6e56; /* tools, selection, outlines */
+  --accent-ink: #ffffff; /* text on jade */
   --important: var(--gold); /* the one action that matters on a screen */
   --important-fill: var(--gold-sheen);
   --important-ink: #1c1004; /* text on gold */
-  --assistant: var(--gold-light); /* what Tantō points out */
+  --assistant: #8a4a12; /* what Tantō points out (deep gold, readable on paper) */
+  --frame: var(--gold-sheen); /* the gold line that frames the app, as in the icon */
   --reward: var(--prism); /* finished projects and merits */
-  --danger: #f2877d;
-  --focus: var(--jade-glint);
+  --danger: #b3261e;
+  --focus: var(--accent);
   --layer0: #2e86de; /* Capa Cero and links: a drawing aid, not part of the palette */
-  --layer0-text: #8cc4ff;
+  --layer0-text: #1f5fa8;
 
-  /* Elevation. */
-  --shadow-pop: 0 6px 20px rgb(0 0 0 / 0.45);
-  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.45);
-  --shadow-panel: 0 0 24px rgb(0 0 0 / 0.5);
+  /* Elevation: soft daylight shadows. */
+  --shadow-pop: 0 6px 18px rgb(60 52 40 / 0.18);
+  --shadow-card: 0 8px 24px rgb(60 52 40 / 0.16);
+  --shadow-panel: 0 0 20px rgb(60 52 40 / 0.18);
 
-  color-scheme: dark;
+  color-scheme: light;
   accent-color: var(--accent);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -100,7 +107,7 @@ body {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--jade-light) 40%, transparent);
+  background: color-mix(in srgb, var(--jade-light) 35%, transparent);
   color: var(--text);
 }
 

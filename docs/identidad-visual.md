@@ -3,9 +3,10 @@
 Fecha: 17-12-2026. Estado: **aplicada en el PR 8; falta la prueba a mano de Omar.** Omar eligió
 una dirección propia el 17-12-2026, en vez de las tres de `docs/estilo-propuesta.md`.
 
-Vista previa: `docs/identidad-visual/vista-previa.png` (maqueta del ícono, la paleta y los
-componentes; no es una captura de la app). Ícono: `docs/identidad-visual/icono-512.png`.
-Animación: `docs/identidad-visual/icono-animado.gif`.
+Vista previa: `docs/identidad-visual/vista-previa.png` (maqueta del ícono, la paleta y su
+proporción en la interfaz; no es una captura de la app). Ícono: `docs/identidad-visual/icono-512.png`.
+Animación: `docs/identidad-visual/icono-animado.gif`. Pantalla del Estudio con la paleta clara:
+`docs/identidad-visual/pantalla-estudio.png` (maqueta, no captura).
 
 ## Pedido de Omar
 - **Ícono:** una plumilla G de mangaka (corrección del mismo día: no una pluma de ave), de la que
@@ -32,6 +33,22 @@ Animación: `docs/identidad-visual/icono-animado.gif`.
   asistente (Tantō).
 - **Prisma con todo el abanico de colores:** las recompensas (proyecto terminado, méritos).
 - Elegante y llamativo, sin caer en lo vulgar.
+- **Interfaz con la paleta del ícono (17-12-2026, tras aprobar el ícono):** llevar la misma paleta a
+  todo el diseño UX/UI, **en la misma proporción** en que aparece en el ícono.
+
+## Proporción del ícono, llevada a la interfaz
+Medida en el ícono final (512 px, por color de cada píxel):
+
+| Familia | En el ícono | En la interfaz |
+|---|---|---|
+| Papel y plata (blancos y grises cálidos) | 81,6 % | fondo de mesa, paneles de papel, barras y rieles plateados |
+| Dorado | 10,2 % | la línea dorada bajo la barra superior (el marco del ícono), el botón importante, la franja demo y Tantō |
+| Tinta | 4,7 % | texto |
+| Prisma | 2,1 % | solo recompensas y méritos |
+| Jade | 1,4 % | herramienta activa, selección, contornos y foco |
+
+Por eso la interfaz pasó de noche a **día**: es clara como el block del ícono. El jade y el dorado
+que se usan como texto son sus tonos hondos, para que se lean sobre papel.
 
 ## Cómo se cumple sin exagerar
 - Cada color tiene **un solo trabajo**, para que el dorado y el prisma sigan siendo especiales.
@@ -41,23 +58,27 @@ Animación: `docs/identidad-visual/icono-animado.gif`.
   sola vez, y se apaga si el equipo pide menos movimiento (`prefers-reduced-motion`).
 - La hoja de dibujo sigue blanca y la paleta del pincel no cambia: son colores del autor, no de la
   interfaz.
+- El color de la barra del sistema y de la pantalla de carga de la app instalada también es claro.
 
 ## Variables (todas en `src/styles.css`)
 | Variable | Color | Uso |
 |---|---|---|
-| `--bg` | `#0a1412` | fondo (noche con tinte jade) |
-| `--surface-1` / `--surface-2` | `#101d1a` / `#172925` | paneles / campos y botones |
-| `--border` | `#24403a` | bordes |
-| `--text` / `--text-muted` | `#e7f0ed` / `#9fb5af` | texto / texto secundario |
-| `--accent` | jade `#3fb894` | herramientas, selección, contornos |
+| `--bg` | `#e6e3dc` | fondo (la mesa clara) |
+| `--surface-1` / `--surface-2` | `#f3f1ec` / `#fbfaf7` | paneles de papel / campos y botones |
+| `--silver-sheen` | degradado plata | barra superior, barra de herramientas y rieles laterales |
+| `--border` | `#bdb9b0` | bordes (plata cálida) |
+| `--text` / `--text-muted` | `#1c1e1f` / `#56534d` | texto (tinta) / texto secundario |
+| `--accent` | jade `#0f6e56` | herramientas, selección, contornos, foco |
 | `--important` / `--important-fill` | dorado `#e39a3b` / brillo dorado | el botón que importa en cada pantalla |
-| `--assistant` | dorado claro `#f7c873` | lo que señala Tantō |
+| `--frame` | brillo dorado | la línea bajo la barra superior, como el marco del ícono |
+| `--assistant` | dorado hondo `#8a4a12` | lo que señala Tantō |
 | `--reward` | prisma | recompensas y méritos (clases `.pp-reward` y `.pp-reward-text`) |
-| `--danger` | `#f2877d` | borrar y errores |
-| `--layer0` | `#2e86de` | Capa Cero y vínculos (ayuda de dibujo, fuera de la paleta) |
+| `--danger` | `#b3261e` | borrar y errores |
+| `--layer0` / `--layer0-text` | `#2e86de` / `#1f5fa8` | Capa Cero y vínculos (ayuda de dibujo, fuera de la paleta) |
 
-Contraste (WCAG): texto 16,1 · secundario 8,0 sobre paneles · jade como texto 7,0 · texto sobre
-jade 7,7 · texto sobre dorado 6,7 a 8,0 · dorado de Tantō 11,1 · peligro 7,0. Todos pasan AA.
+Contraste (WCAG) sobre la mesa, el papel y los campos: texto 13,1 a 16,0 · secundario 6,0 a 7,3 ·
+jade como texto 4,8 a 5,9 · texto blanco sobre jade 6,2 · texto sobre dorado 6,7 a 13,7 · dorado de
+Tantō 5,3 a 6,6 · peligro 5,1 a 6,3 · Capa Cero 5,0 a 6,2. Todos pasan AA.
 
 ## Dónde se ve
 - El botón principal de cada pantalla o diálogo (por ejemplo, «Nuevo proyecto»): dorado.
@@ -65,7 +86,9 @@ jade 7,7 · texto sobre dorado 6,7 a 8,0 · dorado de Tantō 11,1 · peligro 7,0
 - Tantō: nombre, borde de cada observación, punto de la barra superior y el resaltado de lo que
   señala, en dorado.
 - Herramienta activa, pestañas, capas elegidas y bordes de foco: jade, con un brillo fino arriba.
-- Barra superior: el ícono junto al nombre y una línea de luz jade abajo.
+- Barra superior y barra de herramientas: plateadas, como la plumilla; bajo la barra superior va
+  una línea dorada fina, como el marco del ícono, con el ícono junto al nombre.
+- La página de dibujo es blanca sobre la mesa clara, con una sombra suave de luz de día.
 
 ## Ícono
 - **Forma:** cuadrado de esquinas redondeadas con un borde dorado metálico (brillo arriba a la
@@ -121,7 +144,9 @@ dice cómo instalarlo sin guardarlo. Los PNG ya van en el repositorio.
 ## Pendiente
 - No hay pantalla de logros todavía; las clases de recompensa quedan listas para cuando exista.
 - Los colores de las ayudas sobre la hoja (selección, recorte, regla, muñecos) no cambiaron.
-- Probar a mano en el iPad y en PC: ícono instalado, botones dorados, Tantō y la franja demo, y
-  ver la animación del ícono en un navegador real (aquí solo se revisó en el GIF y en imágenes).
+- Probar a mano en el iPad y en PC: la interfaz clara en todas las pantallas (aquí no se pudo abrir
+  un navegador, así que solo hay maquetas), el ícono instalado, los botones dorados, Tantō, la
+  franja demo y la animación del ícono.
+- Revisar si algún botón secundario se ve apagado sobre los paneles claros; usan el color de la mesa.
 - Los SVG del ícono pesan unos 220 KB cada uno por el detalle de la escena; si la barra superior
   se siente lenta en el iPad, se puede cambiar por el PNG.

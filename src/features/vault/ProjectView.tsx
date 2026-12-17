@@ -50,7 +50,7 @@ const ANCHORS = ['shot-', 'scene-', 'narrative-scene-'];
 
 /** Scrolls to the observation's targets and outlines them briefly. */
 function highlightTargets(ids: readonly string[]) {
-  const assistant = getComputedStyle(document.documentElement).getPropertyValue('--assistant').trim() || '#f7c873';
+  const assistant = getComputedStyle(document.documentElement).getPropertyValue('--assistant').trim() || '#8a4a12';
   const elements = ids
     .map((id) => ANCHORS.map((a) => document.getElementById(a + id)).find(Boolean))
     .filter((el): el is HTMLElement => Boolean(el));
