@@ -1,3 +1,4 @@
+import { parseFavorites, type Favorite } from '../core/studio/favorites';
 import { DEFAULT_PILL, parsePill, type PillPlacement } from '../core/studio/pill';
 import { parseBackupState, type BackupState } from '../core/backup/reminder';
 import { DEFAULT_REGISTER, REGISTERS, type Register } from '../core/copilot/types';
@@ -142,6 +143,25 @@ export function loadRecentColors(): string[] {
 export function saveRecentColors(colors: readonly string[]): void {
   try {
     localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(colors));
+  } catch {
+    // Preference simply won't persist.
+  }
+}
+
+const FAVORITE_FIGURES_KEY = 'pp.favoriteFigures';
+
+/** Favourite mannequins (up to 10, each with its colour), the most used first. */
+export function loadFavoriteFigures(): Favorite[] {
+  try {
+    return parseFavorites(JSON.parse(localStorage.getItem(FAVORITE_FIGURES_KEY) ?? '[]'));
+  } catch {
+    return [];
+  }
+}
+
+export function saveFavoriteFigures(list: readonly Favorite[]): void {
+  try {
+    localStorage.setItem(FAVORITE_FIGURES_KEY, JSON.stringify(list));
   } catch {
     // Preference simply won't persist.
   }

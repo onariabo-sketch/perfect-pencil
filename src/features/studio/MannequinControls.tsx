@@ -31,6 +31,8 @@ interface Props {
   onChange: (next: Figure, key: string | null) => void;
   onDuplicate: () => void;
   onRemove: () => void;
+  /** Saves the figure's body among the favourites, for «Boceto a muñeco». */
+  onFavorite: () => void;
   /** Back to drawing. */
   onDone: () => void;
   /** Floating card over the canvas (tablet) instead of a toolbar row. */
@@ -40,7 +42,7 @@ interface Props {
 const M = t.studio.mannequin;
 
 /** 3D mannequins: the library, and the body, pose and view of the selected figure. */
-export function MannequinControls({ figure, baseScale, canAdd, onAdd, onChange, onDuplicate, onRemove, onDone, floating }: Props) {
+export function MannequinControls({ figure, baseScale, canAdd, onAdd, onChange, onDuplicate, onRemove, onFavorite, onDone, floating }: Props) {
   const session = useRef(0);
   const newSession = () => {
     session.current += 1;
@@ -154,6 +156,9 @@ export function MannequinControls({ figure, baseScale, canAdd, onAdd, onChange, 
           <div className={styles.group}>
             <button type="button" className={styles.tool} disabled={!canAdd} onClick={onDuplicate}>
               {M.duplicate}
+            </button>
+            <button type="button" className={styles.tool} onClick={onFavorite} title={M.favoriteHint}>
+              ★ {M.favorite}
             </button>
             <button type="button" className={`${styles.tool} ${styles.danger}`} onClick={onRemove}>
               {M.remove}

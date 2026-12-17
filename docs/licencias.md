@@ -16,6 +16,8 @@ Las reglas de dibujo de la tarea 1.11 (recta, círculo y óvalo, con sus gestos)
 
 Los muñecos 3D de la tarea 1.12 (cuerpo, proporciones, poses, dibujo y gestos) también son código y diseño propios, sin librerías ni modelos de terceros. Si más adelante se quiere un render 3D con luces reales, la opción revisada es three.js (licencia MIT, uso comercial permitido), pero agregarla requiere permiso.
 
+«Boceto a muñeco» (tarea 1.13: favoritos por color, búsqueda de bocetos y ajuste de la pose) también es código propio, sin librerías, modelos ni datos de terceros.
+
 El selector de color de la tarea 1.10 (muestras, rueda, espectro, brillo y opacidad) también es código propio, sin librerías; los degradados de la rueda y el espectro son CSS del navegador. La paleta numerada son colores elegidos por nosotros.
 
 El asistente de perspectiva de la tarea 1.9 (detección de puntos de fuga, cuadrícula y ajuste de la línea) también es código propio, hecho con geometría básica, sin librerías.

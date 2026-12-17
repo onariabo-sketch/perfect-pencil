@@ -309,6 +309,19 @@ export function buildBody(f: Pick<Figure, 'height' | 'weight' | 'somatotype' | '
   return { rest, parts };
 }
 
+/** The last bodies built, so a fit that tries many poses builds each body once. */
+const builds = new Map<string, Build>();
+function bodyOf(f: Pick<Figure, 'height' | 'weight' | 'somatotype' | 'frame' | 'silhouette'>): Build {
+  const key = `${f.height}|${f.weight}|${f.somatotype}|${f.frame}|${f.silhouette}`;
+  let b = builds.get(key);
+  if (!b) {
+    if (builds.size > 32) builds.clear();
+    b = buildBody(f);
+    builds.set(key, b);
+  }
+  return b;
+}
+
 // ---------- Pose and projection ----------
 
 interface Posed {
@@ -365,7 +378,7 @@ function toPage(f: Figure, view: Mat, root: Vec3, p: Vec3) {
 
 /** The figure as depth-sorted ellipses (far first), ready to paint. */
 export function projectFigure(f: Figure): Projected {
-  const b = buildBody(f);
+  const b = bodyOf(f);
   const { pos, rot } = posed(b, f.pose);
   const view = viewOf(f);
   const root = b.rest.pelvis;
@@ -457,7 +470,7 @@ export type HandleId = (typeof HANDLES)[number]['id'];
 
 /** Where the posing handles are on the page (the head's sits at the top of the head). */
 export function handlePoints(f: Figure): { id: HandleId; x: number; y: number }[] {
-  const b = buildBody(f);
+  const b = bodyOf(f);
   const { pos, rot } = posed(b, f.pose);
   const view = viewOf(f);
   const root = b.rest.pelvis;
@@ -474,7 +487,7 @@ export function handlePoints(f: Figure): { id: HandleId; x: number; y: number }[
  */
 export function poseToward(f: Figure, handle: HandleId, target: { x: number; y: number }): Figure {
   const h = HANDLES.find((x) => x.id === handle)!;
-  const b = buildBody(f);
+  const b = bodyOf(f);
   const { pos, rot } = posed(b, f.pose);
   const view = viewOf(f);
   const root = b.rest.pelvis;
@@ -488,6 +501,43 @@ export function poseToward(f: Figure, handle: HandleId, target: { x: number; y: 
   const parentRot = parent ? rot[parent] : I;
   const local = mul(tr(parentRot), mul(turn, rot[h.pivot]));
   return { ...f, pose: { ...f.pose, [h.pivot]: matToTurn(local) } };
+}
+
+/** The bones as page segments (a stick figure), from the hips out to the top of the head, hands and toes. */
+export function skeletonSegments(f: Figure): [{ x: number; y: number }, { x: number; y: number }][] {
+  const b = bodyOf(f);
+  const { pos, rot } = posed(b, f.pose);
+  const view = viewOf(f);
+  const root = b.rest.pelvis;
+  const at = (p: Vec3) => {
+    const q = toPage(f, view, root, p);
+    return { x: q.x, y: q.y };
+  };
+  const J = (j: JointId) => at(pos[j]);
+  const tip = (j: JointId, local: Vec3) => at(add(pos[j], ap(rot[j], local)));
+  const head = headShare(f.height) * f.height;
+  const hand = f.height * 0.1;
+  const foot = f.height * 0.13;
+  const segs: [{ x: number; y: number }, { x: number; y: number }][] = [
+    [J('pelvis'), J('spine')],
+    [J('spine'), J('chest')],
+    [J('chest'), J('neck')],
+    [J('neck'), tip('head', { x: 0, y: head * 0.92, z: 0 })],
+    [J('lHip'), J('rHip')],
+    [J('lShoulder'), J('rShoulder')],
+  ];
+  for (const s of ['l', 'r'] as const) {
+    const j = (n: string) => `${s}${n}` as JointId;
+    segs.push(
+      [J(j('Shoulder')), J(j('Elbow'))],
+      [J(j('Elbow')), J(j('Wrist'))],
+      [J(j('Wrist')), tip(j('Wrist'), { x: 0, y: -hand, z: 0 })],
+      [J(j('Hip')), J(j('Knee'))],
+      [J(j('Knee')), J(j('Ankle'))],
+      [J(j('Ankle')), tip(j('Ankle'), { x: 0, y: -f.height * 0.03, z: foot * 0.7 })],
+    );
+  }
+  return segs;
 }
 
 /** Two fingers on a figure: it follows them, turning round its vertical axis and growing as they do. */
