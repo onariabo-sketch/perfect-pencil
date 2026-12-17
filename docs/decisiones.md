@@ -19,6 +19,7 @@ Revisión completa con Pepe el 11-12-2026: ya no queda ninguna fila en "¿?". Lo
 | Modo "doble pantalla" (PC + tableta con pantalla) | Después de la demo (rev. 11-12-2026) |
 | Estudio de Escena: 8 capas, 200 pasos de deshacer, presión, rechazo de palma (antes decía 100 pasos) | B (rev. 11-12-2026) |
 | Estabilizador de trazo | B — Omar pidió herramientas profesionales el 16-12-2026; hecho en la tarea 1.7 (antes C) |
+| Asistente de perspectiva (tarea 1.9): las líneas guía y la cuadrícula son trazos comunes en una capa «Perspectiva» al fondo de la página, sin campos nuevos en el archivo; se ocultan, borran y deshacen como cualquier trazo | B — pedido por Omar el 16-12-2026 |
 | Lista de proyectos con miniaturas y búsqueda | B (C6 original de Omar) |
 | Plantillas de página B4, A5, tira webtoon y 16:9 (A4 se mantiene) | B (C5 original de Omar) — hecha en la tarea 1.3 |
 | Rotación del lienzo con dos dedos | B (C4 original de Omar) |

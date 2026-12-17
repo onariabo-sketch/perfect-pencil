@@ -12,6 +12,8 @@ La versión queda fija porque el aspecto de los trazos guardados depende del cá
 
 Las dependencias que ya estaban (React, Dexie, @dnd-kit, Vite, Vitest y otras) son MIT o Apache 2.0.
 
+El asistente de perspectiva de la tarea 1.9 (detección de puntos de fuga, cuadrícula y ajuste de la línea) también es código propio, hecho con geometría básica, sin librerías.
+
 Las herramientas de la tarea 1.8 (formas, simetría, selección y transformación, deformar, cuentagotas, color por capa y recorte) son código propio y no suman librerías. El color por capa usa el filtro del lienzo del navegador (`filter`), y el recorte, la composición estándar del lienzo.
 
 ## Revisadas y no usadas por ahora
