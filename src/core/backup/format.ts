@@ -185,12 +185,16 @@ function isNarrative(v: unknown): v is Narrative {
   return isObject(v) && oneOf(TEMPLATE_IDS)(v.templateId) && isArrayOf(v.scenes, isScene);
 }
 
+const isRuleUsage = (v: unknown): boolean => isObject(v) && isNumber(v.used) && isNumber(v.dismissed);
+
 function isCopilotState(v: unknown): v is CopilotState {
   return (
     isObject(v) &&
     isArrayOf(v.dismissed, isString) &&
     isNumber(v.consecutiveDismissals) &&
-    typeof v.silenced === 'boolean'
+    typeof v.silenced === 'boolean' &&
+    isOptional(v.muted, (m): m is string[] => isArrayOf(m, isString)) &&
+    (v.usage === undefined || (isObject(v.usage) && Object.values(v.usage).every(isRuleUsage)))
   );
 }
 

@@ -5,12 +5,14 @@ import {
   dismiss as dismissState,
   engage as engageState,
   initialCopilotState,
+  mute as muteState,
   pruneDismissed,
   summon as summonState,
+  unmute as unmuteState,
   visibleObservations,
   type CopilotState,
 } from '../../core/copilot/stealth';
-import type { CopilotProvider, Observation } from '../../core/copilot/types';
+import type { CopilotProvider, Observation, RuleId } from '../../core/copilot/types';
 import type { Narrative } from '../../core/narrative/types';
 import type { Project } from '../../core/project';
 import type { Storyboard } from '../../core/storyboard/types';
@@ -67,11 +69,16 @@ export function useCopilot({ project, storyboard, narrative, provider = rulesCop
     reviewing: reviewedInput?.storyboard !== storyboard || reviewedInput?.narrative !== narrative,
     /** What the last finished review looked at. */
     scope: reviewScope(reviewedInput?.narrative, reviewedInput?.storyboard),
-    dismiss: (id: string) => setState(dismissState(pruneDismissed(state, observations), id)),
-    engage: () => {
-      const next = engageState(state);
+    dismiss: (obs: Observation) => setState(dismissState(pruneDismissed(state, observations), obs.id, obs.rule)),
+    /** The author acted on an observation (or on none, when no rule is given). */
+    engage: (rule?: RuleId) => {
+      const next = engageState(state, rule);
       if (next !== state) setState(next);
     },
+    /** Kinds of observation hidden in this project. */
+    muted: state.muted ?? [],
+    mute: (rule: RuleId) => setState(muteState(state, rule)),
+    unmute: (rule: RuleId) => setState(unmuteState(state, rule)),
     summon: () => setState(summonState(state)),
   };
 }

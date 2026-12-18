@@ -5,8 +5,10 @@ import type { MessageId, Observation, Register } from './types';
  * Same rules as Tantō: it reacts to the work, never fakes affection, never
  * comments on the author's life, and goes quiet with Stealth Mode.
  */
-export type Mood = 'calm' | 'attentive' | 'pleased' | 'teasing' | 'quiet';
+export type Mood = 'calm' | 'attentive' | 'pleased' | 'teasing' | 'quiet' | 'thinking';
 
+/** The thinking face stays at least this long, so a quick review is still seen. */
+export const THINKING_MIN_MS = 900;
 /** How long the companion looks pleased after the author fixes something. */
 export const PLEASED_MS = 4_000;
 /** Minimum gap between two jokes. */
@@ -28,12 +30,15 @@ export interface MoodInput {
   teasing: boolean;
   pleasedUntil: number;
   now: number;
+  /** Tantō is reviewing the work (optional: false when left out). */
+  thinking?: boolean;
 }
 
-export function moodFor({ silenced, visibleCount, teasing, pleasedUntil, now }: MoodInput): Mood {
+export function moodFor({ silenced, visibleCount, teasing, pleasedUntil, now, thinking = false }: MoodInput): Mood {
   if (silenced) return 'quiet';
   if (teasing) return 'teasing';
   if (now < pleasedUntil) return 'pleased';
+  if (thinking) return 'thinking';
   return visibleCount > 0 ? 'attentive' : 'calm';
 }
 

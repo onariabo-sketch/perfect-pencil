@@ -149,7 +149,7 @@ export function ProjectView({
   useEffect(() => () => onCopilotCount(0), [onCopilotCount]);
 
   const goTo = (obs: Observation) => {
-    copilot.engage();
+    copilot.engage(obs.rule);
     setTab('engine');
     if (usesDrawers(mode) && panels.right) onTogglePanel('right');
     requestAnimationFrame(() => requestAnimationFrame(() => highlightTargets(obs.targetIds)));

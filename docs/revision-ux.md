@@ -13,15 +13,19 @@ tablet: esa prueba sigue pendiente (tarea 3.4).
 | # | Principio | Cómo está hoy | Qué cambia en este PR | Qué queda por decidir |
 |---|---|---|---|---|
 | 1 | **Dice lo que va a hacer antes de hacerlo** | Regenerar escenas o planos pide confirmación y avisa que se puede deshacer | Nada | — |
-| 2 | **Muestra el estado mientras trabaja** | Tantō revisa en silencio; no se sabe si ya revisó el último cambio | El panel de Tantō dice «Revisando la obra…» mientras revisa | Una animación «pensando» de la plumilla del Tamagotchi (necesita diseño) |
+| 2 | **Muestra el estado mientras trabaja** | Tantō revisa en silencio; no se sabe si ya revisó el último cambio | El panel de Tantō dice «Revisando la obra…» mientras revisa | Hecho el 18-12-2026: la plumilla del Tamagotchi pone cara de «pensando» con tres gotas de tinta |
 | 3 | **Dice qué revisó** | El panel muestra observaciones o «Sin observaciones», sin decir sobre qué | El panel dice «Revisé 8 escenas y 24 planos.» | — |
 | 4 | **Dice qué hace y qué no hace** | No hay una línea que explique el papel de Tantō | El panel abre con: «Reviso la estructura, el ritmo y los diálogos del guion. No dibujo ni cambio la obra: cada observación la decides tú.» | — |
-| 5 | **Lo asistido se deshace desde el mismo aviso** | Generar escenas o planos queda en el historial, pero el aviso «Se generaron N…» no ofrece deshacer | El aviso trae un botón «Deshacer», visible mientras el resultado sigue intacto | Lo mismo para «Ajustar muñecos al boceto» |
+| 5 | **Lo asistido se deshace desde el mismo aviso** | Generar escenas o planos queda en el historial, pero el aviso «Se generaron N…» no ofrece deshacer | El aviso trae un botón «Deshacer», visible mientras el resultado sigue intacto | Hecho el 18-12-2026: «Ajustar muñecos al boceto» también ofrece «Deshacer» en su aviso |
 | 6 | **Pregunta poco y deja decidir** | Tantō no cambia nada por su cuenta: solo «Ir a la escena» y «Descartar» | Nada | — |
-| 7 | **Sabe callarse** | Modo Sigilo después de 3 descartes seguidos | Nada | Silenciar un solo tipo de aviso por proyecto («No me avises de esto aquí») en vez de callar todo; cambia una decisión B |
-| 8 | **Aprende de la respuesta** (retroalimentación) | Recuerda lo descartado y el registro elegido | Nada | Ordenar los avisos según lo que la persona usa más («Ir») y descarta menos |
+| 7 | **Sabe callarse** | Modo Sigilo después de 3 descartes seguidos | Nada | Hecho el 18-12-2026: «No avisar esto aquí» calla un solo tipo en el proyecto, con «Volver a avisar»; el Modo Sigilo sigue igual |
+| 8 | **Aprende de la respuesta** (retroalimentación) | Recuerda lo descartado y el registro elegido | Nada | Hecho el 18-12-2026: lo que usas sube y lo que descartas baja, como máximo un puesto |
 | 9 | **Es honesto cuando no está seguro** | Si no reconoce el guion, lo dice y divide por párrafos | Nada | — |
-| 10 | **Lo más importante primero** | Las observaciones salen en el orden de las reglas | Nada | Ordenar por impacto: beats que faltan, tensión plana, diálogo que no cabe, personaje ausente |
+| 10 | **Lo más importante primero** | Las observaciones salen en el orden de las reglas | Nada | Hecho el 18-12-2026: beats que faltan, tensión plana, diálogo que no cabe, personaje ausente |
+
+Omar aprobó la revisión el 18-12-2026 y las 5 propuestas se hicieron en un segundo PR. Las
+preferencias de Tantō (tipos callados y uso) se guardan por proyecto y viajan en el respaldo, que
+sigue en v3 (los respaldos antiguos se leen igual).
 
 ## Qué falta para subir las opciones de ganar un fondo
 

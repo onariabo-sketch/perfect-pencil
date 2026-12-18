@@ -9,7 +9,7 @@ interface Props {
 
 /**
  * Tantō in Tamagotchi mode: a small silver G-pen nib with a gold collar, the
- * same nib as the app icon. Only the brows, the eyes and the ink drop change;
+ * same nib as the app icon. Only the brows, the eyes and the ink drops change;
  * no blush, no hearts and no needs, so it never fakes affection.
  */
 export function CompanionFace({ mood, size = 52 }: Props) {
@@ -81,6 +81,15 @@ export function CompanionFace({ mood, size = 52 }: Props) {
             <path d="M21 21.5 L28 21" strokeWidth="1.4" />
             <path d="M36 21 L43 21.5" strokeWidth="1.4" />
           </>
+        ) : mood === 'thinking' ? (
+          <>
+            <ellipse cx="26" cy="26" rx="2.2" ry="2.8" stroke="none" />
+            <ellipse cx="41" cy="26" rx="2.2" ry="2.8" stroke="none" />
+            <circle cx="26.8" cy="25" r="0.7" fill="#ffffff" stroke="none" />
+            <circle cx="41.8" cy="25" r="0.7" fill="#ffffff" stroke="none" />
+            <path d="M21 22.5 L28 22.5" strokeWidth="1.4" />
+            <path d="M36 21 L43 19" strokeWidth="1.4" />
+          </>
         ) : mood === 'teasing' ? (
           <>
             <path d="M21 28 Q24.5 26.5 28 28" strokeWidth="2" fill="none" />
@@ -108,6 +117,15 @@ export function CompanionFace({ mood, size = 52 }: Props) {
           </>
         )}
       </g>
+
+      {/* Three ink dots beside the point while Tantō reviews */}
+      {mood === 'thinking' && (
+        <g fill="#1c1e1f">
+          <circle className={styles.dot} cx="44" cy="54" r="1.7" />
+          <circle className={styles.dot} cx="50" cy="51" r="1.7" />
+          <circle className={styles.dot} cx="56" cy="48" r="1.7" />
+        </g>
+      )}
 
       {/* Ink at the point: ready to write when there is something to fix */}
       {mood === 'attentive' && <path className={styles.drop} d="M32 59 C30 62 30 63.5 32 63.5 C34 63.5 34 62 32 59 Z" fill="#1c1e1f" />}

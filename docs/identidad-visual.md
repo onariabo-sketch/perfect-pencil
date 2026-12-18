@@ -155,7 +155,9 @@ Omar lo eligió el 17-12-2026, después de la versión Noche. Maquetas (no captu
 - **Cómo se ve:** la misma plumilla G plateada del ícono, de pie, con el cuello dorado como el marco
   del ícono. La cara son cejas y ojos de tinta sobre el metal; la ranura y el orificio quedan como
   están. Va al lado del nombre «Tantō», en el panel de Tantō, con una línea que dice cómo está.
-- **Cinco estados:** *tranquilo* (sin observaciones; parpadea cada tanto), *atento* (hay algo que
+- **Seis estados:** *pensando* (mientras Tantō revisa tu último cambio; mira hacia arriba con una ceja
+  alzada y tres gotas de tinta que se encienden por turno al lado de la punta; agregado el 18-12-2026),
+  *tranquilo* (sin observaciones; parpadea cada tanto), *atento* (hay algo que
   revisar; cejas arriba, se inclina y le aparece una gota de tinta en la punta), *bromeando* (una
   ceja arriba y un guiño, mientras se ve una broma), *conforme* (cuando resuelves una observación;
   ojos en arco y un brillo de prisma que cruza la plumilla una vez, como las recompensas) y *en

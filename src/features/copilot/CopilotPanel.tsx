@@ -1,5 +1,6 @@
 import { REGISTERS, type Observation, type Register } from '../../core/copilot/types';
 import { t } from '../../i18n';
+import { fill } from '../../i18n/format';
 import { formatObservation } from './formatObservation';
 import { formatReview } from './formatReview';
 import type { CopilotHandle } from './useCopilot';
@@ -25,6 +26,7 @@ export function CopilotPanel({ copilot, register, onRegisterChange, onGoTo, comp
     register,
     silenced: copilot.silenced,
     observations: copilot.observations,
+    reviewing: copilot.reviewing,
   });
   return (
     <div className={styles.panel}>
@@ -94,13 +96,36 @@ export function CopilotPanel({ copilot, register, onRegisterChange, onGoTo, comp
                     {obs.rule === 'dialogueOverflow' ? t.copilot.goToShot : t.copilot.goTo}
                   </button>
                 )}
-                <button type="button" className={styles.subtle} onClick={() => copilot.dismiss(obs.id)}>
+                <button type="button" className={styles.subtle} onClick={() => copilot.dismiss(obs)}>
                   {t.copilot.dismiss}
+                </button>
+                <button
+                  type="button"
+                  className={styles.subtle}
+                  onClick={() => copilot.mute(obs.rule)}
+                  aria-label={fill(t.copilot.muteLabel, { rule: t.copilot.ruleNames[obs.rule] })}
+                >
+                  {t.copilot.mute}
                 </button>
               </div>
             </li>
           ))}
         </ul>
+      )}
+
+      {copilot.muted.length > 0 && !copilot.silenced && (
+        <div className={styles.muted}>
+          <p className={styles.mutedLine}>
+            {fill(t.copilot.mutedList, { rules: copilot.muted.map((r) => t.copilot.ruleNames[r]).join(', ') })}
+          </p>
+          <div className={styles.actions}>
+            {copilot.muted.map((r) => (
+              <button key={r} type="button" className={styles.subtle} onClick={() => copilot.unmute(r)}>
+                {fill(t.copilot.unmute, { rule: t.copilot.ruleNames[r] })}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );
