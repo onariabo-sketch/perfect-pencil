@@ -46,7 +46,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 | 3.2 | **Carga inicial más rápida**: dividir el archivo principal (hoy ~530 KB) | S | C | 🟢 |
 | 3.3 | **Revisión de textos**: erratas, tono chileno, nada de "la autora" (hoy no aparece) | S | N | 🟢 |
 | 3.4 | **Prueba en tablet real** (lápiz, tacto, instalación como app) | S | E | ⏳ 12-12-2026: lo hacen ustedes con una guía mía |
-| 3.5 | **Forma de trabajar de Claude en la app**: Tantō dice qué revisa y qué no hace, muestra cuándo está revisando, y los avisos de generación ofrecen «Deshacer» (pedido por Omar el 18-12-2026; revisión punto por punto en `docs/revision-ux.md`) | S | N | 🟡 en un PR aparte, sin unir; quedan 5 propuestas para decidir |
+| 3.5 | **Forma de trabajar de Claude en la app**: Tantō dice qué revisa y qué no hace, muestra cuándo está revisando, y los avisos de generación ofrecen «Deshacer» (pedido por Omar el 18-12-2026; revisión punto por punto en `docs/revision-ux.md`) | S | N | 🟡 en `main` desde el 18-12-2026 (PR 11); falta probarlo a mano y quedan 5 propuestas para decidir |
 
 ## Bloque 4 — Material para postular
 | # | Tarea | Tamaño | Origen | Estado |
