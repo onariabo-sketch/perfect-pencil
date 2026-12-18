@@ -63,6 +63,16 @@ export function GenerationBar({ gen, onShowShots }: Props) {
               {t.storyboard.showShots}
             </button>
           )}
+          {gen.canUndoGeneration && (
+            <button
+              type="button"
+              className={styles.button}
+              onClick={gen.undoGeneration}
+              aria-label={t.storyboard.undoGeneratedLabel}
+            >
+              {t.storyboard.undoGenerated}
+            </button>
+          )}
           <button type="button" className={styles.dismiss} onClick={gen.dismiss} aria-label={t.storyboard.dismiss}>
             ×
           </button>

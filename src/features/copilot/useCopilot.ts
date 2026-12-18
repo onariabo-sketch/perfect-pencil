@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { reviewScope } from '../../core/copilot/review';
 import { rulesCopilot } from '../../core/copilot/rulesCopilot';
 import {
   dismiss as dismissState,
@@ -34,14 +35,21 @@ export function useCopilot({ project, storyboard, narrative, provider = rulesCop
     (s) => projectRepo.saveCopilotState(project.id, s),
   );
   const [observations, setObservations] = useState<Observation[]>([]);
+  /** Input of the last finished review; while it differs from the current one, the Tantō is reviewing. */
+  const [reviewedInput, setReviewedInput] = useState<{ storyboard?: Storyboard; narrative?: Narrative } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(() => {
+      const done = (obs: Observation[]) => {
+        if (cancelled) return;
+        setObservations(obs);
+        setReviewedInput({ storyboard, narrative });
+      };
       provider
         .analyze({ discipline: project.discipline, storyboard, narrative })
-        .then((obs) => !cancelled && setObservations(obs))
-        .catch(() => !cancelled && setObservations([]));
+        .then(done)
+        .catch(() => done([]));
     }, ANALYZE_DELAY_MS);
     return () => {
       cancelled = true;
@@ -55,6 +63,10 @@ export function useCopilot({ project, storyboard, narrative, provider = rulesCop
     observations: visible,
     silenced: state.silenced,
     hasWork: storyboard !== undefined || narrative !== undefined,
+    /** The work changed and the new review hasn't finished yet. */
+    reviewing: reviewedInput?.storyboard !== storyboard || reviewedInput?.narrative !== narrative,
+    /** What the last finished review looked at. */
+    scope: reviewScope(reviewedInput?.narrative, reviewedInput?.storyboard),
     dismiss: (id: string) => setState(dismissState(pruneDismissed(state, observations), id)),
     engage: () => {
       const next = engageState(state);

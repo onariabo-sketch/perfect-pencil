@@ -49,6 +49,16 @@ export function SceneGenerationBar({ gen, onShowScenes }: Props) {
               {t.narrative.showScenes}
             </button>
           )}
+          {gen.canUndoGeneration && (
+            <button
+              type="button"
+              className={styles.button}
+              onClick={gen.undoGeneration}
+              aria-label={t.narrative.undoGeneratedLabel}
+            >
+              {t.narrative.undoGenerated}
+            </button>
+          )}
           <button type="button" className={styles.dismiss} onClick={gen.dismiss} aria-label={t.storyboard.dismiss}>
             ×
           </button>
