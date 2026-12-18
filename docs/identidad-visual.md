@@ -39,7 +39,11 @@ Animación: `docs/identidad-visual/icono-animado.gif` y `docs/identidad-visual/i
   borroso, como en las fotos con lente macro**; y el fondo que se **funde a luz o a oscuridad según
   el modo Día o Noche**.
   Séptima corrección, 18-12-2026: Omar envió un **boceto hecho a mano** con la idea que quería y
-  pidió analizarlo y aplicar en él los conceptos anteriores (ver «Ícono»).
+  pidió analizarlo y aplicar en él los conceptos anteriores (ver «Ícono»). Octava corrección, el
+  mismo día: le gustó, pero pidió la **línea de horizonte**, que el fondo sea **una ventana
+  difuminada con aspecto realista**, **un tintero sobre el horizonte** que llame la atención, y
+  **dibujos más elaborados e icónicos**: que el ícono llame la atención y explique lo que hace sin
+  decirlo.
 - **Jade oscuro y reflectante:** la mayoría de las herramientas y el contorno.
 - **Dorado anaranjado, también con efecto prisma:** las partes importantes y lo que señala el
   asistente (Tantō).
@@ -180,8 +184,15 @@ Omar lo eligió el 17-12-2026, después de la versión Noche. Maquetas (no captu
 - **Forma:** cuadrado de esquinas redondeadas con **doble borde dorado** (dos aros de metal con una
   ranura oscura entre ellos, brillo arriba a la izquierda), como en el boceto.
 - **Encuadre:** el block sobre la mesa, visto desde el lado del autor, levantado y girado, así que
-  la hoja cruza el cuadro en diagonal; abajo a la derecha se ve el canto de las hojas. Detrás de la
-  hoja está la pared de la sala con una ventana, apenas sugerida y muy desenfocada.
+  la hoja cruza el cuadro en diagonal; abajo a la derecha se ve el canto de las hojas.
+- **Horizonte y ventana:** la mesa termina en una **línea de horizonte** recta, donde se junta con
+  la pared bajo un alféizar claro. Sobre ella hay **una ventana grande**, desenfocada como en una
+  foto: en **Día**, cielo celeste, nubes, techos y árboles a lo lejos; en **Noche**, cielo azul
+  oscuro, la luna y edificios con ventanas encendidas que se vuelven luces desenfocadas. Los
+  marcos de la ventana se adivinan detrás del desenfoque.
+- **Tintero:** sobre la mesa, junto a la ventana, un **tintero de vidrio** redondo casi lleno de
+  tinta, con el cuello dorado y sin tapa, que se alza sobre el horizonte. Está menos desenfocado
+  que el fondo, para que llame la atención.
 - **Lapicero entero:** a diferencia de antes, se ve el portaplumilla completo, que entra desde la
   esquina superior derecha: cuerpo de laca jade con **«PERFECT PENCIL»** en letras doradas (el marco
   lo corta, como en el boceto), una virola de cromo con anillos de agarre y la plumilla G plateada,
@@ -194,10 +205,13 @@ Omar lo eligió el 17-12-2026, después de la versión Noche. Maquetas (no captu
   de la app, el ícono de la pestaña, el de la barra superior y el de la bienvenida siguen el modo
   elegido. El ícono **instalado** (pantalla de inicio) queda en Día: el manifiesto de una app web no
   puede cambiar de ícono según el modo.
-- **Última página de un manga, desenfocada:** viñetas entintadas e inventadas, sin copiar ningún
-  manga: una ciudad con tramado, un ojo con una lágrima, líneas de foco hacia un destello, **dos
-  rostros de perfil a punto de tocarse** con el sonido del latido **«ドキッ»**, y la pareja en
-  silueta sobre una colina contra la luna.
+- **Última página de un manga, desenfocada pero legible:** viñetas entintadas e inventadas, sin
+  copiar ningún manga, menos y más grandes para que se reconozcan aun fuera de foco: arriba, **un
+  ojo de manga** en primer plano con brillos grandes y una lágrima; al medio, líneas de foco hacia
+  un destello y **dos rostros de perfil a punto de tocarse**, con **un corazón** entre ellos y el
+  sonido del latido **«ドキッ»**; abajo, la última viñeta: **la pareja de la mano** en silueta sobre
+  una colina contra la luna. Los colores del holograma las tiñen menos, para que el blanco y negro
+  se lea mejor.
 - **Firma urbana de mangaka, hecha del pulso:** una firma inventada, que no corresponde al nombre de
   ninguna persona. Es el trazo de un **electrocardiograma** en zigzag, como en el boceto: una
   entrada rápida, una onda pequeña, **tres latidos** (picos altos y caídas hondas, cada uno más

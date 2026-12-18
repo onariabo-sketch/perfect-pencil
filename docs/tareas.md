@@ -42,7 +42,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 ## Bloque 3 — Pulido
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
-| 3.1 | **Dirección de arte**: proponer 3 estilos (paleta y tipografías libres), Omar elige y se aplica con un sistema de estilos único | M | N (Maestro 1) | 🟡 en `main` desde el 17-12-2026: Omar eligió jade, dorado anaranjado y prisma de recompensas, con ícono nuevo, versión Noche y herramientas con símbolos y etiquetas (`docs/identidad-visual.md`); falta su prueba a mano. 18-12-2026: ícono nuevo según el boceto a mano de Omar (lapicero entero, firma urbana de pulso, «FIN» y flecha), Día y Noche, en un PR aparte sin unir |
+| 3.1 | **Dirección de arte**: proponer 3 estilos (paleta y tipografías libres), Omar elige y se aplica con un sistema de estilos único | M | N (Maestro 1) | 🟡 en `main` desde el 17-12-2026: Omar eligió jade, dorado anaranjado y prisma de recompensas, con ícono nuevo, versión Noche y herramientas con símbolos y etiquetas (`docs/identidad-visual.md`); falta su prueba a mano. 18-12-2026: ícono nuevo según el boceto a mano de Omar (lapicero entero, firma urbana de pulso, «FIN» y flecha, horizonte con ventana y tintero), Día y Noche, en un PR aparte sin unir |
 | 3.2 | **Carga inicial más rápida**: dividir el archivo principal (hoy ~530 KB) | S | C | 🟢 |
 | 3.3 | **Revisión de textos**: erratas, tono chileno, nada de "la autora" (hoy no aparece) | S | N | 🟢 |
 | 3.4 | **Prueba en tablet real** (lápiz, tacto, instalación como app) | S | E | ⏳ 12-12-2026: lo hacen ustedes con una guía mía |

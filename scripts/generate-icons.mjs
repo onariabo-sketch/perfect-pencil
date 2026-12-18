@@ -6,10 +6,14 @@
 // page. In the near margin, sharp, the signature: an urban, manga-style tag
 // built from a heartbeat, in black with a jade drop shadow, ending at the nib;
 // below it a FIN caption box, and a pulse line that rises into an arrow.
-// Behind, the finished last page of an invented manga and the room go softer
-// and softer with distance, as through a macro lens, and fade into the light
-// in the Day version, into the dark (with out-of-focus lights) in the Night
-// version. Points of prism light drift over the drawings, cross and fade.
+// Behind, the finished last page of an invented manga (an eye, two faces
+// about to touch, the two of them under the moon) goes softer and softer
+// with distance, as through a macro lens. The desk ends in a level horizon
+// against a big window, out of focus: sky and roofs by day, towers with lit
+// windows and the moon by night, with the light or the dark of the room
+// over it. On the desk, by the window, a glass inkwell with a gold neck
+// stands up over the horizon. Points of prism light drift over the
+// drawings, cross and fade.
 //
 // The scene is modelled in 3D (the block, the page plane, the pen holder and
 // a curled metal sheet for the nib) and projected with a pinhole camera, so the perspective
@@ -55,8 +59,8 @@ const C = {
 const MODES = {
   day: {
     far: '#fffdf8', // what the background fades into
-    deskNear: '#d9d3c7',
-    deskMid: '#ebe6dc',
+    deskNear: '#cfc2ad',
+    deskMid: '#efe7d8',
     paper: ['#ffffff', '#fbfaf6', '#efede7'],
     white: '#fbfaf7',
     front: '#efede7',
@@ -66,18 +70,26 @@ const MODES = {
     cast: 0.28, // shadows on the desk and the page
     vignette: ['#3a3125', 0.2],
     glow: 0.07, // the points of light as a glow on the paper
-    holo: 0.6, // ... and on the drawings
+    holo: 0.4, // ... and on the drawings
     bokeh: 0.4,
     nibTint: 0,
     tag: '#1f9a78', // the signature's drop shadow
-    wall: '#e8e2d6',
-    pane: '#ffffff',
-    bar: '#a39886',
+    wall: '#ded5c5',
+    sill: ['#ffffff', '#b3a690'], // top and front of the window sill
+    sky: ['#a9cbea', '#dcebf7', '#f7fbff'], // top, middle, at the sill
+    roofs: '#b9c8d4',
+    trees: '#9fb4a8',
+    lit: null, // no lit windows by day
+    underSill: '#8c7f6a', // the wall in the sill's shadow
+    seam: '#3a3128', // where the desk meets the wall
+    post: '#75695a',
+    moon: null,
+    ink: ['#0a1714', '#1f9a78'], // the inkwell's ink and its glint
   },
   night: {
     far: '#07090c',
     deskNear: '#2b2620',
-    deskMid: '#16171a',
+    deskMid: '#232838',
     paper: ['#fdf6e6', '#f1e7d1', '#c9bea6'],
     white: '#f7efdc',
     front: '#d8cfbd',
@@ -87,13 +99,21 @@ const MODES = {
     cast: 0.45,
     vignette: ['#000000', 0.55],
     glow: 0.12,
-    holo: 0.75,
+    holo: 0.55,
     bokeh: 0.85,
     nibTint: 0.38,
     tag: '#1f9a78',
-    wall: '#101216',
-    pane: '#1d2c45',
-    bar: '#050608',
+    wall: '#0d0f13',
+    sill: ['#4b5268', '#08090b'],
+    sky: ['#070d1c', '#13223f', '#2a3c5e'],
+    roofs: '#05070c',
+    trees: '#030409',
+    lit: '#ffc46b',
+    underSill: '#050608',
+    seam: '#000000',
+    post: '#030405',
+    moon: '#f6eed6',
+    ink: ['#06100d', '#3ad6a6'],
   },
 };
 
@@ -165,7 +185,16 @@ const [RIGHT, UP] = (() => {
   return [add(mul(r, c), mul(u, s)), add(mul(u, c), mul(r, -s))];
 })();
 const CENTER = { x: 215, y: 362 };
-const PAGE_TOP = 640;
+const PAGE_TOP = 460;
+
+// The room: the desk ends at a wall square to the camera's view, so the
+// desk's back edge, the horizon of the picture, runs level across the frame,
+// with a window above it (Omar, 18-12-2026). WALL_D is the wall's distance
+// from the nib tip, along the desk.
+const FH = norm(v3(FWD.x, FWD.y, 0));
+const ACROSS = v3(FH.y, -FH.x, 0);
+const WALL_D = 620;
+const onWall = (s, z) => add(add(mul(FH, WALL_D), mul(ACROSS, s)), v3(0, 0, z));
 
 function project(p) {
   const d = sub(p, CAM);
@@ -767,7 +796,6 @@ const PAGE = { left: -175, right: 330, bottom: -140, top: PAGE_TOP };
 // The block's side that faces the camera.
 const SIDE_X = CAM.x < PAGE.left ? PAGE.left : PAGE.right;
 // The wall of the room, behind the desk, with its window.
-const WALL_Y = 720;
 const STACK = 22; // thickness of the block's sheets
 const BOARD = 4; // the backing board under them
 const DESK = -STACK - BOARD; // height of the desk's surface
@@ -782,20 +810,24 @@ const scaleAt = (x, y) => {
   return (Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(c.x - a.x, c.y - a.y)) / 2;
 };
 
-// Panels of the page, in page coordinates: a wide establishing panel at the
-// top, two beats, two faces about to touch and the large closing panel
-// nearest the viewer. `s` scales a panel's drawing to the page. Each panel's drawing is written in its own (u, v) units: u to the
-// right, v down from the panel's top left.
+// Panels of the page, in page coordinates, in three rows: a close-up of an
+// eye at the top, then a burst of focus lines beside two faces about to
+// touch, then the closing panel (the two of them under the moon) beside one
+// more burst, nearest the viewer. They are few and bold, so they still read
+// out of focus. `s` scales a panel's drawing to the page, and `ox` moves the
+// drawing right inside its panel, in page units. Each panel's drawing is
+// written in its own (u, v) units: u to the right, v down from the panel's
+// top left.
 const PANELS = {
-  sky: { x0: -150, x1: 300, y0: 520, y1: 614, s: 0.75 },
-  eye: { x0: -150, x1: 150, y0: 405, y1: 506, s: 0.75 },
-  spark: { x0: 162, x1: 300, y0: 405, y1: 506, s: 0.727 },
-  faces: { x0: -150, x1: 300, y0: 272, y1: 392, s: 1 },
-  last: { x0: -150, x1: 230, y0: 115, y1: 260, s: 0.633 },
+  eye: { x0: -165, x1: 320, y0: 318, y1: 440, s: 0.8, ox: 129 },
+  spark: { x0: -165, x1: -12, y0: 214, y1: 306, s: 0.75, seed: 23 },
+  faces: { x0: 0, x1: 320, y0: 214, y1: 306, s: 0.7 },
+  last: { x0: -165, x1: 190, y0: 88, y1: 203, s: 0.5, ox: 10 },
+  burst: { x0: 202, x1: 320, y0: 88, y1: 203, s: 0.75, seed: 41 },
 };
 
 /** A panel's size in its drawing's own units. */
-const artSize = (p) => [(p.x1 - p.x0) / (p.s ?? 1), (p.y1 - p.y0) / (p.s ?? 1)];
+const artSize = (p) => [(p.x1 - p.x0 - (p.ox ?? 0)) / (p.s ?? 1), (p.y1 - p.y0) / (p.s ?? 1)];
 
 /** Flattens a path of absolute M, L, H, V, Q, C and Z commands into point lists. */
 function flatten(d) {
@@ -909,7 +941,8 @@ function inkLine(d, w, a = 0.3, b = 0.35) {
  */
 function panelArt(panel, { fills = [], whites = [], over = [], overInks = [], inks = [], whiteInks = [], strokes = [] }) {
   const k = panel.s ?? 1;
-  const map = (p) => W(panel.x0 + p.x * k, panel.y1 - p.y * k, 0.4);
+  const x0 = panel.x0 + (panel.ox ?? 0);
+  const map = (p) => W(x0 + p.x * k, panel.y1 - p.y * k, 0.4);
   const out = { fill: [], white: [], over: [], strokes: [], back: [] };
   const shapes = (list) => list.flatMap((d) => flatten(d).map((s) => s.pts));
   for (const pts of [...shapes(fills), ...inks.flatMap(({ d, w, a, b }) => inkLine(d, w, a, b))]) {
@@ -924,7 +957,7 @@ function panelArt(panel, { fills = [], whites = [], over = [], overInks = [], in
   for (const { d, w, back = false } of strokes) {
     for (const s of flatten(d)) {
       const p0 = s.pts[0];
-      const sw = Math.round(w * k * scaleAt(panel.x0 + p0.x * k, panel.y1 - p0.y * k) * 4) / 4;
+      const sw = Math.round(w * k * scaleAt(x0 + p0.x * k, panel.y1 - p0.y * k) * 4) / 4;
       const pts = s.closed ? [...s.pts, s.pts[0]] : s.pts;
       (back ? out.back : out.strokes).push({ d: line(pts.map(map)), w: Math.max(0.25, sw) });
     }
@@ -932,58 +965,10 @@ function panelArt(panel, { fills = [], whites = [], over = [], overInks = [], in
   return out;
 }
 
-/** Night skyline: a dotted sky, a crescent moon, towers with lit windows. */
-function skyArt() {
-  const fills = [];
-  const whites = [];
-  const strokes = [];
-  const [pw, ph] = artSize(PANELS.sky);
-  // Screentone sky: dots that grow toward the top.
-  const dots = [];
-  const top = ph * 0.55;
-  for (let v = 5; v < top; v += 9) {
-    for (let u = 4 + ((v / 9) % 2) * 4.5; u < pw - 4; u += 9) {
-      const r = 0.5 + 2.4 * Math.pow(1 - v / top, 1.3);
-      if (r > 0.9) dots.push(`M${f(u - r)} ${v} L${u} ${f(v - r)} L${f(u + r)} ${v} L${u} ${f(v + r)} Z`);
-    }
-  }
-  fills.push(dots.join(' '));
-  // Crescent moon.
-  const moon = [];
-  for (let k = 0; k <= 24; k++) {
-    const a = Math.PI / 2 + (k / 24) * Math.PI;
-    moon.push(`${f2(520 + 26 * Math.cos(a))} ${f2(40 + 26 * Math.sin(a))}`);
-  }
-  for (let k = 24; k >= 0; k--) {
-    const a = Math.PI / 2 + (k / 24) * Math.PI;
-    moon.push(`${f2(520 + 14 * Math.cos(a))} ${f2(40 + 26 * Math.sin(a))}`);
-  }
-  whites.push(`M${moon.join(' L')} Z`);
-  // Towers along the bottom, with a few windows lit.
-  const rand = rng(7);
-  let u = 0;
-  const towers = [];
-  const windows = [];
-  while (u < pw - 20) {
-    const w = Math.min(26 + rand() * 40, pw - u);
-    const h = 34 + rand() * 60;
-    towers.push(`M${f(u)} ${ph} L${f(u)} ${f(ph - h)} L${f(u + w)} ${f(ph - h)} L${f(u + w)} ${ph} Z`);
-    for (let wy = ph - h + 8; wy < ph - 10; wy += 11) {
-      for (let wx = u + 5; wx < u + w - 6; wx += 9) {
-        if (rand() < 0.35) windows.push(`M${f(wx)} ${f(wy)} L${f(wx + 4)} ${f(wy)} L${f(wx + 4)} ${f(wy + 5)} L${f(wx)} ${f(wy + 5)} Z`);
-      }
-    }
-    u += w + 3;
-  }
-  fills.push(towers.join(' '));
-  whites.push(windows.join(' '));
-  return panelArt(PANELS.sky, { fills, whites, strokes });
-}
-
 /** Close-up of her eye: a winged lid, a dark iris with highlights, a tear. */
 function eyeArt() {
   const fills = [
-    ellipse(232, 80, 30, 34),
+    ellipse(232, 80, 33, 37),
     // The upper lid, a thick band of lashes.
     'M128 76 C168 34 262 24 334 50 L338 60 C266 38 178 46 138 82 Z',
   ];
@@ -1002,8 +987,8 @@ function eyeArt() {
     { d: 'M392 0 C384 50 400 90 392 135', w: 2.6 },
   ];
   const whites = [
-    ellipse(244, 64, 10.5, 8, -0.4),
-    ellipse(220, 98, 4.5, 3.5),
+    ellipse(246, 62, 13, 10, -0.4),
+    ellipse(216, 96, 6, 4.5),
     'M168 116 Q158 134 168 146 Q178 134 168 116 Z',
   ];
   const whiteInks = [{ d: 'M208 98 Q232 112 256 96', w: 3.2 }];
@@ -1012,10 +997,10 @@ function eyeArt() {
 }
 
 /** A beat of emotion: focus lines toward a four-point sparkle. */
-function sparkArt() {
+function sparkArt(panel) {
   const fills = [];
-  const rand = rng(23);
-  const [pw, ph] = artSize(PANELS.spark);
+  const rand = rng(panel.seed);
+  const [pw, ph] = artSize(panel);
   const cx = pw / 2;
   const cy = ph / 2;
   // Distance from the centre to the panel's edge along angle t.
@@ -1032,7 +1017,7 @@ function sparkArt() {
   const star = (x, y, r) =>
     `M${x} ${y - r} Q${x + r * 0.12} ${y - r * 0.12} ${x + r} ${y} Q${x + r * 0.12} ${y + r * 0.12} ${x} ${y + r} Q${x - r * 0.12} ${y + r * 0.12} ${x - r} ${y} Q${x - r * 0.12} ${y - r * 0.12} ${x} ${y - r} Z`;
   const whites = [star(cx, cy, 28), star(cx + 32, cy - 24, 9), star(cx - 28, cy + 28, 6)];
-  return panelArt(PANELS.spark, { fills, whites });
+  return panelArt(panel, { fills, whites });
 }
 
 /** Mirrors an absolute path left to right around u = `axis`. */
@@ -1115,6 +1100,10 @@ function facesArt() {
     { d: 'M276 66 L266 64 M280 70 L270 68', w: 1.2, a: 0.2, b: 0.2 },
   ];
   whites.push(ellipse(181, 52, 3.4, 1.6, 0.2, 10), ellipse(271, 52, 3.4, 1.6, -0.2, 10));
+  // A heart between them, as shoujo manga draws one.
+  const heart = 'M226 44 C212 33 205 24 212 16 C218 10 225 13 226 19 C227 13 234 10 240 16 C247 24 240 33 226 44 Z';
+  whites.push(heart);
+  strokes.push({ d: heart, w: 1.6 });
   // Bubbles: rings of light drifting up between and around them.
   const rand = rng(31);
   const rings = [];
@@ -1277,18 +1266,53 @@ function pagePaths() {
   const boardFront = poly(clipProject([P2(bl, bb, -STACK), P2(br, bb, -STACK), P2(br, bb, DESK), P2(bl, bb, DESK)]));
   const bs = sx === left ? bl : br;
   const boardSide = poly(clipProject([P2(bs, bb, -STACK), P2(bs, bt, -STACK), P2(bs, bt, DESK), P2(bs, bb, DESK)]));
-  // The desk, and the block's shadow on it, cast away from the window.
-  const desk = poly(clipProject([P2(-4000, WALL_Y, DESK), P2(3000, WALL_Y, DESK), P2(3000, -3000, DESK), P2(-4000, -3000, DESK)]));
-  // The wall and its window: three panes, a transom and the sill.
-  const wall = poly(clipProject([P2(-4000, WALL_Y, DESK), P2(3000, WALL_Y, DESK), P2(3000, WALL_Y, 3000), P2(-4000, WALL_Y, 3000)]));
-  const WIN = { x0: -560, x1: 900, z0: 40, z1: 2400, mid: 300 };
-  const panes = poly(clipProject([P2(WIN.x0, WALL_Y, WIN.z0), P2(WIN.x1, WALL_Y, WIN.z0), P2(WIN.x1, WALL_Y, WIN.z1), P2(WIN.x0, WALL_Y, WIN.z1)]));
-  const bars = [];
-  for (let k = 0; k <= 6; k++) {
-    const x = mix(WIN.x0, WIN.x1, k / 6);
-    bars.push(line(clipProject([P2(x, WALL_Y, WIN.z0), P2(x, WALL_Y, WIN.z1)])));
+  // The desk, and the block's shadow on it, cast away from the window. The
+  // desk runs back to the wall; its back edge is the horizon.
+  const back = (q) => add(q, mul(FH, -6000));
+  const desk = poly(clipProject([onWall(-6000, DESK), onWall(6000, DESK), back(onWall(6000, DESK)), back(onWall(-6000, DESK))]));
+  // The wall is one big window: a low sill that juts out over the desk, the
+  // glass, and the frame's posts and rail, all far out of focus.
+  const SILL = DESK + 26;
+  const LEDGE = 46;
+  const out = (q, k) => add(q, mul(FH, -k));
+  const wall = poly(clipProject([onWall(-6000, DESK), onWall(6000, DESK), onWall(6000, 4000), onWall(-6000, 4000)]));
+  const sillTop = poly(clipProject([out(onWall(-6000, SILL), LEDGE), out(onWall(6000, SILL), LEDGE), onWall(6000, SILL), onWall(-6000, SILL)]));
+  const sillFront = poly(clipProject([out(onWall(-6000, SILL), LEDGE), out(onWall(6000, SILL), LEDGE), out(onWall(6000, SILL - 9), LEDGE), out(onWall(-6000, SILL - 9), LEDGE)]));
+  const GLASS0 = SILL + 16;
+  const glass = poly(clipProject([onWall(-6000, GLASS0), onWall(6000, GLASS0), onWall(6000, 4000), onWall(-6000, 4000)]));
+  const posts = [];
+  for (const x of [-620, -330, -40, 250, 540]) {
+    posts.push(poly(clipProject([onWall(x - 20, GLASS0), onWall(x + 20, GLASS0), onWall(x + 20, 4000), onWall(x - 20, 4000)])));
   }
-  for (const z of [WIN.z0, WIN.mid, WIN.z1]) bars.push(line(clipProject([P2(WIN.x0 - 30, WALL_Y, z), P2(WIN.x1 + 30, WALL_Y, z)])));
+  posts.push(poly(clipProject([onWall(-6000, SILL), onWall(6000, SILL), onWall(6000, GLASS0), onWall(-6000, GLASS0)])));
+  posts.push(poly(clipProject([onWall(-6000, 300), onWall(6000, 300), onWall(6000, 326), onWall(-6000, 326)])));
+  // The strip of wall under the sill, in the sill's shadow, and the dark
+  // seam where the desk meets the wall: together they draw the horizon.
+  const underSill = poly(clipProject([onWall(-6000, DESK), onWall(6000, DESK), onWall(6000, SILL - 9), onWall(-6000, SILL - 9)]));
+  const seam = poly(clipProject([out(onWall(-6000, DESK), 10), out(onWall(6000, DESK), 10), onWall(6000, DESK + 4), onWall(-6000, DESK + 4)]));
+  const horizon = project(onWall(0, DESK)).y;
+  const glassBottom = project(onWall(0, GLASS0)).y;
+  // What shows through the glass, drawn flat on the screen: far roofs and
+  // trees by day, towers with lit windows and a moon by night.
+  const rand = rng(57);
+  const roofs = [];
+  const lit = [];
+  let u = -70;
+  while (u < 590) {
+    const w = 18 + rand() * 34;
+    const h = 10 + rand() * 30;
+    const y0 = glassBottom + 2;
+    roofs.push(`M${f(u)} ${f(y0)} L${f(u)} ${f(y0 - h)} L${f(u + w)} ${f(y0 - h - (rand() < 0.4 ? 6 : 0))} L${f(u + w)} ${f(y0)} Z`);
+    for (let wy = y0 - h + 4; wy < y0 - 3; wy += 6) {
+      for (let wx = u + 3; wx < u + w - 3; wx += 6) if (rand() < 0.3) lit.push(`M${f(wx)} ${f(wy)} h2.6 v2.6 h-2.6 Z`);
+    }
+    u += w + 2 + rand() * 6;
+  }
+  const trees = [];
+  for (let x = -40; x < 580; x += 26 + rand() * 30) {
+    const r = 9 + rand() * 9;
+    trees.push(circle(f(x), f(glassBottom - r * 0.6), r, 14));
+  }
   const d = mul(KEY, -1);
   const onDesk = (p) => add(p, mul(d, (DESK - p.z) / d.z));
   const shadow = poly(clipProject([P2(bl, bt, 0), P2(br, bt, 0), P2(br, bb, 0), P2(bl, bb, 0)].map(onDesk)));
@@ -1300,7 +1324,7 @@ function pagePaths() {
     { x: p.x0, y: p.y1 },
   ];
   const frames = Object.values(PANELS).map((p) => planePoly(frame(p))).join(' ');
-  const arts = [skyArt(), eyeArt(), sparkArt(), facesArt(), lastArt()];
+  const arts = [eyeArt(), sparkArt(PANELS.spark), facesArt(), lastArt(), sparkArt(PANELS.burst)];
   const art = { fill: [], white: [], over: [], strokes: [], back: [] };
   for (const x of arts) for (const k of Object.keys(art)) art[k].push(...x[k]);
   // Group the pen lines by width so the file stays small.
@@ -1323,8 +1347,17 @@ function pagePaths() {
     boardSide,
     desk,
     wall,
-    panes,
-    bars: bars.join(' '),
+    sillTop,
+    sillFront,
+    glass,
+    posts: posts.join(' '),
+    roofs: roofs.join(' '),
+    trees: trees.join(' '),
+    underSill,
+    seam,
+    lit: lit.join(' '),
+    horizon,
+    glassBottom,
     shadow,
     edges,
     frames,
@@ -1563,23 +1596,23 @@ function signaturePaths() {
 // its own pace (whole cycles per loop, so the animation has no seam). They
 // sit at page points and are drawn in screen space.
 const FOCI = [
-  { at: [180, 190], r: 110, ax: 50, ay: 40, sx: 1, sy: 1, so: 1, ph: 0.1 },
-  { at: [210, 20], r: 80, ax: 50, ay: 24, sx: 1, sy: 2, so: 1, ph: 0.55 },
-  { at: [0, 170], r: 100, ax: 60, ay: 40, sx: 1, sy: 1, so: 1, ph: 0.35 },
-  { at: [60, 360], r: 150, ax: 70, ay: 40, sx: 1, sy: 1, so: 2, ph: 0.8 },
-  { at: [240, 440], r: 140, ax: 70, ay: 40, sx: 1, sy: 1, so: 1, ph: 0.2 },
-  { at: [-30, 540], r: 130, ax: 60, ay: 30, sx: 2, sy: 1, so: 1, ph: 0.65 },
+  { at: [120, 250], r: 110, ax: 50, ay: 30, sx: 1, sy: 1, so: 1, ph: 0.1 },
+  { at: [250, 140], r: 80, ax: 40, ay: 24, sx: 1, sy: 2, so: 1, ph: 0.55 },
+  { at: [40, 150], r: 100, ax: 50, ay: 30, sx: 1, sy: 1, so: 1, ph: 0.35 },
+  { at: [150, 380], r: 140, ax: 70, ay: 30, sx: 1, sy: 1, so: 2, ph: 0.8 },
+  { at: [260, 300], r: 110, ax: 50, ay: 30, sx: 1, sy: 1, so: 1, ph: 0.2 },
+  { at: [-20, 300], r: 120, ax: 50, ay: 30, sx: 2, sy: 1, so: 1, ph: 0.65 },
 ];
 // Far beyond the block, lights out of focus: soft discs in the hologram's
 // colours (`c` indexes HOLO), placed on the screen, where the background
 // shows, and much brighter at night.
 const BOKEH = [
-  { at: [70, 150], r: 30, c: 3 },
-  { at: [150, 72], r: 42, c: 0 },
-  { at: [262, 118], r: 24, c: 1 },
-  { at: [372, 58], r: 34, c: 4 },
-  { at: [40, 44], r: 22, c: 1 },
-  { at: [300, 24], r: 28, c: 3 },
+  { at: [44, 70], r: 14, c: 3 },
+  { at: [212, 40], r: 20, c: 0 },
+  { at: [290, 78], r: 12, c: 1 },
+  { at: [404, 30], r: 18, c: 4 },
+  { at: [470, 84], r: 11, c: 1 },
+  { at: [130, 26], r: 15, c: 3 },
 ];
 
 /** Focus `k` at loop time t: its offset on screen and its strength. */
@@ -1596,15 +1629,60 @@ function focusAt(k, t) {
 
 // ---------------------------------------------------------------- SVG parts
 
+/**
+ * The inkwell on the desk, just in front of the window, so it stands up over
+ * the horizon (Omar, 18-12-2026): where its base is on the screen and how
+ * many pixels a unit of height takes there.
+ */
+function inkwellSpot() {
+  const d = sub(unproject(104, 122, 400), CAM);
+  const base = add(CAM, mul(d, (DESK - CAM.z) / d.z));
+  const b = project(base);
+  const t = project(add(base, v3(0, 0, 100)));
+  return { x: b.x, y: b.y, k: (b.y - t.y) / 100 };
+}
+
+/**
+ * The inkwell, drawn on the screen: a round glass bottle seen a little from
+ * above, nearly full of ink, with a gold neck and no cap, so the ink shows.
+ */
+function inkwellSvg(id, M, mode) {
+  const { x, y, k } = SCENE.inkwell;
+  const e = 0.38; // how round the circles look from this angle
+  const X = (u) => f2(x + u * k);
+  const Y = (v) => f2(y - v * k);
+  const R = (r) => `${f2(r * k)} ${f2(r * e * k)}`;
+  const night = mode === 'night';
+  const body = `M${X(-40)} ${Y(46)} L${X(-40)} ${Y(0)} A${R(40)} 0 0 0 ${X(40)} ${Y(0)} L${X(40)} ${Y(46)} C${X(40)} ${Y(60)} ${X(20)} ${Y(60)} ${X(18)} ${Y(66)} L${X(18)} ${Y(76)} A${R(18)} 0 0 0 ${X(-18)} ${Y(76)} L${X(-18)} ${Y(66)} C${X(-20)} ${Y(60)} ${X(-40)} ${Y(60)} ${X(-40)} ${Y(46)} Z`;
+  const ink = `M${X(-37)} ${Y(34)} L${X(-37)} ${Y(3)} A${R(37)} 0 0 0 ${X(37)} ${Y(3)} L${X(37)} ${Y(34)} A${R(37)} 0 0 1 ${X(-37)} ${Y(34)} Z`;
+  const neck = `M${X(-18)} ${Y(66)} A${R(18)} 0 0 0 ${X(18)} ${Y(66)} L${X(18)} ${Y(76)} A${R(18)} 0 0 0 ${X(-18)} ${Y(76)} Z`;
+  return `<g filter="url(#${id}-inkwellsoft)">
+    <ellipse cx="${X(6)}" cy="${Y(-1)}" rx="${f2(50 * k)}" ry="${f2(50 * e * k)}" fill="#000000" opacity="${night ? 0.55 : 0.28}"/>
+    <path d="${body}" fill="${night ? '#1a2a30' : '#e4eef2'}" opacity="${night ? 0.9 : 0.75}"/>
+    <path d="${ink}" fill="${M.ink[0]}"/>
+    <ellipse cx="${X(0)}" cy="${Y(34)}" rx="${f2(37 * k)}" ry="${f2(37 * e * k)}" fill="${M.ink[0]}"/>
+    <ellipse cx="${X(-10)}" cy="${Y(35)}" rx="${f2(16 * k)}" ry="${f2(4 * k)}" fill="${M.ink[1]}" opacity="0.75"/>
+    <path d="${body}" fill="none" stroke="${night ? '#9bb3b8' : '#5a6a70'}" stroke-width="${f2(1.6 * k)}"/>
+    <path d="M${X(-31)} ${Y(8)} L${X(-31)} ${Y(48)}" stroke="#ffffff" stroke-width="${f2(4.5 * k)}" stroke-linecap="round" opacity="${night ? 0.5 : 0.9}"/>
+    <path d="M${X(-25)} ${Y(56)} Q${X(-12)} ${Y(62)} ${X(-6)} ${Y(62)}" fill="none" stroke="#ffffff" stroke-width="${f2(2.5 * k)}" stroke-linecap="round" opacity="0.7"/>
+    <path d="M${X(31)} ${Y(14)} L${X(31)} ${Y(32)}" stroke="#ffffff" stroke-width="${f2(2.4 * k)}" stroke-linecap="round" opacity="0.55"/>
+    <path d="${neck}" fill="url(#${id}-inkwellgold)"/>
+    <ellipse cx="${X(0)}" cy="${Y(76)}" rx="${f2(18 * k)}" ry="${f2(18 * e * k)}" fill="${C.goldLight}"/>
+    <ellipse cx="${X(0)}" cy="${Y(76.5)}" rx="${f2(13 * k)}" ry="${f2(13 * e * k)}" fill="${M.ink[0]}"/>
+    <path d="M${X(-13)} ${Y(73)} L${X(-13)} ${Y(68)}" stroke="${C.goldGlint}" stroke-width="${f2(2.6 * k)}" stroke-linecap="round"/>
+  </g>`;
+}
+
 const SCENE = (() => {
   const nib = nibGeometry();
   const lines = LIGHTS.map((_, i) => lightStreak(i));
   const keyLine = reflectionLine(KEY, 120);
   // Depth of field, as in a macro photo: the camera is focused on the
-  // signature, at the near margin of the page. The page's own y axis, mapped
-  // to the screen, says where it turns soft and how soft it gets.
-  const along = (y) => W(60, y, 0);
-  const a = along(-180);
+  // signature, at the near margin of the page. The distance along the desk,
+  // away from the camera, mapped to the screen, says where it turns soft and
+  // how soft it gets, so the blur runs level with the horizon.
+  const along = (d) => project(mul(FH, d));
+  const a = along(-300);
   const b = along(1400);
   const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
   const at = (y) => {
@@ -1623,6 +1701,7 @@ const SCENE = (() => {
     holderShadow: holderShadow(),
     page: pagePaths(),
     sig: signaturePaths(),
+    inkwell: inkwellSpot(),
     tip: project(v3(0, 0, 0)),
     lamp: W(-40, 20, 0),
     focus: { a, b, at },
@@ -1686,8 +1765,14 @@ function defs(id, mode = 'day') {
   const blur = (name, sd) =>
     `<filter id="${id}-${name}" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="${sd}"/></filter>`;
   return `<defs>
-    ${axisGradient('desk', [[-180, M.deskNear, 1], [700, M.deskMid, 1]])}
-    ${axisGradient('fade', [[360, M.far, 0], [560, M.far, 0.25], [700, M.far, 0.38], [1000, M.far, 0.45], [1400, M.far, 0.5]])}
+    ${axisGradient('desk', [[-200, M.deskNear, 1], [WALL_D, M.deskMid, 1]])}
+    ${axisGradient('fade', [[400, M.far, 0], [600, M.far, 0.12], [900, M.far, 0.2], [1400, M.far, 0.28]])}
+    <linearGradient id="${id}-sky" x1="0" y1="-64" x2="0" y2="${f(SCENE.page.glassBottom)}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="${M.sky[0]}"/>
+      <stop offset="0.6" stop-color="${M.sky[1]}"/>
+      <stop offset="1" stop-color="${M.sky[2]}"/>
+    </linearGradient>
+    <clipPath id="${id}-glass"><path d="${SCENE.page.glass}"/></clipPath>
     <radialGradient id="${id}-paper" cx="${f(lamp.x)}" cy="${f(lamp.y)}" r="560" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="${M.paper[0]}"/>
       <stop offset="0.45" stop-color="${M.paper[1]}"/>
@@ -1709,14 +1794,14 @@ function defs(id, mode = 'day') {
       <use href="#${id}-art2" stroke="#ffffff"/>
     </mask>
     ${focusDefs}
-    ${dofMask('dofm1', [[-230, 1], [-170, 0], [10, 0], [60, 1]])}
-    ${dofMask('dofm2', [[-260, 1], [-200, 0], [80, 0], [170, 1]])}
-    ${dofMask('dofm3', [[200, 0], [330, 1]])}
-    ${dofMask('dofm4', [[380, 0], [560, 1]])}
-    ${blur('dof1', 1.5)}
-    ${blur('dof2', 2.4)}
-    ${blur('dof3', 5.5)}
-    ${blur('dof4', 10)}
+    ${dofMask('dofm1', [[-260, 1], [-200, 0], [110, 0], [170, 1]])}
+    ${dofMask('dofm2', [[-300, 1], [-240, 0], [180, 0], [280, 1]])}
+    ${dofMask('dofm3', [[380, 0], [500, 1]])}
+    ${dofMask('dofm4', [[520, 0], [640, 1]])}
+    ${blur('dof1', 1.4)}
+    ${blur('dof2', 2.2)}
+    ${blur('dof3', 4)}
+    ${blur('dof4', 5.5)}
     <filter id="${id}-grain" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640">
       <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="n"/>
       <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.43  0 0 0 0 0.4  0 0 0 0.55 -0.18"/>
@@ -1726,6 +1811,13 @@ function defs(id, mode = 'day') {
     ${blur('blur4', 4)}
     ${blur('blur8', 8)}
     ${blur('soft', 1.1)}
+    ${blur('inkwellsoft', 1.6)}
+    <linearGradient id="${id}-inkwellgold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="${C.goldDeep}"/>
+      <stop offset="0.3" stop-color="${C.goldLight}"/>
+      <stop offset="0.65" stop-color="${C.gold}"/>
+      <stop offset="1" stop-color="${C.goldShadow}"/>
+    </linearGradient>
     <clipPath id="${id}-nib"><path d="${SCENE.outline}"/></clipPath>
     <clipPath id="${id}-holder"><path d="${SCENE.holder.outline}"/></clipPath>
     <path id="${id}-sigpath" d="${SCENE.sig.body}"/>
@@ -1777,11 +1869,26 @@ function art(id, frame, mode = 'day') {
   const bokeh = BOKEH.map(({ at, r, c }) =>
     `<circle cx="${at[0]}" cy="${at[1]}" r="${r}" fill="${HOLO[c]}" opacity="${f2(M.bokeh * (0.45 + 0.1 * c))}"/>`,
   ).join('');
+  const moon = M.moon
+    ? `<circle cx="262" cy="${f(p.glassBottom - 58)}" r="30" fill="${M.moon}" opacity="0.18"/>
+    <circle cx="262" cy="${f(p.glassBottom - 58)}" r="13" fill="${M.moon}"/>`
+    : `<ellipse cx="150" cy="${f(p.glassBottom - 52)}" rx="70" ry="16" fill="#ffffff" opacity="0.75"/>
+    <ellipse cx="420" cy="${f(p.glassBottom - 74)}" rx="90" ry="20" fill="#ffffff" opacity="0.6"/>`;
   const desk = `<rect x="-64" y="-64" width="640" height="640" fill="${M.far}"/>
     <path d="${p.wall}" fill="${M.wall}"/>
-    <path d="${p.panes}" fill="${M.pane}"/>
-    <path d="${p.bars}" fill="none" stroke="${M.bar}" stroke-width="10" stroke-linecap="square"/>
+    <g clip-path="url(#${id}-glass)">
+      <rect x="-64" y="-64" width="640" height="${f(p.glassBottom + 64)}" fill="url(#${id}-sky)"/>
+      ${moon}
+      <path d="${p.roofs}" fill="${M.roofs}"/>
+      <path d="${p.trees}" fill="${M.trees}"/>
+      ${M.lit ? `<path d="${p.lit}" fill="${M.lit}"/>` : ''}
+    </g>
+    <path d="${p.posts}" fill="${M.post}"/>
+    <path d="${p.sillFront}" fill="${M.sill[1]}"/>
+    <path d="${p.underSill}" fill="${M.underSill}"/>
+    <path d="${p.sillTop}" fill="${M.sill[0]}"/>
     <path d="${p.desk}" fill="url(#${id}-desk)"/>
+    <path d="${p.seam}" fill="${M.seam}" opacity="0.7"/>
     <path d="${p.desk}" fill="#ffffff" filter="url(#${id}-grain)" opacity="${mode === 'day' ? 0.5 : 0.12}"/>
     <path d="${p.shadow}" fill="#1c1812" opacity="${M.cast}" filter="url(#${id}-blur8)"/>`;
   const block = `<path d="${p.boardTop}" fill="${C.jade}"/>
@@ -1914,7 +2021,7 @@ function art(id, frame, mode = 'day') {
     <rect x="-64" y="-64" width="640" height="640" fill="url(#${id}-fade)"/>
     <g style="mix-blend-mode:${mode === 'day' ? 'normal' : 'screen'}">${bokeh}</g></g>`;
   const dof = [1, 2, 3, 4].map((k) => `<use href="#${id}-scene" filter="url(#${id}-dof${k})" mask="url(#${id}-dofm${k})"/>`).join('');
-  return `${scene}${dof}${inkLayer}${holderLayer}${nibLayer}<rect width="512" height="512" fill="url(#${id}-vignette)"/>`;
+  return `${scene}${dof}${inkwellSvg(id, M, mode)}${inkLayer}${holderLayer}${nibLayer}<rect width="512" height="512" fill="url(#${id}-vignette)"/>`;
 }
 
 // The rounded square and its double gold border, as in Omar's sketch: an
