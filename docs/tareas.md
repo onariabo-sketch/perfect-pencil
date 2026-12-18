@@ -42,7 +42,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 ## Bloque 3 — Pulido
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
-| 3.1 | **Dirección de arte**: proponer 3 estilos (paleta y tipografías libres), Omar elige y se aplica con un sistema de estilos único | M | N (Maestro 1) | 🟡 en `main` desde el 17-12-2026: Omar eligió jade, dorado anaranjado y prisma de recompensas, con ícono nuevo, versión Noche y herramientas con símbolos y etiquetas (`docs/identidad-visual.md`); falta su prueba a mano. 18-12-2026: ícono nuevo en toma macro, con firma urbana de mangaka y versión Noche, en un PR aparte sin unir |
+| 3.1 | **Dirección de arte**: proponer 3 estilos (paleta y tipografías libres), Omar elige y se aplica con un sistema de estilos único | M | N (Maestro 1) | 🟡 en `main` desde el 17-12-2026: Omar eligió jade, dorado anaranjado y prisma de recompensas, con ícono nuevo, versión Noche y herramientas con símbolos y etiquetas (`docs/identidad-visual.md`); falta su prueba a mano. 18-12-2026: ícono nuevo según el boceto a mano de Omar (lapicero entero, firma urbana de pulso, «FIN» y flecha), Día y Noche, en un PR aparte sin unir |
 | 3.2 | **Carga inicial más rápida**: dividir el archivo principal (hoy ~530 KB) | S | C | 🟢 |
 | 3.3 | **Revisión de textos**: erratas, tono chileno, nada de "la autora" (hoy no aparece) | S | N | 🟢 |
 | 3.4 | **Prueba en tablet real** (lápiz, tacto, instalación como app) | S | E | ⏳ 12-12-2026: lo hacen ustedes con una guía mía |
@@ -64,7 +64,7 @@ Revisado el 11-12-2026 con las decisiones de esa fecha: primero lo que se ve en 
 
 ## Decisiones pendientes de ustedes
 1. **0.4 Preguntas para Omar:** Tamagotchi en Configuración, repositorio en GitHub y nombres de los pinceles de entintado.
-2. **3.1 Estilo visual:** Omar eligió su propia dirección (jade, dorado y prisma) el 17-12-2026; está en `main` y en `docs/identidad-visual.md`, junto con el Tamagotchi (2.5) en este estilo. Falta probarlos a mano. El ícono del 18-12-2026 (toma macro, firma urbana de mangaka, Día y Noche) espera su revisión en un PR aparte.
+2. **3.1 Estilo visual:** Omar eligió su propia dirección (jade, dorado y prisma) el 17-12-2026; está en `main` y en `docs/identidad-visual.md`, junto con el Tamagotchi (2.5) en este estilo. Falta probarlos a mano. El ícono del 18-12-2026 (según el boceto a mano de Omar, Día y Noche) espera su revisión en un PR aparte.
 3. **3.4 Prueba en tablet:** el 12-12-2026, con una guía que preparo antes.
 
 Aprobado el 11-12-2026: onboarding (2.2) y arquitectura de Tantō (2.4).
