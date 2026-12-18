@@ -28,6 +28,8 @@ import { addFavorite, leastUsed, MAX_FAVORITES, removeFavorite, renameFavorite, 
 import { canAddSketchLayer, fitSketches, openSketchLayer, sketchLayer, sketchUnlocked } from '../../core/studio/sketchFit';
 import { SketchFigureControls } from './SketchFigureControls';
 import { LetteringControls } from './LetteringControls';
+import { RecorderControls, RecordingBadge } from './RecorderControls';
+import { useCanvasRecorder } from './useCanvasRecorder';
 import {
   addText,
   canAddLettering,
@@ -492,6 +494,13 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     />
   );
 
+  // Canvas recorder: films the page (not the screen) in real time or as a timelapse.
+  const recorder = useCanvasRecorder(state.drawing, direction);
+  const [recorderOn, setRecorderOn] = useState(false);
+  const recorderPanel = (floating: boolean) => (
+    <RecorderControls recorder={recorder} floating={floating} onClose={() => setRecorderOn(false)} />
+  );
+
   const removeSelected = () => {
     if (!layer0 || !selected) return;
     state.setLayer0(removePanel(layer0, selected.id));
@@ -608,6 +617,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             <IconTool glyph="figures" label={M.toggle} hint={H.figures} on={figuresOn} onClick={toggleFigures} />
             <IconTool glyph="sketch" label={S.toggle} hint={H.sketch} on={sketchOn} onClick={toggleSketch} />
             <IconTool glyph="lettering" label={LT.toggle} hint={H.lettering} on={letteringOn} onClick={toggleLettering} />
+            <IconTool glyph="record" label={t.studio.recorder.toggle} hint={H.record} on={recorderOn} onClick={() => setRecorderOn((o) => !o)} />
           </div>
           <BrushOptions brush={brush} onChange={setBrush} />
           <EditTools brush={brush} onChange={setBrush} />
@@ -634,6 +644,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
       {figuresOn && !layer0Mode && !tablet && figureControls(false)}
       {sketchOn && !layer0Mode && !figuresOn && !tablet && sketchControls(false)}
       {letteringOn && !tablet && letteringControls(false)}
+      {recorderOn && !tablet && recorderPanel(false)}
 
       {confirmClear && (
         <div className={styles.notice} role="alertdialog" aria-label={t.studio.clear}>
@@ -688,6 +699,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             selectedText={selectedText}
             onSelectText={setSelectedText}
             onAddText={addBalloon}
+            onLive={recorder.onLive}
             onBlocked={(reason) =>
               setToast(
                 fill(reason === 'locked' ? t.studio.layers.blockedLocked : t.studio.layers.blockedHidden, {
@@ -713,12 +725,15 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             figures={{ on: figuresOn, onToggle: toggleFigures }}
             sketch={{ on: sketchOn, onToggle: toggleSketch }}
             lettering={{ on: letteringOn, onToggle: toggleLettering }}
+            recorder={{ on: recorderOn, onToggle: () => setRecorderOn((o) => !o) }}
           />
         )}
         {layer0Mode && tablet && layer0Controls(true)}
         {perspectiveOn && !layer0Mode && tablet && perspectiveControls(true)}
         {ruler && !layer0Mode && !perspectiveOn && tablet && rulerControls(true)}
         {letteringOn && tablet && letteringControls(true)}
+        {recorderOn && tablet && recorderPanel(true)}
+        {!recorderOn && <RecordingBadge recorder={recorder} onOpen={() => setRecorderOn(true)} />}
         {figuresOn && !layer0Mode && tablet && figureControls(true)}
         {sketchOn && !layer0Mode && !figuresOn && tablet && sketchControls(true)}
         {toast && (

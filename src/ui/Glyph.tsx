@@ -13,6 +13,7 @@ export type GlyphName =
   | 'figures'
   | 'sketch'
   | 'lettering'
+  | 'record'
   | 'undo'
   | 'redo'
   | 'fit'
@@ -99,6 +100,13 @@ const SHAPES: Record<GlyphName, ReactElement> = {
     <>
       <path d="M12 3.5 C 17.5 3.5, 21 6.5, 21 10 S 17.5 16.5, 12 16.5 C 11 16.5, 10 16.4, 9.2 16.2 L 5 20 L 6.2 14.6 C 4.2 13.4, 3 11.8, 3 10 C 3 6.5, 6.5 3.5, 12 3.5 Z" {...line} />
       <path d="M8 8.8 L16 8.8 M8 11.6 L13.5 11.6" {...line} />
+    </>
+  ),
+  // A camera lens with the recording dot.
+  record: (
+    <>
+      <circle cx="12" cy="12" r="8.5" {...line} />
+      <circle cx="12" cy="12" r="3.5" fill="currentColor" />
     </>
   ),
   undo: <path d="M9 7 L4 11 L9 15 M4 11 L14 11 C 18 11, 20 13.5, 20 16.5 S 18 21, 15 21" {...line} />,
