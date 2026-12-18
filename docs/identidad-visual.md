@@ -2,8 +2,8 @@
 
 Fecha: 17-12-2026. Estado: **en `main` desde el 17-12-2026 (unida con los PR 8 y 9); falta la prueba a mano de Omar.**
 El ícono nuevo del 18-12-2026, hecho según el boceto a mano de Omar (lapicero entero, firma urbana
-de pulso, «FIN» y flecha, Día y Noche), está en un PR aparte, **sin unir a `main`** hasta que Omar
-lo apruebe. Omar eligió
+de pulso, «FIN» y flecha, horizonte con ventana y tintero, Día y Noche), **está en `main` desde el
+18-12-2026** (PR 10), unido a pedido de Omar. Omar eligió
 una dirección propia el 17-12-2026, en vez de las tres de `docs/estilo-propuesta.md`.
 
 Vista previa: `docs/identidad-visual/vista-previa.png` (maqueta del ícono, la paleta y su
