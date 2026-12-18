@@ -34,11 +34,13 @@ import { MIN_OPACITY, type BrushKind, type Drawing, type Stroke, type StrokePoin
 import { fitPage, pageVisible, pinch, toPage, wheel, zoomAt, type Vec, type View } from '../../core/studio/view';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
-import { pagePerspective, perspectiveLayer, snapToPerspective } from '../../core/studio/perspective';
+import { pagePerspectives, perspectiveIn, perspectiveLayer, PERSPECTIVE_LAYER_ID, snapToPerspective } from '../../core/studio/perspective';
 import { dragRuler, gripAt, handles, partAt, pinchRuler, shownDegrees, snapToRuler, type Grip, type Ruler, type RulerPart } from '../../core/studio/ruler';
 import { applyView, clipStroke, drawStroke, HANDLE_RADIUS_PX, LayerStack, onlyAddedStroke, type PanelOverlay } from './render';
 import { figureBounds, handlePoints, hitsFigure, pinchFigure, poseToward, type Figure, type HandleId } from '../../core/studio/mannequin';
 import { figureBlock, figuresOf, putFigure } from '../../core/studio/mannequinLayer';
+import { hitsBalloon, letteringBlock, moveBalloon, putText, textsOf, widthHandle, widthToward, type TextBalloon } from '../../core/studio/lettering';
+import { drawBalloonHandles, measureText } from './drawLettering';
 import styles from './Studio.module.css';
 
 /**
@@ -101,7 +103,15 @@ interface Props {
   figureMode?: boolean;
   selectedFigure?: string | null;
   onSelectFigure?: (id: string | null) => void;
+  /** Lettering mode: presses select, move and shape balloons; a press on the empty page adds one there. */
+  letteringMode?: boolean;
+  selectedText?: string | null;
+  onSelectText?: (id: string | null) => void;
+  onAddText?: (at: Vec) => void;
 }
+
+/** A balloon being moved, or its width or tail being dragged. */
+type TextDrag = { kind: 'move' | 'width' | 'tail'; pointerId: number; base: Drawing; balloon: TextBalloon; from: Vec };
 
 /** How close a press must be to grab a figure's posing handle (screen px): pen and mouse, then finger. */
 const FIGURE_HANDLE_PX = 14;
@@ -362,10 +372,10 @@ export function DrawingCanvas(all: Props) {
   );
 
   // Latest props for the native event handlers.
-  // The page's perspective, for the Line tool; read again only when the perspective layer changes.
+  // Each panel's perspective (and the page's), for the Line tool; read again only when the perspective layer changes.
   const perspectiveStrokes = perspectiveLayer(drawing)?.strokes;
   const perspective = useMemo(
-    () => (perspectiveStrokes ? pagePerspective(drawing) : null),
+    () => (perspectiveStrokes ? pagePerspectives(drawing) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [perspectiveStrokes, drawing.width, drawing.height],
   );
@@ -382,6 +392,10 @@ export function DrawingCanvas(all: Props) {
     props.current.layer0Mode ? null : (rulerPreview.current ?? props.current.ruler ?? null);
   const figureDrag = useRef<FigureDrag | null>(null);
   const figureMode = () => !!props.current.figureMode && !props.current.layer0Mode;
+  const textDrag = useRef<TextDrag | null>(null);
+  const letteringMode = () => !!props.current.letteringMode && !props.current.layer0Mode;
+  /** Modes where a press edits objects on the page instead of drawing. */
+  const objectMode = () => figureMode() || letteringMode();
   const touches = useRef(new Map<number, { now: Vec; start: Vec }>());
   const gesture = useRef<Gesture | null>(null);
   const panning = useRef<{ pointerId: number; last: Vec } | null>(null);
@@ -490,6 +504,10 @@ export function DrawingCanvas(all: Props) {
       const sel = figuresOf(d).find((f) => f.id === props.current.selectedFigure);
       if (sel) drawFigureHandles(ctx, sel, px);
     }
+    if (props.current.letteringMode && !cutting) {
+      const sel = textsOf(d).find((b) => b.id === props.current.selectedText);
+      if (sel) drawBalloonHandles(ctx, sel, px);
+    }
     ctx.restore();
   };
 
@@ -569,7 +587,7 @@ export function DrawingCanvas(all: Props) {
   useEffect(() => {
     refreshUi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all.ruler, all.figureMode, all.selectedFigure]);
+  }, [all.ruler, all.figureMode, all.selectedFigure, all.letteringMode, all.selectedText]);
   // The selection box follows the selection.
   useEffect(() => {
     refreshUi();
@@ -698,7 +716,11 @@ export function DrawingCanvas(all: Props) {
       const step = MIN_STEP_PX / v.scale;
       if (l.shape) {
         const page = toPage(v, point(e, rect));
-        const persp = l.shape === 'line' && props.current.brush.perspectiveSnap ? props.current.perspective : null;
+        // Guides on the perspective layer itself stay free, so they can correct the perspective.
+        const persp =
+          l.shape === 'line' && props.current.brush.perspectiveSnap && props.current.perspective && props.current.drawing.activeLayerId !== PERSPECTIVE_LAYER_ID
+            ? perspectiveIn(props.current.perspective, l.stroke.panelId)
+            : null;
         l.stroke.points = persp
           ? shapePoints('line', l.origin, snapToPerspective(persp, l.origin, page), false, step * 3)
           : shapePoints(l.shape, l.origin, page, e.shiftKey, step * 3);
@@ -1199,6 +1221,79 @@ export function DrawingCanvas(all: Props) {
       return true;
     };
 
+    /**
+     * Lettering mode: a press on the selected balloon's square handle sets its
+     * width, on its round handle moves the tail, on a balloon selects and
+     * moves it. A pen or mouse press on the empty page adds a balloon there
+     * (or first clears the selection); a finger there still pans and zooms.
+     */
+    const grabText = (e: PointerEvent, at: Vec): boolean => {
+      const v = viewRef.current;
+      if (!v || !letteringMode()) return false;
+      if (textDrag.current) return e.pointerType === 'touch';
+      if (e.pointerType === 'mouse' && e.button !== 0) return false;
+      const touch = e.pointerType === 'touch';
+      if (touch && touches.current.size > 0) return false;
+      const page = toPage(v, at);
+      const d = props.current.drawing;
+      const texts = textsOf(d);
+      const selected = texts.find((b) => b.id === props.current.selectedText);
+      const reach = (touch ? FIGURE_TOUCH_PX : FIGURE_HANDLE_PX) / v.scale;
+      const blocked = letteringBlock(d);
+      const start = (kind: TextDrag['kind'], balloon: TextBalloon) => {
+        if (balloon.id !== props.current.selectedText) props.current.onSelectText?.(balloon.id);
+        if (blocked) {
+          props.current.onBlocked(blocked);
+          return true;
+        }
+        textDrag.current = { kind, pointerId: e.pointerId, base: d, balloon, from: page };
+        return true;
+      };
+      if (selected) {
+        const w = widthHandle(selected, measureText);
+        if (Math.hypot(w.x - page.x, w.y - page.y) <= reach) return start('width', selected);
+        const tip = selected.tail;
+        if (tip && Math.hypot(tip.x - page.x, tip.y - page.y) <= reach) return start('tail', selected);
+      }
+      const order = [...(selected ? [selected] : []), ...[...texts].reverse().filter((b) => b !== selected)];
+      const hit = order.find((b) => hitsBalloon(b, page, measureText, (touch ? 10 : 4) / v.scale));
+      if (hit) return start('move', hit);
+      if (touch) return false;
+      if (props.current.selectedText) props.current.onSelectText?.(null);
+      else if (blocked) props.current.onBlocked(blocked);
+      else props.current.onAddText?.(page);
+      return true;
+    };
+
+    const moveText = (e: PointerEvent): boolean => {
+      const drag = textDrag.current;
+      const v = viewRef.current;
+      if (!drag || !v || drag.pointerId !== e.pointerId) return false;
+      const page = toPage(v, point(e, el.getBoundingClientRect()));
+      const b = drag.balloon;
+      const next =
+        drag.kind === 'move'
+          ? moveBalloon(b, page.x - drag.from.x, page.y - drag.from.y)
+          : drag.kind === 'width'
+            ? widthToward(b, page)
+            : { ...b, tail: page };
+      setEditPreview(putText(drag.base, next));
+      return true;
+    };
+
+    /** Ends a balloon drag (one undo step). */
+    const endText = (e: PointerEvent): boolean => {
+      const drag = textDrag.current;
+      if (!drag || drag.pointerId !== e.pointerId) return false;
+      textDrag.current = null;
+      touches.current.delete(e.pointerId);
+      const moved = editPreviewRef.current && textsOf(editPreviewRef.current).find((b) => b.id === drag.balloon.id);
+      setEditPreview(null);
+      if (moved && moved !== drag.balloon && e.type === 'pointerup') props.current.onEdit((d) => putText(d, moved));
+      refreshUi();
+      return true;
+    };
+
     const onDown = (e: PointerEvent) => {
       // Buttons floating over the canvas are not drawing surface.
       if (e.target instanceof Element && e.target.closest('[data-canvas-ui]')) return;
@@ -1213,6 +1308,7 @@ export function DrawingCanvas(all: Props) {
       const v = viewRef.current;
       if (grabRuler(e, at)) return;
       if (grabFigure(e, at)) return;
+      if (grabText(e, at)) return;
 
       // Capa Cero: grabbing a cut handle drags it instead of drawing.
       const base = props.current.drawing.layer0;
@@ -1236,7 +1332,7 @@ export function DrawingCanvas(all: Props) {
           startGesture();
           return;
         }
-        if (touchDraws(penSeen.current) && !live.current && !figureMode()) startTool(e);
+        if (touchDraws(penSeen.current) && !live.current && !objectMode()) startTool(e);
         else startGesture();
         return;
       }
@@ -1245,7 +1341,7 @@ export function DrawingCanvas(all: Props) {
         panning.current = { pointerId: e.pointerId, last: at };
         return;
       }
-      if (e.button === 0 && !live.current && !editDrag.current && !figureMode()) startTool(e);
+      if (e.button === 0 && !live.current && !editDrag.current && !objectMode()) startTool(e);
     };
 
     const onMove = (e: PointerEvent) => {
@@ -1255,6 +1351,7 @@ export function DrawingCanvas(all: Props) {
       }
       if (moveRuler(e)) return;
       if (moveFigure(e)) return;
+      if (moveText(e)) return;
       if (moveEdit(e)) return;
       if (props.current.brush.tool === 'warp' && e.pointerType !== 'touch' && viewRef.current) {
         hover.current = toPage(viewRef.current, point(e, el.getBoundingClientRect()));
@@ -1295,6 +1392,7 @@ export function DrawingCanvas(all: Props) {
     const onUp = (e: PointerEvent) => {
       if (endRuler(e)) return;
       if (endFigure(e)) return;
+      if (endText(e)) return;
       if (endEdit(e)) return;
       const drag = dragging.current;
       if (drag?.pointerId === e.pointerId) {

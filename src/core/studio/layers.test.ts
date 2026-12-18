@@ -55,13 +55,14 @@ describe('normalizing drawings saved before layers', () => {
 });
 
 describe('layer limits and names', () => {
-  it('adds up to 8 layers with default names, above the active one', () => {
+  it('adds up to 15 layers with default names, above the active one', () => {
     let d = emptyDrawing(FIRST);
     for (let i = 2; i <= MAX_LAYERS + 2; i++) d = add(d, `l${i}`);
     expect(d.layers).toHaveLength(MAX_LAYERS);
     expect(canAddLayer(d)).toBe(false);
-    expect(names(d)).toEqual(['Capa 1', 'Capa 2', 'Capa 3', 'Capa 4', 'Capa 5', 'Capa 6', 'Capa 7', 'Capa 8']);
-    expect(d.activeLayerId).toBe('l8');
+    expect(MAX_LAYERS).toBe(15);
+    expect(names(d)).toEqual(Array.from({ length: MAX_LAYERS }, (_, i) => `Capa ${i + 1}`));
+    expect(d.activeLayerId).toBe(`l${MAX_LAYERS}`);
     // A new layer goes right above the active one, not always on top.
     let e = add(emptyDrawing(FIRST), 'l2');
     e = setActiveLayer(e, e.layers[0]!.id);

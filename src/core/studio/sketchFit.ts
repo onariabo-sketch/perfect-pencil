@@ -27,7 +27,7 @@ import {
   type Pose,
 } from './mannequin';
 import { MANNEQUIN_LAYER_ID, openMannequinLayer } from './mannequinLayer';
-import { GRID_PREFIX, pagePerspective, perspectiveLayer, type Perspective } from './perspective';
+import { GRID_PREFIX, pagePerspective, pagePerspectives, perspectiveIn, perspectiveLayer, type Perspective } from './perspective';
 import { MAX_LAYERS, type Drawing, type Layer, type Stroke } from './types';
 import type { Vec } from './view';
 
@@ -71,6 +71,8 @@ export interface Sketch {
   box: { minX: number; minY: number; maxX: number; maxY: number };
   /** The head, when the sketch has a round closed line near its top (a circle or oval for the head). */
   head?: { x: number; y: number; r: number };
+  /** Capa Cero panel the sketch was drawn in, if any (its perspective sets the camera tilt). */
+  panelId?: string;
 }
 
 /**
@@ -264,7 +266,8 @@ export function findSketches(strokes: readonly Stroke[], favorites: readonly Fav
     }
     const runs = g.flatMap((x) => x.runs);
     const head = findHead(runs, box);
-    out.push({ favorite: g[0]!.fav, points, box, ...(head ? { head } : {}) });
+    const panelId = g[0]!.s.panelId;
+    out.push({ favorite: g[0]!.fav, points, box, ...(head ? { head } : {}), ...(panelId ? { panelId } : {}) });
   }
   // Left to right, top to bottom: the order the figures are numbered in.
   return out.sort((a, b) => a.box.minY - b.box.minY || a.box.minX - b.box.minX);
@@ -746,9 +749,11 @@ export function fitSketches(d: Drawing, favorites: readonly Favorite[], mannequi
   if (!target || target.locked || !target.visible) return { drawing: d, fitted, skipped: sketches.length };
   const kept = (target.figures ?? []).filter((f) => !f.id.startsWith(FITTED_PREFIX));
   const room = Math.max(0, MAX_FIGURES - kept.length);
-  const perspective = pagePerspective(d);
+  const perspectives = pagePerspectives(d);
   const made = sketches.slice(0, room).map((s, i) => {
     fitted.set(s.favorite.id, (fitted.get(s.favorite.id) ?? 0) + 1);
+    // Each panel is its own shot: its own perspective, else the page's.
+    const perspective = perspectiveIn(perspectives, s.panelId) ?? pagePerspective(d);
     return fitSketch(s, `${FITTED_PREFIX}${i + 1}-${s.favorite.id}`, perspective, d);
   });
   const figures = [...kept, ...made];

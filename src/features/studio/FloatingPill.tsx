@@ -25,6 +25,7 @@ interface Props {
   figures?: { on: boolean; onToggle: () => void };
   /** «Boceto a muñeco». */
   sketch?: { on: boolean; onToggle: () => void };
+  lettering?: { on: boolean; onToggle: () => void };
 }
 
 /**
@@ -48,6 +49,7 @@ export function FloatingPill({
   ruler,
   figures,
   sketch,
+  lettering,
 }: Props) {
   const H = t.studio.toolHints;
   const [open, setOpen] = useState(false);
@@ -176,6 +178,18 @@ export function FloatingPill({
           onClick={sketch.onToggle}
         >
           <Glyph name="sketch" size={24} />
+        </button>
+      )}
+      {lettering && (
+        <button
+          type="button"
+          className={`${styles.pillButton} ${lettering.on ? styles.active : ''}`}
+          aria-pressed={lettering.on}
+          aria-label={t.studio.lettering.label}
+          data-tip={`${t.studio.lettering.label}: ${H.lettering}`}
+          onClick={lettering.onToggle}
+        >
+          <Glyph name="lettering" size={24} />
         </button>
       )}
       {layer0 && (

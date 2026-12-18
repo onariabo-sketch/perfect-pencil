@@ -18,7 +18,7 @@ Una sola app, sin conexión, que ordena la historia y la conecta con el dibujo:
 - **Guion a planos:** pegas tu guion y se divide en escenas o planos con tipo, cámara y duración.
 - **Curva de tensión:** la historia se ve como una curva, con 5 estructuras narrativas (3 Actos, Kishōtenketsu y otras).
 - **Tantō, el copiloto:** revisa la obra, no a la persona. Avisa, por ejemplo, cuando un diálogo no cabe en el tiempo del plano o cuando la tensión se aplana. No adula. Todo lo que sugiere se edita y se deshace.
-- **«Dibujar esta escena»:** se abre el lienzo con el contexto de esa escena. La **Capa Cero** divide la página en viñetas con un trazo y hay hasta 8 capas de dibujo.
+- **«Dibujar esta escena»:** se abre el lienzo con el contexto de esa escena. La **Capa Cero** divide la página en viñetas con un trazo y hay hasta 15 capas de dibujo.
 - **Autoría 100 % humana:** la IA nunca genera arte ni usa obra ajena. Los proyectos se guardan en el equipo de la persona.
 
 *En desarrollo:* exportar a `.psd` con capas, conversar con Tantō (IA pequeña que corre en el mismo equipo) y una mesa editorial para armar y exportar la obra.

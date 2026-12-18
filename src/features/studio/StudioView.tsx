@@ -10,7 +10,7 @@ import {
   applyGrid,
   canAddPerspective,
   clearGrid,
-  detectPerspective,
+  detectAreas,
   openPerspectiveLayer,
   perspectiveLayer,
 } from '../../core/studio/perspective';
@@ -27,6 +27,20 @@ import { loadFavoriteFigures, loadPill, saveFavoriteFigures, savePill } from '..
 import { addFavorite, leastUsed, MAX_FAVORITES, removeFavorite, renameFavorite, noteUse, type Favorite } from '../../core/studio/favorites';
 import { canAddSketchLayer, fitSketches, openSketchLayer, sketchLayer, sketchUnlocked } from '../../core/studio/sketchFit';
 import { SketchFigureControls } from './SketchFigureControls';
+import { LetteringControls } from './LetteringControls';
+import {
+  addText,
+  canAddLettering,
+  canAddText,
+  letteringBlock,
+  MAX_TEXTS,
+  newBalloon,
+  openLetteringLayer,
+  putText,
+  removeText,
+  textsOf,
+  type BalloonStyle,
+} from '../../core/studio/lettering';
 import { SaveIndicator } from '../vault/SaveIndicator';
 import { DrawingCanvas, type Brush } from './DrawingCanvas';
 import { FloatingPill } from './FloatingPill';
@@ -158,9 +172,9 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
   const [perspectiveOn, setPerspectiveOn] = useState(false);
   const perspLayer = perspectiveLayer(state.drawing);
   const detected = useMemo(
-    () => (perspLayer ? detectPerspective(perspLayer.strokes, state.drawing) : null),
+    () => (perspLayer ? detectAreas(state.drawing) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [perspLayer?.strokes, state.drawing.width, state.drawing.height],
+    [perspLayer?.strokes, state.drawing.width, state.drawing.height, state.drawing.layer0],
   );
   const togglePerspective = () => {
     if (perspectiveOn) {
@@ -186,14 +200,18 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
       setToast(P.locked);
       return;
     }
-    const r = detectPerspective(layer.strokes, state.drawing);
-    if (!r.ok) {
-      setToast(r.reason === 'parallel' ? P.parallel : P.few);
+    const areas = detectAreas(state.drawing);
+    const ok = areas.flatMap((a) => (a.detection.ok ? [a.detection.perspective] : []));
+    if (!ok.length) {
+      setToast(areas.some((a) => !a.detection.ok && a.detection.reason === 'parallel') ? P.parallel : P.few);
       return;
     }
-    state.apply((d) => applyGrid(d, r.perspective, newId));
+    state.apply((d) => applyGrid(d, newId));
     setBrush((b) => ({ ...b, perspectiveSnap: true }));
-    setToast(fill(P.found, { kind: P.kinds[r.perspective.kind] }));
+    const missing = areas.length - ok.length;
+    const panels = areas.filter((a) => a.panelId && a.detection.ok).length;
+    const found = panels > 1 ? fill(P.foundPanels, { n: String(panels) }) : fill(P.found, { kind: P.kinds[ok[0]!.kind] });
+    setToast(missing ? `${found} ${fill(P.foundSome, { n: String(missing) })}` : found);
   };
   const removeGrid = () => {
     if (perspLayer?.locked) setToast(P.locked);
@@ -202,7 +220,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
   const perspectiveControls = (floating: boolean) => (
     <PerspectiveControls
       floating={floating}
-      current={detected?.ok ? { perspective: detected.perspective, guides: detected.guides } : null}
+      current={detected}
       hasGrid={!!perspLayer?.strokes.some((s) => s.id.startsWith(GRID_PREFIX))}
       snap={brush.perspectiveSnap}
       onDetect={detect}
@@ -403,6 +421,77 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
     />
   );
 
+  // Lettering: speech balloons and captions on the «Diálogos» layer, on top of the page.
+  const LT = t.studio.lettering;
+  const [letteringOn, setLetteringOn] = useState(false);
+  const [selectedText, setSelectedText] = useState<string | null>(null);
+  const [balloonStyle, setBalloonStyle] = useState<BalloonStyle>('speech');
+  const balloon = textsOf(state.drawing).find((b) => b.id === selectedText) ?? null;
+  // Another mode closes this one.
+  useEffect(() => {
+    if (layer0On || perspectiveOn || figuresOn || sketchOn || ruler) setLetteringOn(false);
+  }, [layer0On, perspectiveOn, figuresOn, sketchOn, ruler]);
+  const letteringWarning = () => {
+    const blocked = letteringBlock(state.drawing);
+    if (blocked) setToast(blocked === 'locked' ? LT.locked : LT.hidden);
+    return !!blocked;
+  };
+  const toggleLettering = () => {
+    if (letteringOn) {
+      setLetteringOn(false);
+      setSelectedText(null);
+      return;
+    }
+    if (!canAddLettering(state.drawing)) {
+      setToast(fill(LT.full, { max: String(MAX_LAYERS) }));
+      return;
+    }
+    state.apply((d) => openLetteringLayer(d, LT.layerName));
+    setLayer0On(false);
+    setPerspectiveOn(false);
+    setFiguresOn(false);
+    setSketchOn(false);
+    setRuler(null);
+    setSelectedId(null);
+    setLetteringOn(true);
+  };
+  /** A new balloon at `at` (page units), or in the middle of the page. */
+  const addBalloon = (at?: { x: number; y: number }) => {
+    if (!canAddText(state.drawing)) {
+      setToast(fill(LT.tooMany, { n: String(MAX_TEXTS) }));
+      return;
+    }
+    if (letteringWarning()) return;
+    const id = newId();
+    const n = textsOf(state.drawing).length;
+    const place = at ?? { x: state.drawing.width * (0.35 + (n % 3) * 0.15), y: state.drawing.height * (0.2 + (n % 4) * 0.15) };
+    state.apply((d) => addText(openLetteringLayer(d, LT.layerName), newBalloon(id, place, d, balloonStyle)));
+    setSelectedText(id);
+  };
+  const letteringControls = (floating: boolean) => (
+    <LetteringControls
+      floating={floating}
+      balloon={balloon}
+      canAdd={textsOf(state.drawing).length < MAX_TEXTS}
+      style={balloonStyle}
+      onStyle={setBalloonStyle}
+      onAdd={() => addBalloon()}
+      onChange={(next, key) => {
+        if (letteringWarning()) return;
+        state.apply((d) => putText(d, next), key);
+      }}
+      onRemove={() => {
+        if (!balloon || letteringWarning()) return;
+        state.apply((d) => removeText(d, balloon.id));
+        setSelectedText(null);
+      }}
+      onDone={() => {
+        setLetteringOn(false);
+        setSelectedText(null);
+      }}
+    />
+  );
+
   const removeSelected = () => {
     if (!layer0 || !selected) return;
     state.setLayer0(removePanel(layer0, selected.id));
@@ -518,6 +607,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             <IconTool glyph="ruler" label={R.toggle} hint={H.ruler} on={!!ruler} onClick={toggleRuler} />
             <IconTool glyph="figures" label={M.toggle} hint={H.figures} on={figuresOn} onClick={toggleFigures} />
             <IconTool glyph="sketch" label={S.toggle} hint={H.sketch} on={sketchOn} onClick={toggleSketch} />
+            <IconTool glyph="lettering" label={LT.toggle} hint={H.lettering} on={letteringOn} onClick={toggleLettering} />
           </div>
           <BrushOptions brush={brush} onChange={setBrush} />
           <EditTools brush={brush} onChange={setBrush} />
@@ -543,6 +633,7 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
       {ruler && !layer0Mode && !perspectiveOn && !tablet && rulerControls(false)}
       {figuresOn && !layer0Mode && !tablet && figureControls(false)}
       {sketchOn && !layer0Mode && !figuresOn && !tablet && sketchControls(false)}
+      {letteringOn && !tablet && letteringControls(false)}
 
       {confirmClear && (
         <div className={styles.notice} role="alertdialog" aria-label={t.studio.clear}>
@@ -593,6 +684,10 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             figureMode={figuresOn && !layer0Mode}
             selectedFigure={selectedFigure}
             onSelectFigure={setSelectedFigure}
+            letteringMode={letteringOn && !layer0Mode}
+            selectedText={selectedText}
+            onSelectText={setSelectedText}
+            onAddText={addBalloon}
             onBlocked={(reason) =>
               setToast(
                 fill(reason === 'locked' ? t.studio.layers.blockedLocked : t.studio.layers.blockedHidden, {
@@ -617,11 +712,13 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
             ruler={{ on: !!ruler, onToggle: toggleRuler }}
             figures={{ on: figuresOn, onToggle: toggleFigures }}
             sketch={{ on: sketchOn, onToggle: toggleSketch }}
+            lettering={{ on: letteringOn, onToggle: toggleLettering }}
           />
         )}
         {layer0Mode && tablet && layer0Controls(true)}
         {perspectiveOn && !layer0Mode && tablet && perspectiveControls(true)}
         {ruler && !layer0Mode && !perspectiveOn && tablet && rulerControls(true)}
+        {letteringOn && tablet && letteringControls(true)}
         {figuresOn && !layer0Mode && tablet && figureControls(true)}
         {sketchOn && !layer0Mode && !figuresOn && tablet && sketchControls(true)}
         {toast && (

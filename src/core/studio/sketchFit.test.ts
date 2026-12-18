@@ -91,7 +91,7 @@ function unlocked(): Drawing {
   const withGuides = { ...p, layers: p.layers.map((l) => (l.id === 'perspective' ? { ...l, strokes: guides } : l)) };
   const found = detectPerspective(guides, page);
   if (!found.ok) throw new Error('test guides should give a perspective');
-  return applyGrid(withGuides, found.perspective, () => `g${++id}`);
+  return applyGrid(withGuides, () => `g${++id}`);
 }
 
 describe('sketch to mannequin', () => {

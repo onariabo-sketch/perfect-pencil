@@ -3,8 +3,8 @@ import { hasGrain, outlineOf, paintStyle, stampsOf, strokeAlpha } from '../../co
 import { widthAt } from '../../core/studio/stroke';
 import { activeLayer, clipGroups } from '../../core/studio/layers';
 import type { Drawing, Layer, Stroke } from '../../core/studio/types';
-import type { Figure } from '../../core/studio/mannequin';
 import { drawFigures } from './drawFigure';
+import { drawBalloons } from './drawLettering';
 import type { Vec, View } from '../../core/studio/view';
 
 /** Sets the context to draw in page units for a view, on a canvas sized dpr × CSS px. */
@@ -279,8 +279,9 @@ function paintLayer(
   strokes: readonly Stroke[],
   view: View,
   dpr: number,
-  figures?: readonly Figure[],
+  extras?: Pick<Layer, 'figures' | 'texts'>,
 ) {
+  const figures = extras?.figures;
   clearCanvas(ctx);
   applyView(ctx, view, dpr);
   ctx.save();
@@ -297,6 +298,8 @@ function paintLayer(
     drawStroke(ctx, stroke);
     ctx.restore();
   }
+  // Balloons and captions sit over everything drawn on the layer.
+  if (extras?.texts?.length) drawBalloons(ctx, extras.texts);
   ctx.restore();
 }
 
@@ -404,7 +407,7 @@ export class LayerStack {
     extra: { on: string; strokes: readonly Stroke[] },
   ) {
     const strokesOf = (l: Layer) => (l.id === extra.on && extra.strokes.length ? [...l.strokes, ...extra.strokes] : l.strokes);
-    const shows = (l: Layer) => l.visible && l.opacity > 0 && (strokesOf(l).length > 0 || !!l.figures?.length);
+    const shows = (l: Layer) => l.visible && l.opacity > 0 && (strokesOf(l).length > 0 || !!l.figures?.length || !!l.texts?.length);
     const base = group[0]!;
     if (!shows(base)) return false;
     const drawLayer = (target: CanvasRenderingContext2D, l: Layer, op: GlobalCompositeOperation) => {
@@ -418,7 +421,7 @@ export class LayerStack {
       target.globalCompositeOperation = 'source-over';
     };
     // The active image doubles as scratch space while the others are built.
-    paintLayer(this.active, drawing, strokesOf(base), view, dpr, base.figures);
+    paintLayer(this.active, drawing, strokesOf(base), view, dpr, base);
     const clipped = group.slice(1).filter(shows);
     if (clipped.length === 0) {
       drawLayer(into, base, blend);
@@ -429,7 +432,7 @@ export class LayerStack {
     clearCanvas(this.unit);
     drawLayer(this.unit, base, 'source-over');
     for (const l of clipped) {
-      paintLayer(this.active, drawing, strokesOf(l), view, dpr, l.figures);
+      paintLayer(this.active, drawing, strokesOf(l), view, dpr, l);
       // Keep only what lies over the base layer's paint.
       this.active.setTransform(1, 0, 0, 1, 0, 0);
       this.active.globalCompositeOperation = 'destination-in';
@@ -500,7 +503,7 @@ export class LayerStack {
       return;
     }
     const wholeLive = extras.length > 0 && (whole || extras.some((s) => paintStyle(s) === 'outline'));
-    paintLayer(this.active, drawing, wholeLive ? current.strokes : [...current.strokes, ...extras], view, dpr, current.figures);
+    paintLayer(this.active, drawing, wholeLive ? current.strokes : [...current.strokes, ...extras], view, dpr, current);
     if (wholeLive) this.paintLive(drawing, view, dpr, extras, 0, true);
     this.activeShown = current.visible;
     this.activeOpacity = current.opacity;
@@ -585,6 +588,7 @@ export function onlyAddedStroke(prev: Drawing, next: Drawing, stroke: Stroke): b
       a.adjust === b.adjust &&
       a.clipped === b.clipped &&
       a.figures === b.figures &&
+      a.texts === b.texts &&
       b.strokes.length === n + 1 &&
       b.strokes[n] === stroke &&
       (n === 0 || b.strokes[n - 1] === a.strokes[n - 1])
