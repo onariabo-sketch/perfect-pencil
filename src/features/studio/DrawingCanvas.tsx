@@ -108,6 +108,8 @@ interface Props {
   selectedText?: string | null;
   onSelectText?: (id: string | null) => void;
   onAddText?: (at: Vec) => void;
+  /** Strokes being drawn right now, for the canvas recorder (called as they grow). */
+  onLive?: (strokes: readonly Stroke[]) => void;
 }
 
 /** A balloon being moved, or its width or tail being dragged. */
@@ -703,6 +705,7 @@ export function DrawingCanvas(all: Props) {
         // The active layer is in a clipping group: repaint the page with the live stroke.
         repaint();
       } else stack.current?.paintLive(props.current.drawing, v, size.current.dpr, liveStrokes(l), l.drawn, !!l.shape);
+      if (!l.cut) props.current.onLive?.(liveStrokes(l));
       l.drawn = l.stroke.points.length;
       if (!frame.current) frame.current = requestAnimationFrame(measure);
     };
