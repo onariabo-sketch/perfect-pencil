@@ -9,11 +9,13 @@ import {
   detectPerspective,
   guideOf,
   openPerspectiveLayer,
+  detectAreas,
   pagePerspective,
   perspectiveGrid,
   snapToPerspective,
   type Perspective,
 } from './perspective';
+import { nodeShapes, type Layer0 } from './panels';
 import { emptyDrawing, type Drawing, type Stroke } from './types';
 import type { Vec } from './view';
 
@@ -109,6 +111,30 @@ describe('detecting the kind of perspective', () => {
     expect(finitePoints(r.perspective).some((p) => near(p, up, 200))).toBe(true);
   });
 
+  it('finds the point when the lines are drawn all the way to it (a road)', () => {
+    const vp = { x: 900, y: 1300 };
+    const r = detectPerspective([seg({ x: 200, y: 2900 }, vp), seg({ x: 1700, y: 2900 }, vp)], page);
+    expect(r.ok && r.perspective.kind).toBe('one');
+    if (r.ok) expect(near(finitePoints(r.perspective)[0]!, vp, 15)).toBe(true);
+  });
+
+  it('needs only two lines toward each point for 2-point perspective', () => {
+    const r = detectPerspective(
+      [
+        toward({ x: 1000, y: 600 }, left, 0.4),
+        toward({ x: 1000, y: 2000 }, left, 0.4),
+        toward({ x: 1000, y: 600 }, right, 0.4),
+        toward({ x: 1000, y: 2000 }, right, 0.4),
+        seg({ x: 1000, y: 600 }, { x: 1000, y: 2000 }),
+      ],
+      page,
+    );
+    expect(r.ok && r.perspective.kind).toBe('two');
+    if (!r.ok) return;
+    const [a, b] = finitePoints(r.perspective);
+    expect(near(a!, left, 40) && near(b!, right, 40)).toBe(true);
+  });
+
   it('ignores the grid it drew before', () => {
     const vp = { x: 1050, y: 1200 };
     const guides = [toward({ x: 100, y: 2800 }, vp), toward({ x: 2000, y: 2800 }, vp)];
@@ -175,9 +201,57 @@ describe('the perspective layer', () => {
     d = { ...d, layers: d.layers.map((l) => (l.id === PERSPECTIVE_LAYER_ID ? { ...l, strokes: guides } : l)) };
     const p = pagePerspective(d);
     expect(p?.kind).toBe('one');
-    const once = applyGrid(d, p!, id);
-    const twice = applyGrid(once, p!, id);
+    const once = applyGrid(d, id);
+    const twice = applyGrid(once, id);
     expect(activeLayer(twice).strokes.length).toBe(activeLayer(once).strokes.length);
     expect(activeLayer(clearGrid(twice)).strokes).toEqual(guides);
+  });
+});
+
+describe('a perspective for each panel', () => {
+  // Two panels, one above the other.
+  const layer0: Layer0 = {
+    margin: 90,
+    gutter: 40,
+    root: {
+      kind: 'split',
+      id: 'split',
+      cut: { id: 'cut', kind: 'line', a: { x: 0, y: 1485 }, b: { x: 2100, y: 1485 } },
+      inside: { kind: 'panel', id: 'p1' },
+      outside: { kind: 'panel', id: 'p2' },
+    },
+  };
+  const shapes = nodeShapes(layer0, page);
+  const topId = shapes.get('p1')!.every((p) => p.y <= 1485) ? 'p1' : 'p2';
+  const bottomId = topId === 'p1' ? 'p2' : 'p1';
+  const inPanel = (s: Stroke, panelId: string): Stroke => ({ ...s, panelId });
+
+  it('reads each panel on its own and draws each grid inside its panel', () => {
+    const top = { x: 600, y: 700 };
+    const bottom = { x: 1600, y: 2300 };
+    let d: Drawing = { ...openPerspectiveLayer(emptyDrawing('Capa 1', page), 'Perspectiva'), layer0 };
+    const guides = [
+      inPanel(seg({ x: 150, y: 1350 }, top), topId),
+      inPanel(seg({ x: 1900, y: 1350 }, top), topId),
+      inPanel(seg({ x: 200, y: 2850 }, bottom), bottomId),
+      inPanel(seg({ x: 300, y: 1600 }, bottom), bottomId),
+    ];
+    d = { ...d, layers: d.layers.map((l) => (l.id === PERSPECTIVE_LAYER_ID ? { ...l, strokes: guides } : l)) };
+    expect(detectAreas(d)).toHaveLength(2);
+    expect(near(finitePoints(pagePerspective(d, topId)!)[0]!, top, 20)).toBe(true);
+    expect(near(finitePoints(pagePerspective(d, bottomId)!)[0]!, bottom, 20)).toBe(true);
+    const grid = activeLayer(applyGrid(d, id)).strokes.filter((s) => s.id.startsWith(GRID_PREFIX));
+    expect(grid.some((s) => s.panelId === topId)).toBe(true);
+    expect(grid.some((s) => s.panelId === bottomId)).toBe(true);
+    expect(grid.every((s) => s.panelId === topId || s.panelId === bottomId)).toBe(true);
+    // The top panel's grid stays inside the top panel's bounds.
+    expect(grid.filter((s) => s.panelId === topId).every((s) => s.points.every((p) => p.y <= 1490))).toBe(true);
+  });
+
+  it('lets a panel without guides follow the page', () => {
+    const vp = { x: 1050, y: 1200 };
+    let d: Drawing = { ...openPerspectiveLayer(emptyDrawing('Capa 1', page), 'Perspectiva'), layer0 };
+    d = { ...d, layers: d.layers.map((l) => (l.id === PERSPECTIVE_LAYER_ID ? { ...l, strokes: [toward({ x: 100, y: 2800 }, vp), toward({ x: 2000, y: 2800 }, vp)] } : l)) };
+    expect(pagePerspective(d, topId)?.kind).toBe('one');
   });
 });

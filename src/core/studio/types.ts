@@ -1,3 +1,4 @@
+import type { TextBalloon } from './lettering';
 import type { Figure } from './mannequin';
 /**
  * Scene Studio (Screen 2) drawing model. Strokes are kept as vectors (input
@@ -92,6 +93,8 @@ export interface Layer {
   clipped?: boolean;
   /** 3D drawing mannequins shown under the layer's strokes (the «Muñecos» layer); absent means none. */
   figures?: Figure[];
+  /** Speech balloons and captions shown over the layer's strokes (the «Diálogos» layer); absent means none. */
+  texts?: TextBalloon[];
   strokes: Stroke[];
 }
 
@@ -122,7 +125,7 @@ export const MIN_SIZE = 1;
 export const MAX_SIZE = 120;
 
 /** Most drawing layers per page (Capa Cero is separate and doesn't count). */
-export const MAX_LAYERS = 8;
+export const MAX_LAYERS = 15;
 export const MAX_LAYER_NAME_LENGTH = 40;
 /** Id of the first layer of a new or converted drawing. */
 export const FIRST_LAYER_ID = 'layer-1';

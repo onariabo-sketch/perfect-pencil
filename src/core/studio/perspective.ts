@@ -12,6 +12,7 @@
  */
 
 import { addLayer, moveLayer, setActiveLayer, setLayerOpacity } from './layers';
+import { nodeShapes } from './panels';
 import { MAX_LAYERS, type Drawing, type Layer, type Stroke, type StrokePoint } from './types';
 import type { Vec } from './view';
 
@@ -41,6 +42,16 @@ export type Detection =
   | { ok: true; perspective: Perspective; guides: number }
   | { ok: false; reason: 'few' | 'parallel'; guides: number };
 
+/** A rectangle on the page: a panel's bounds, or the whole page. */
+export interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+const pageBox = (page: { width: number; height: number }): Box => ({ x0: 0, y0: 0, x1: page.width, y1: page.height });
+const boxCentre = (b: Box): Vec => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 });
+
 /** A straight guide read from a stroke. */
 export interface Guide {
   mid: Vec;
@@ -60,21 +71,30 @@ const deg = Math.PI / 180;
 const STRAIGHT_SHARE = 0.05;
 /** Shortest guide, as a share of the page's longer side. */
 const MIN_GUIDE_SHARE = 0.03;
-/** A line supports a vanishing point when it points at it within this angle. */
-const SUPPORT_ANGLE = 3 * deg;
 /** A meeting point farther than this many page sizes from the page counts as infinitely far (parallel lines). */
 const FAR_PAGES = 25;
-/** A vanishing point lies at least this many half-lengths from a guide's middle (past its end). */
-const BEYOND_END = 1.25;
 /** Guides whose directions differ by less than this are drawn as parallel, even if they would meet far away. */
 const PARALLEL_SPREAD = 1.5 * deg;
 /** Lines this close to vertical, when parallel, are the verticals of 1 and 2-point perspective. */
 const VERTICAL_ANGLE = 12 * deg;
 
-/** Fits a straight line to a stroke (least squares); null when the stroke is too short or too curved. */
+/** Share of a hand-drawn line's length left out at each end when finding its direction (a pen's hook as it lifts). */
+const END_TRIM = 0.08;
+
+/**
+ * Fits a straight line to a stroke (least squares); null when the stroke is too
+ * short or too curved. The direction comes from the middle of the stroke, so a
+ * little hook where the pen lands or lifts doesn't turn it.
+ */
 export function guideOf(s: Pick<Stroke, 'points'>, minLength: number): Guide | null {
-  const pts = s.points;
-  if (pts.length < 2) return null;
+  const all = s.points;
+  if (all.length < 2) return null;
+  // Points of the middle stretch, by distance along the stroke.
+  const run = [0];
+  for (let i = 1; i < all.length; i++) run.push(run[i - 1]! + Math.hypot(all[i]!.x - all[i - 1]!.x, all[i]!.y - all[i - 1]!.y));
+  const total = run[run.length - 1]!;
+  let pts = all.filter((_, i) => run[i]! >= total * END_TRIM && run[i]! <= total * (1 - END_TRIM));
+  if (pts.length < 2) pts = all;
   let mx = 0;
   let my = 0;
   for (const p of pts) {
@@ -99,14 +119,14 @@ export function guideOf(s: Pick<Stroke, 'points'>, minLength: number): Guide | n
   let lo = Infinity;
   let hi = -Infinity;
   let wobble = 0;
-  for (const p of pts) {
+  for (const p of all) {
     const dx = p.x - mx;
     const dy = p.y - my;
     const along = dx * dir.x + dy * dir.y;
     lo = Math.min(lo, along);
     hi = Math.max(hi, along);
-    wobble = Math.max(wobble, Math.abs(dx * -dir.y + dy * dir.x));
   }
+  for (const p of pts) wobble = Math.max(wobble, Math.abs((p.x - mx) * -dir.y + (p.y - my) * dir.x));
   const length = hi - lo;
   if (length < minLength || wobble > length * STRAIGHT_SHARE) return null;
   const mid = { x: mx + dir.x * ((lo + hi) / 2), y: my + dir.y * ((lo + hi) / 2) };
@@ -123,18 +143,6 @@ export function guidesOf(strokes: readonly Stroke[], page: { width: number; heig
     if (g) out.push(g);
   }
   return out;
-}
-
-/** Angle between a guide and the direction to a vanishing point (0 when it points straight at it). */
-function miss(g: Guide, vp: VanishingPoint): number {
-  if (vp.finite) {
-    // Lines meet at a vanishing point beyond their ends; where two edges touch (a box corner) is not one.
-    const along = (vp.at.x - g.mid.x) * g.dir.x + (vp.at.y - g.mid.y) * g.dir.y;
-    if (Math.abs(along) < (g.length / 2) * BEYOND_END) return Math.PI;
-  }
-  const d = vp.finite ? unit(sub(vp.at, g.mid)) : vp.dir;
-  const dot = Math.abs(g.dir.x * d.x + g.dir.y * d.y);
-  return Math.acos(Math.min(1, dot));
 }
 
 /** Where two guides meet: a point, or (nearly parallel) a direction. */
@@ -189,30 +197,176 @@ function refine(group: readonly Guide[], seed: VanishingPoint, far: number, cent
   return { finite: true, at, lines: group.length };
 }
 
-/** Finds up to three vanishing points that explain the guides best (each needs at least two guides). */
-export function vanishingPoints(guides: readonly Guide[], page: { width: number; height: number }): VanishingPoint[] {
-  const centre = { x: page.width / 2, y: page.height / 2 };
-  const far = Math.max(page.width, page.height) * FAR_PAGES;
-  let left = [...guides];
-  const found: VanishingPoint[] = [];
-  while (found.length < 3 && left.length >= 2) {
-    let best: { vp: VanishingPoint; group: Guide[]; score: number } | null = null;
-    for (let i = 0; i < left.length; i++) {
-      for (let j = i + 1; j < left.length; j++) {
-        const vp = meet(left[i]!, left[j]!, far, centre);
-        const group = left.filter((g) => miss(g, vp) <= SUPPORT_ANGLE);
-        if (group.length < 2) continue;
-        const score = group.reduce((sum, g) => sum + g.length, 0);
-        if (!best || score > best.score) best = { vp, group, score };
+/** A guide points at a vanishing point when its direction misses it by less than this. */
+const POINT_TOLERANCE = 4 * deg;
+/** A guide belongs to the vertical (or horizontal) family when it is this close to it. */
+const AXIS_TOLERANCE = 3 * deg;
+/**
+ * A vanishing point may sit at a guide's end (a road drawn all the way to its
+ * point), but not along it: it must lie past this share of the half-length.
+ */
+const NEAR_END = 0.85;
+/** Price of each vanishing point in a reading, in guides left unexplained. */
+const POINT_PRICE = 0.9;
+/** Most guides used to propose meeting points (the longest ones). */
+const PROPOSERS = 18;
+/** Meeting points farther than this many page sizes are read as parallel lines, not as a point. */
+const POINT_PAGES = 6;
+const VERTICAL: Vec = { x: 0, y: 1 };
+const HORIZONTAL: Vec = { x: 1, y: 0 };
+
+/** How far a guide is from pointing at `at` (radians); Infinity when `at` lies along the guide itself. */
+function pointMiss(g: Guide, at: Vec): number {
+  const w = sub(at, g.mid);
+  const along = w.x * g.dir.x + w.y * g.dir.y;
+  if (Math.abs(along) < (g.length / 2) * NEAR_END) return Infinity;
+  return Math.acos(Math.min(1, Math.abs(along) / (len(w) || 1)));
+}
+const axisMiss = (g: Guide, axis: Vec) => Math.acos(Math.min(1, Math.abs(g.dir.x * axis.x + g.dir.y * axis.y)));
+
+interface Reading {
+  points: Vec[];
+  cost: number;
+  /** The guides each point explains. */
+  groups: Guide[][];
+}
+
+/** The families of parallel lines a reading with `points` allows besides its points. */
+function axesFor(points: readonly Vec[]): Vec[] {
+  if (points.length === 1) return [HORIZONTAL, VERTICAL];
+  if (points.length === 2) {
+    const d = unit(sub(points[1]!, points[0]!));
+    return Math.abs(d.y) > Math.sin(45 * deg) ? [HORIZONTAL] : [VERTICAL];
+  }
+  return [];
+}
+
+/** How unlikely the points are as a perspective, whatever the guides say (a tilted horizon, say). */
+function oddness(points: readonly Vec[]): number {
+  if (points.length < 2) return 0;
+  const tiltOf = (a: Vec, b: Vec) => Math.asin(Math.min(1, Math.abs(unit(sub(b, a)).y)));
+  if (points.length === 2) {
+    const tilt = tiltOf(points[0]!, points[1]!);
+    // Level: a horizon (a slight tilt costs a little). Upright: one point on it and the one where verticals meet.
+    return tilt > 60 * deg ? 0.3 : Math.min(1.5, (tilt / (8 * deg)) ** 2);
+  }
+  let flattest = Infinity;
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) flattest = Math.min(flattest, tiltOf(points[i]!, points[j]!));
+  return Math.min(1.5, (flattest / (8 * deg)) ** 2);
+}
+
+/** Scores a reading: each guide costs up to 1 by how badly its best point or family explains it. */
+function readingOf(points: Vec[], guides: readonly Guide[]): Reading | null {
+  const axes = axesFor(points);
+  const groups: Guide[][] = points.map(() => []);
+  let cost = POINT_PRICE * points.length + oddness(points);
+  for (const g of guides) {
+    let best = 1;
+    let owner = -1;
+    points.forEach((at, i) => {
+      const m = pointMiss(g, at);
+      if (m >= POINT_TOLERANCE) return;
+      const c = (m / POINT_TOLERANCE) ** 2;
+      if (c < best) {
+        best = c;
+        owner = i;
+      }
+    });
+    for (const a of axes) {
+      const m = axisMiss(g, a);
+      if (m < AXIS_TOLERANCE && (m / AXIS_TOLERANCE) ** 2 < best) {
+        best = (m / AXIS_TOLERANCE) ** 2;
+        owner = -1;
       }
     }
-    if (!best) break;
-    const vp = refine(best.group, best.vp, far, centre);
-    found.push(vp);
-    const used = new Set(best.group);
-    left = left.filter((g) => !used.has(g));
+    cost += best;
+    if (owner >= 0) groups[owner]!.push(g);
   }
-  return found;
+  // Every point needs two guides of its own.
+  if (groups.some((gr) => gr.length < 2)) return null;
+  return { points, cost, groups };
+}
+
+/** The reading with its points moved to where their own guides meet best. */
+function refined(r: Reading, guides: readonly Guide[], far: number, centre: Vec): Reading {
+  const points = r.points.map((at, i) => {
+    const vp = refine(r.groups[i]!, { finite: true, at, lines: 0 }, far, centre);
+    return vp.finite ? vp.at : at;
+  });
+  const again = readingOf(points, guides);
+  return again && again.cost <= r.cost + 1e-9 ? again : r;
+}
+
+/**
+ * Finds the vanishing points that explain the guides best. It weighs readings
+ * with one, two and three points (each guide pointing at a point, or along the
+ * verticals or horizontals that reading allows), so even two lines per point
+ * are enough, and a point may sit right at the end of the lines that reach it.
+ */
+export function vanishingPoints(guides: readonly Guide[], page: { width: number; height: number }, area: Box = pageBox(page)): VanishingPoint[] {
+  const centre = boxCentre(area);
+  const far = Math.max(page.width, page.height) * FAR_PAGES;
+  if (guides.length < 2) return [];
+  const reach = Math.max(page.width, page.height) * POINT_PAGES;
+  const proposers = [...guides].sort((a, b) => b.length - a.length).slice(0, PROPOSERS);
+  const candidates: Vec[] = [];
+  for (let i = 0; i < proposers.length; i++)
+    for (let j = i + 1; j < proposers.length; j++) {
+      const m = meet(proposers[i]!, proposers[j]!, far, centre);
+      if (!m.finite || len(sub(m.at, centre)) > reach) continue;
+      if (pointMiss(proposers[i]!, m.at) === Infinity || pointMiss(proposers[j]!, m.at) === Infinity) continue;
+      const d = len(sub(m.at, centre));
+      if (candidates.some((c) => len(sub(c, m.at)) < Math.max(10, d * 0.01))) continue;
+      candidates.push(m.at);
+    }
+
+  let best: Reading | null = null;
+  const consider = (r: Reading | null) => {
+    if (r && (!best || r.cost < best.cost)) best = r;
+  };
+  const singles: Reading[] = [];
+  for (const c of candidates) {
+    const r = readingOf([c], guides);
+    if (r) singles.push(r);
+  }
+  const pairs: Reading[] = [];
+  for (let i = 0; i < candidates.length; i++)
+    for (let j = i + 1; j < candidates.length; j++) {
+      const r = readingOf([candidates[i]!, candidates[j]!], guides);
+      if (r) pairs.push(r);
+    }
+  const top = (list: Reading[], n: number) => [...list].sort((a, b) => a.cost - b.cost).slice(0, n);
+  // Two lines toward a far point barely converge, so where they cross is shaky. The horizon is level on most
+  // pages: also try the second point where each guide crosses the horizon of a good first point.
+  for (const one of top(singles, 8)) {
+    const at = one.points[0]!;
+    for (const g of guides) {
+      if (Math.abs(g.dir.y) < Math.sin(2 * deg)) continue;
+      const t = (at.y - g.mid.y) / g.dir.y;
+      const p = { x: g.mid.x + g.dir.x * t, y: at.y };
+      if (len(sub(p, centre)) > reach || len(sub(p, at)) < Math.max(page.width, page.height) * 0.1) continue;
+      if (pointMiss(g, p) === Infinity) continue;
+      const r = readingOf([at, p], guides);
+      if (r) pairs.push(r);
+    }
+  }
+  const triples: Reading[] = [];
+  for (const p of top(pairs, 25))
+    for (const c of candidates) {
+      if (p.points.includes(c)) continue;
+      const r = readingOf([...p.points, c], guides);
+      if (r) triples.push(r);
+    }
+  for (const list of [singles, pairs, triples]) for (const r of top(list, 5)) consider(refined(r, guides, far, centre));
+
+  const chosen = best as Reading | null;
+  if (!chosen) {
+    // No point explains two guides: all parallel, or too few to tell.
+    const d0 = guides[0]!.dir;
+    const parallel = guides.every((g) => axisMiss(g, d0) < 3 * deg);
+    return parallel ? [refine(guides, { finite: false, dir: d0, lines: 0 }, far, centre)] : [];
+  }
+  return chosen.points.map((at, i) => ({ finite: true as const, at, lines: chosen.groups[i]!.length }));
 }
 
 /**
@@ -221,10 +375,10 @@ export function vanishingPoints(guides: readonly Guide[], page: { width: number;
  * - 2 points: two meeting points on the horizon, verticals parallel;
  * - 3 points: also a third, above or below, where the verticals meet.
  */
-export function detectPerspective(strokes: readonly Stroke[], page: { width: number; height: number }): Detection {
+export function detectPerspective(strokes: readonly Stroke[], page: { width: number; height: number }, area: Box = pageBox(page)): Detection {
   const guides = guidesOf(strokes, page);
   if (guides.length < 2) return { ok: false, reason: 'few', guides: guides.length };
-  const vps = vanishingPoints(guides, page);
+  const vps = vanishingPoints(guides, page, area);
   const finite = vps.filter((v): v is Extract<VanishingPoint, { finite: true }> => v.finite);
   const parallel = vps.filter((v): v is Extract<VanishingPoint, { finite: false }> => !v.finite);
   if (finite.length === 0) return { ok: false, reason: vps.length ? 'parallel' : 'few', guides: guides.length };
@@ -252,7 +406,7 @@ export function detectPerspective(strokes: readonly Stroke[], page: { width: num
     }
   if (finite.length === 2 && flattest > Math.sin(45 * deg)) {
     // Two points one above the other: one on the horizon, and the one the verticals meet at (3 points, one not drawn).
-    const centreY = page.height / 2;
+    const centreY = boxCentre(area).y;
     const [level, vertical] = [...finite].sort((a, b) => Math.abs(a.at.y - centreY) - Math.abs(b.at.y - centreY));
     return {
       ok: true,
@@ -274,18 +428,23 @@ export function detectPerspective(strokes: readonly Stroke[], page: { width: num
 
 /** The part of the line through `at` along `dir` that lies on the page, or null. */
 export function clipToPage(at: Vec, dir: Vec, page: { width: number; height: number }): [Vec, Vec] | null {
+  return clipToBox(at, dir, pageBox(page));
+}
+
+/** The part of the line through `at` along `dir` inside the box, or null. */
+function clipToBox(at: Vec, dir: Vec, box: Box): [Vec, Vec] | null {
   let lo = -Infinity;
   let hi = Infinity;
-  const axes: [number, number, number][] = [
-    [at.x, dir.x, page.width],
-    [at.y, dir.y, page.height],
+  const axes: [number, number, number, number][] = [
+    [at.x, dir.x, box.x0, box.x1],
+    [at.y, dir.y, box.y0, box.y1],
   ];
-  for (const [p, d, max] of axes) {
+  for (const [p, d, min, max] of axes) {
     if (Math.abs(d) < 1e-12) {
-      if (p < 0 || p > max) return null;
+      if (p < min || p > max) return null;
       continue;
     }
-    const t1 = (0 - p) / d;
+    const t1 = (min - p) / d;
     const t2 = (max - p) / d;
     lo = Math.max(lo, Math.min(t1, t2));
     hi = Math.min(hi, Math.max(t1, t2));
@@ -297,9 +456,9 @@ export function clipToPage(at: Vec, dir: Vec, page: { width: number; height: num
   ];
 }
 
-/** Like `clipToPage`, but only the half-line from `from` (a ray leaving a vanishing point). */
-function clipRay(from: Vec, dir: Vec, page: { width: number; height: number }): [Vec, Vec] | null {
-  const seg = clipToPage(from, dir, page);
+/** Like `clipToBox`, but only the half-line from `from` (a ray leaving a vanishing point). */
+function clipRay(from: Vec, dir: Vec, box: Box): [Vec, Vec] | null {
+  const seg = clipToBox(from, dir, box);
   if (!seg) return null;
   const t = (p: Vec) => (p.x - from.x) * dir.x + (p.y - from.y) * dir.y;
   const [a, b] = seg;
@@ -325,16 +484,27 @@ function segmentStroke(id: string, [a, b]: [Vec, Vec], color: string, size: numb
 }
 
 /** The guide grid: rays from each vanishing point, parallels for the parallel directions, and the horizon. */
-export function perspectiveGrid(p: Perspective, page: { width: number; height: number }, newId: () => string): Stroke[] {
+export function perspectiveGrid(
+  p: Perspective,
+  page: { width: number; height: number },
+  newId: () => string,
+  area: Box = pageBox(page),
+  panelId?: string,
+): Stroke[] {
   const out: Stroke[] = [];
   const add = (seg: [Vec, Vec] | null, color = GRID_COLOR, size = GRID_SIZE) => {
-    if (seg) out.push(segmentStroke(GRID_PREFIX + newId(), seg, color, size));
+    if (!seg) return;
+    const s = segmentStroke(GRID_PREFIX + newId(), seg, color, size);
+    if (panelId) s.panelId = panelId;
+    out.push(s);
   };
+  const box = area;
+  const centre = boxCentre(box);
   const corners = [
-    { x: 0, y: 0 },
-    { x: page.width, y: 0 },
-    { x: page.width, y: page.height },
-    { x: 0, y: page.height },
+    { x: box.x0, y: box.y0 },
+    { x: box.x1, y: box.y0 },
+    { x: box.x1, y: box.y1 },
+    { x: box.x0, y: box.y1 },
   ];
 
   const dirs: Vec[] = [];
@@ -344,16 +514,16 @@ export function perspectiveGrid(p: Perspective, page: { width: number; height: n
       continue;
     }
     const { at } = vp;
-    const inside = at.x >= 0 && at.x <= page.width && at.y >= 0 && at.y <= page.height;
+    const inside = at.x >= box.x0 && at.x <= box.x1 && at.y >= box.y0 && at.y <= box.y1;
     if (inside) {
       for (let i = 0; i < RAYS; i++) {
         const a = (i / RAYS) * Math.PI * 2;
-        add(clipRay(at, { x: Math.cos(a), y: Math.sin(a) }, page));
+        add(clipRay(at, { x: Math.cos(a), y: Math.sin(a) }, box));
       }
       continue;
     }
     // Spread the rays over the angle the page takes up as seen from the point.
-    const toCentre = Math.atan2(page.height / 2 - at.y, page.width / 2 - at.x);
+    const toCentre = Math.atan2(centre.y - at.y, centre.x - at.x);
     const rel = corners.map((c) => {
       let r = Math.atan2(c.y - at.y, c.x - at.x) - toCentre;
       while (r > Math.PI) r -= Math.PI * 2;
@@ -364,7 +534,7 @@ export function perspectiveGrid(p: Perspective, page: { width: number; height: n
     const hi = Math.max(...rel);
     for (let i = 0; i <= RAYS; i++) {
       const a = toCentre + lo + ((hi - lo) * i) / RAYS;
-      add(clipRay(at, { x: Math.cos(a), y: Math.sin(a) }, page));
+      add(clipRay(at, { x: Math.cos(a), y: Math.sin(a) }, box));
     }
   }
 
@@ -380,11 +550,11 @@ export function perspectiveGrid(p: Perspective, page: { width: number; height: n
     const hi = Math.max(...proj);
     for (let i = 1; i < PARALLELS; i++) {
       const k = lo + ((hi - lo) * i) / PARALLELS;
-      add(clipToPage({ x: n.x * k, y: n.y * k }, d, page));
+      add(clipToBox({ x: n.x * k, y: n.y * k }, d, box));
     }
   }
 
-  add(clipToPage(p.horizon.at, p.horizon.dir, page), HORIZON_COLOR, HORIZON_SIZE);
+  add(clipToBox(p.horizon.at, p.horizon.dir, box), HORIZON_COLOR, HORIZON_SIZE);
   return out;
 }
 
@@ -438,12 +608,52 @@ export function openPerspectiveLayer(d: Drawing, name: string): Drawing {
   return setLayerOpacity(moveLayer(added, PERSPECTIVE_LAYER_ID, 0), PERSPECTIVE_LAYER_ID, LAYER_OPACITY);
 }
 
-/** Replaces the grid on the perspective layer with a new one for `p` (the user's guides stay). */
-export function applyGrid(d: Drawing, p: Perspective, newId: () => string): Drawing {
+/** One panel's (or the whole page's, `panelId` undefined) reading of its guides. */
+export interface AreaDetection {
+  panelId?: string;
+  detection: Detection;
+}
+
+/** A panel's bounds on the page (the page itself for none, or a panel that is gone). */
+function areaOf(d: Drawing, panelId: string | undefined): Box {
+  const poly = panelId && d.layer0 ? nodeShapes(d.layer0, d).get(panelId) : undefined;
+  if (!poly?.length) return pageBox(d);
+  return {
+    x0: Math.min(...poly.map((p) => p.x)),
+    y0: Math.min(...poly.map((p) => p.y)),
+    x1: Math.max(...poly.map((p) => p.x)),
+    y1: Math.max(...poly.map((p) => p.y)),
+  };
+}
+
+/**
+ * Reads the guides panel by panel: guides drawn inside a panel give that
+ * panel its own perspective (each panel is its own shot); guides drawn with
+ * no panel (a page without Capa Cero) give the whole page one.
+ */
+export function detectAreas(d: Drawing): AreaDetection[] {
+  const layer = perspectiveLayer(d);
+  if (!layer) return [];
+  const byArea = new Map<string, Stroke[]>();
+  for (const s of layer.strokes) {
+    if (s.tool !== 'brush' || s.id.startsWith(GRID_PREFIX)) continue;
+    const key = s.panelId ?? '';
+    byArea.set(key, [...(byArea.get(key) ?? []), s]);
+  }
+  return [...byArea].map(([key, strokes]) => {
+    const panelId = key || undefined;
+    return { ...(panelId ? { panelId } : {}), detection: detectPerspective(strokes, d, areaOf(d, panelId)) };
+  });
+}
+
+/** Replaces the grids on the perspective layer: one for each panel (or the page) whose guides show a perspective. */
+export function applyGrid(d: Drawing, newId: () => string): Drawing {
   const layer = perspectiveLayer(d);
   if (!layer || layer.locked) return d;
   const guides = layer.strokes.filter((s) => !s.id.startsWith(GRID_PREFIX));
-  const grid = perspectiveGrid(p, d, newId);
+  const grid = detectAreas(d).flatMap((a) =>
+    a.detection.ok ? perspectiveGrid(a.detection.perspective, d, newId, areaOf(d, a.panelId), a.panelId) : [],
+  );
   return { ...d, layers: d.layers.map((l) => (l === layer ? { ...l, strokes: [...grid, ...guides] } : l)) };
 }
 
@@ -457,10 +667,24 @@ export function clearGrid(d: Drawing): Drawing {
   };
 }
 
-/** The perspective detected from the guides on the perspective layer, for snapping; null without one. */
-export function pagePerspective(d: Drawing): Perspective | null {
-  const layer = perspectiveLayer(d);
-  if (!layer) return null;
-  const r = detectPerspective(layer.strokes, d);
-  return r.ok ? r.perspective : null;
+/** Each panel's perspective (key: panel id, or '' for the whole page). */
+export function pagePerspectives(d: Drawing): Map<string, Perspective> {
+  const out = new Map<string, Perspective>();
+  for (const a of detectAreas(d)) if (a.detection.ok) out.set(a.panelId ?? '', a.detection.perspective);
+  return out;
+}
+
+/** The perspective that rules a panel: its own, else the page's; null without one. */
+export function perspectiveIn(all: ReadonlyMap<string, Perspective>, panelId: string | undefined): Perspective | null {
+  return (panelId ? all.get(panelId) : undefined) ?? all.get('') ?? null;
+}
+
+/**
+ * The perspective detected from the guides on the perspective layer, for a
+ * panel (its own, else the page's) or, with no panel given, the page's (or
+ * the first panel's when only panels have one); null without one.
+ */
+export function pagePerspective(d: Drawing, panelId?: string): Perspective | null {
+  const all = pagePerspectives(d);
+  return perspectiveIn(all, panelId) ?? (panelId === undefined ? ([...all.values()][0] ?? null) : null);
 }

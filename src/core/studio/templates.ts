@@ -52,7 +52,7 @@ export const TALL_RATIO = 2;
 export const isTall = (page: PageSize) => page.height > page.width * TALL_RATIO;
 
 /** Only a blank page (no strokes on any layer, no Capa Cero) can change shape: nothing gets stretched or cut. */
-export const canChangeTemplate = (d: Drawing) => !d.layer0 && d.layers.every((l) => l.strokes.length === 0 && !l.figures?.length);
+export const canChangeTemplate = (d: Drawing) => !d.layer0 && d.layers.every((l) => l.strokes.length === 0 && !l.figures?.length && !l.texts?.length);
 
 /** The page with the template's size; unchanged when it has content or already has that size. */
 export function setTemplate(d: Drawing, id: PageTemplateId): Drawing {

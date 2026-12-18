@@ -12,6 +12,7 @@ export type GlyphName =
   | 'ruler'
   | 'figures'
   | 'sketch'
+  | 'lettering'
   | 'undo'
   | 'redo'
   | 'fit'
@@ -91,6 +92,13 @@ const SHAPES: Record<GlyphName, ReactElement> = {
       <path d="M3 18 C 5 14, 7 20, 9 16 S 12 12, 13 14" {...line} strokeDasharray="2 1.6" />
       <circle cx="18" cy="6" r="1.8" {...line} />
       <path d="M18 8 L18 13 M15.5 10 L20.5 10 M18 13 L16 17 M18 13 L20 17" {...line} />
+    </>
+  ),
+  // A speech balloon with two lines of text.
+  lettering: (
+    <>
+      <path d="M12 3.5 C 17.5 3.5, 21 6.5, 21 10 S 17.5 16.5, 12 16.5 C 11 16.5, 10 16.4, 9.2 16.2 L 5 20 L 6.2 14.6 C 4.2 13.4, 3 11.8, 3 10 C 3 6.5, 6.5 3.5, 12 3.5 Z" {...line} />
+      <path d="M8 8.8 L16 8.8 M8 11.6 L13.5 11.6" {...line} />
     </>
   ),
   undo: <path d="M9 7 L4 11 L9 15 M4 11 L14 11 C 18 11, 20 13.5, 20 16.5 S 18 21, 15 21" {...line} />,
