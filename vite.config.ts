@@ -8,7 +8,15 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icon.svg', 'icon-animated.svg', 'apple-touch-icon-180x180.png'],
+      includeAssets: [
+        'favicon.svg',
+        'favicon-night.svg',
+        'icon.svg',
+        'icon-night.svg',
+        'icon-animated.svg',
+        'icon-animated-night.svg',
+        'apple-touch-icon-180x180.png',
+      ],
       manifest: {
         name: 'Perfect Pencil',
         short_name: 'Perfect Pencil',

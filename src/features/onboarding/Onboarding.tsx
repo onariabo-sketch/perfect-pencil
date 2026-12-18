@@ -8,6 +8,8 @@ import {
   type Draft,
   type QuestionId,
 } from '../../core/onboarding/profile';
+import { useTheme } from '../../app/theme';
+import { THEME_ICON } from '../../core/ui/theme';
 import { t } from '../../i18n';
 import { fill } from '../../i18n/format';
 import { optionKey, optionText } from './options';
@@ -32,11 +34,12 @@ type Step = 'welcome' | number | 'review';
 export function Onboarding({ initial, onAccept, onCancel }: Props) {
   const [step, setStep] = useState<Step>('welcome');
   const [draft, setDraft] = useState<Draft>(() => initial ?? initialDraft());
+  const logo = THEME_ICON[useTheme()].animated;
 
   if (step === 'welcome') {
     return (
       <Frame onCancel={onCancel}>
-        <img className={styles.logo} src="/icon-animated.svg" alt="" />
+        <img className={styles.logo} src={logo} alt="" />
         <h1 className={styles.title}>{t.onboarding.welcomeTitle}</h1>
         {t.onboarding.welcomeBody.map((p) => (
           <p key={p} className={styles.body}>

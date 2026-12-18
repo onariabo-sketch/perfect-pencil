@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 17-12-2026. Los PR 1 a 9 se unieron a `main` el 17-12-2026, a pedido de Omar. Verificado en `main`: `npm run build` correcto y **389 pruebas pasan, 1 omitida** (46 archivos). Nada se ha probado a mano todavía. Lista de tareas: `docs/tareas.md`.
+Última actualización: 18-12-2026. El ícono nuevo del 18-12-2026, hecho según el boceto a mano de Omar (lapicero entero, firma urbana de pulso, «FIN» y flecha, horizonte con ventana y tintero, Día y Noche), se unió a `main` el 18-12-2026 con el PR 10, a pedido de Omar. Los PR 1 a 9 se unieron a `main` el 17-12-2026. Verificado en `main`: `npm run build` correcto y **390 pruebas pasan, 1 omitida** (46 archivos). Nada se ha probado a mano todavía. Lista de tareas: `docs/tareas.md`.
 
 ## Pantalla 1 — Bóveda de Transmutación: construida
 - **Biblioteca:**

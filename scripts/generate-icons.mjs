@@ -1,27 +1,37 @@
-// Generates the Perfect Pencil app icon: a rounded square with a gold border,
-// framing a white drawing block on a desk in daylight, seen from the
-// author's seat, low and close, with the block's corner in the foreground and
-// the far side of the desk out of focus. On its top sheet, the finished last
-// page of an invented manga; in the foreground, a silver manga G-pen nib with
-// an engraved (guilloché) pattern is finishing an invented signature in a
-// romantic hand that turns into a heartbeat and a heart. Points of prism
-// light drift over everything drawn on the page, cross and fade, and their
-// colours catch on the chrome of the nib and on the wet ink.
+// Generates the Perfect Pencil app icon, after Omar's hand sketch of
+// 18-12-2026: a rounded square with a double gold border, framing a white
+// drawing block on a desk, seen from the author's side on a diagonal. A whole
+// G-pen holder comes in from the top right corner, jade lacquer with
+// PERFECT PENCIL in gold and a ridged chrome ferrule, and its nib rests on the
+// page. In the near margin, sharp, the signature: an urban, manga-style tag
+// built from a heartbeat, in black with a jade drop shadow, ending at the nib;
+// below it a FIN caption box, and a pulse line that rises into an arrow.
+// Behind, the finished last page of an invented manga (an eye, two faces
+// about to touch, the two of them under the moon) goes softer and softer
+// with distance, as through a macro lens. The desk ends in a level horizon
+// against a big window, out of focus: sky and roofs by day, towers with lit
+// windows and the moon by night, with the light or the dark of the room
+// over it. On the desk, by the window, a glass inkwell with a gold neck
+// stands up over the horizon. Points of prism light drift over the
+// drawings, cross and fade.
 //
-// The scene is modelled in 3D (the block, the page plane and a curled metal
-// sheet for the nib) and projected with a pinhole camera, so the perspective
+// The scene is modelled in 3D (the block, the page plane, the pen holder and
+// a curled metal sheet for the nib) and projected with a pinhole camera, so the perspective
 // is real: the page recedes and the nib grows as it nears the viewer.
 //
-// Outputs (in public/):
+// Outputs (in public/), each in a Day and a Night version (`-night`):
 //   icon.svg, favicon.svg       static icon (rounded square, gold border)
-//   icon-maskable.svg           full-bleed square without the border (maskable)
 //   icon-animated.svg           same art with the points of light drifting,
 //                               the reflections shimmering and a sweep on the
 //                               nib, in CSS (stops with reduced motion)
+//   icon-maskable.svg           full-bleed square without the border
+//                               (maskable; Day only, like the PNGs: an
+//                               installed app's icon can't follow the theme)
 //   PNGs for the PWA manifest   only if `@resvg/resvg-js` can be imported
-// With `--gif`, it also writes docs/identidad-visual/icono-animado.gif, which
-// needs `@resvg/resvg-js` and ImageMagick's `convert`. Neither is a project
-// dependency: without them the script says how to get the files.
+// With `--gif`, it also writes docs/identidad-visual/icono-animado.gif and
+// icono-animado-noche.gif, which need `@resvg/resvg-js` and ImageMagick's
+// `convert`. Neither is a project dependency: without them the script says
+// how to get the files.
 //
 //   npm run icons            (add -- --gif for the GIF)
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -42,6 +52,69 @@ const C = {
   gold: '#e39a3b',
   goldLight: '#f7c873',
   goldGlint: '#fff3d6',
+};
+
+// Day and Night: the same shot in daylight, fading into a bright, blown-out
+// background, and at night under a desk lamp, fading into the dark.
+const MODES = {
+  day: {
+    far: '#fffdf8', // what the background fades into
+    deskNear: '#cfc2ad',
+    deskMid: '#efe7d8',
+    paper: ['#ffffff', '#fbfaf6', '#efede7'],
+    white: '#fbfaf7',
+    front: '#efede7',
+    side: '#d9d6ce',
+    leaves: '#b8b3a8',
+    edge: '#ffffff',
+    cast: 0.28, // shadows on the desk and the page
+    vignette: ['#3a3125', 0.2],
+    glow: 0.07, // the points of light as a glow on the paper
+    holo: 0.4, // ... and on the drawings
+    bokeh: 0.4,
+    nibTint: 0,
+    tag: '#1f9a78', // the signature's drop shadow
+    wall: '#ded5c5',
+    sill: ['#ffffff', '#b3a690'], // top and front of the window sill
+    sky: ['#a9cbea', '#dcebf7', '#f7fbff'], // top, middle, at the sill
+    roofs: '#b9c8d4',
+    trees: '#9fb4a8',
+    lit: null, // no lit windows by day
+    underSill: '#8c7f6a', // the wall in the sill's shadow
+    seam: '#3a3128', // where the desk meets the wall
+    post: '#75695a',
+    moon: null,
+    ink: ['#0a1714', '#1f9a78'], // the inkwell's ink and its glint
+  },
+  night: {
+    far: '#07090c',
+    deskNear: '#2b2620',
+    deskMid: '#232838',
+    paper: ['#fdf6e6', '#f1e7d1', '#c9bea6'],
+    white: '#f7efdc',
+    front: '#d8cfbd',
+    side: '#a9a08e',
+    leaves: '#8d8473',
+    edge: '#fff4dc',
+    cast: 0.45,
+    vignette: ['#000000', 0.55],
+    glow: 0.12,
+    holo: 0.55,
+    bokeh: 0.85,
+    nibTint: 0.38,
+    tag: '#1f9a78',
+    wall: '#0d0f13',
+    sill: ['#4b5268', '#08090b'],
+    sky: ['#070d1c', '#13223f', '#2a3c5e'],
+    roofs: '#05070c',
+    trees: '#030409',
+    lit: '#ffc46b',
+    underSill: '#050608',
+    seam: '#000000',
+    post: '#030405',
+    moon: '#f6eed6',
+    ink: ['#06100d', '#3ad6a6'],
+  },
 };
 
 const LOOP_SECONDS = 4; // one animation cycle
@@ -82,15 +155,27 @@ function rng(seed) {
 // ---------------------------------------------------------------- camera
 //
 // World: the drawing block lies on the desk with its top sheet in the plane
-// z = 0 (x to the right, y away from the author, z up). The camera sits low
-// at the author's seat, close to the block's lower right corner, and rolls a
-// little, like a photo taken leaning over the desk. The nib tip touches the
-// page at the origin.
+// z = 0 (x to the right, y away from the author, z up). The nib tip touches
+// the page at the origin, and the pen holder rises from it toward the top
+// right corner of the frame.
 
-const CAM = v3(160, -320, 300);
-const LOOK = v3(-180, 200, 0);
-const FOCAL = 560;
-const CAM_ROLL = 0.12;
+// Camera set-up, as in Omar's sketch of 18-12-2026: the block is seen from
+// the author's side, raised and turned, so the page runs across the frame on
+// a diagonal and its far side ends in the room behind it.
+const CAM_YAW = -35 * (Math.PI / 180);
+const CAM_PITCH = 35 * (Math.PI / 180);
+const CAM_DIST = 520;
+const FOCAL = 760;
+const CAM_ROLL = 0;
+const LOOK = v3(0, 0, 0);
+const CAM = add(
+  LOOK,
+  v3(
+    CAM_DIST * Math.cos(CAM_PITCH) * Math.sin(CAM_YAW),
+    -CAM_DIST * Math.cos(CAM_PITCH) * Math.cos(CAM_YAW),
+    CAM_DIST * Math.sin(CAM_PITCH),
+  ),
+);
 const FWD = norm(sub(LOOK, CAM));
 const [RIGHT, UP] = (() => {
   const r = norm(cross(FWD, v3(0, 0, 1)));
@@ -99,8 +184,17 @@ const [RIGHT, UP] = (() => {
   const s = Math.sin(CAM_ROLL);
   return [add(mul(r, c), mul(u, s)), add(mul(u, c), mul(r, -s))];
 })();
-const CENTER = { x: 290, y: 192 }; // off centre, to frame the block's corner
-const PAGE_TOP = 600;
+const CENTER = { x: 215, y: 362 };
+const PAGE_TOP = 460;
+
+// The room: the desk ends at a wall square to the camera's view, so the
+// desk's back edge, the horizon of the picture, runs level across the frame,
+// with a window above it (Omar, 18-12-2026). WALL_D is the wall's distance
+// from the nib tip, along the desk.
+const FH = norm(v3(FWD.x, FWD.y, 0));
+const ACROSS = v3(FH.y, -FH.x, 0);
+const WALL_D = 620;
+const onWall = (s, z) => add(add(mul(FH, WALL_D), mul(ACROSS, s)), v3(0, 0, z));
 
 function project(p) {
   const d = sub(p, CAM);
@@ -230,7 +324,7 @@ const KEY = norm(v3(-0.45, 0.55, 0.7));
 // G-pen's long point, the shoulder notches, then the body that leaves the
 // frame. Units match the world.
 const NIB_LEN = 520;
-const NIB_SCALE = 1.1; // the nib is drawn larger than life next to the ink
+const NIB_SCALE = 0.6; // the nib's size next to the page and the holder
 function halfWidth(u) {
   u /= NIB_SCALE;
   const k = [
@@ -262,7 +356,7 @@ const THICK = 2.6; // metal thickness, seen on the edges
 // the convex back. The pen is held as the author would hold it: leaning to
 // the right, up from the page and a little toward the author, with its
 // engraved back turned toward the viewer and then rolled a little.
-const AXIS = norm(v3(0.5, 0, 0.86));
+const AXIS = norm(v3(0.76, 0.07, 0.64));
 const ROLL = 0.3; // radians around the axis
 const SIDE = (() => {
   const toCam = norm(sub(CAM, v3(0, 0, 0)));
@@ -321,13 +415,9 @@ function shadeMetal(p, n, underside = false) {
 
 const NU = 40;
 const NV = 20;
-// Far enough to leave the frame, but never past the camera.
-const UMAX = (() => {
-  let u = 470 * NIB_SCALE;
-  const close = (x) => [-1, 0, 1].some((k) => depthOf(nibPoint(x, k * halfWidth(x))) < 140);
-  while (u > 100 && close(u)) u -= 5;
-  return u;
-})();
+// The nib goes into the holder's ferrule here; the rest of it is hidden.
+const FERRULE_U = 172 * NIB_SCALE;
+const UMAX = FERRULE_U + 1;
 
 function nibGeometry() {
   const us = [];
@@ -506,18 +596,206 @@ function nibShadow() {
   return poly([...left, ...right.reverse()]);
 }
 
+// ---------------------------------------------------------------- the holder
+//
+// The whole pen, as in Omar's sketch: the nib sits in a chrome ferrule with
+// grip rings, and the holder's lacquered jade barrel runs out of the frame at
+// the top right corner, with PERFECT PENCIL in gold along it.
+
+const FERRULE_LEN = 64;
+/** The holder's shadow on the page, from the window light. */
+function holderShadow() {
+  const d = mul(KEY, -1);
+  const onPage = (p) => project(add(p, mul(d, -p.z / d.z)));
+  const left = [];
+  const right = [];
+  for (let u = FERRULE_U; u <= FERRULE_U + 420; u += 8) {
+    const side = norm(cross(AXIS, d));
+    left.push(onPage(add(holderCentre(u), mul(side, holderRadius(u)))));
+    right.push(onPage(add(holderCentre(u), mul(side, -holderRadius(u)))));
+  }
+  return poly(clipBox([...left, ...right.reverse()]));
+}
+const BARREL_R = CURL * 0.72;
+/** The holder's centre line: the axis of the nib's curl. */
+const holderCentre = (u) => add(mul(AXIS, u), add(mul(TOP, -CURL), v3(0, 0, NIB_LIFT)));
+/** Radius of the holder at `u`: a rounded lip, grip rings, then the barrel. */
+function holderRadius(u) {
+  const t = u - FERRULE_U;
+  const ferrule = CURL + 1.8;
+  if (t < 0) return ferrule - 1.5;
+  if (t < 5) return ferrule - 1.5 + 1.5 * Math.sin((t / 5) * (Math.PI / 2));
+  if (t < FERRULE_LEN - 6) {
+    const k = (t - 5) / (FERRULE_LEN - 11);
+    // Four grip rings in the middle of the ferrule.
+    const ring = k > 0.2 && k < 0.8 ? 1.3 * Math.pow(Math.abs(Math.sin(((k - 0.2) / 0.6) * Math.PI * 4)), 0.6) : 0;
+    return ferrule + ring;
+  }
+  if (t < FERRULE_LEN) return mix(ferrule, BARREL_R, (t - FERRULE_LEN + 6) / 6);
+  return BARREL_R + 0.012 * (t - FERRULE_LEN);
+}
+const isFerrule = (u) => u - FERRULE_U < FERRULE_LEN - 3;
+/** A frame around the holder's axis, for points on its surface. */
+const H_SIDE = norm(cross(AXIS, TOP));
+const H_UP = norm(cross(H_SIDE, AXIS));
+function holderPoint(u, th, r = holderRadius(u)) {
+  return add(holderCentre(u), add(mul(H_SIDE, r * Math.cos(th)), mul(H_UP, r * Math.sin(th))));
+}
+const holderNormal = (th) => norm(add(mul(H_SIDE, Math.cos(th)), mul(H_UP, Math.sin(th))));
+// Far enough to leave the frame at the top right, but never past the camera.
+const HOLDER_END = (() => {
+  let u = FERRULE_U;
+  while (u < 900) {
+    const c = project(holderCentre(u));
+    if (depthOf(holderCentre(u)) < 160 || c.x > 600 || c.y < -90) break;
+    u += 4;
+  }
+  return u;
+})();
+/** The angle around the holder that faces the camera at `u`. */
+function facingAngle(u) {
+  const v = sub(CAM, holderCentre(u));
+  return Math.atan2(dot(v, H_UP), dot(v, H_SIDE));
+}
+
+const LACQUER = hex(C.jadeDeep);
+const LACQUER_LIGHT = hex(C.jade);
+function shadeLacquer(p, n) {
+  const view = norm(sub(CAM, p));
+  const r = sub(mul(n, 2 * dot(n, view)), view);
+  const diffuse = 0.35 + 0.65 * clamp(dot(n, KEY));
+  const env = environment(r);
+  const spec = 0.6 * Math.pow(env, 4) + 0.9 * Math.pow(clamp(dot(r, KEY)), 50);
+  const base = LACQUER.map((c, i) => mix(c, LACQUER_LIGHT[i], diffuse) * (0.55 + 0.45 * diffuse));
+  return rgb(base.map((c) => mix(c, 245, clamp(spec))));
+}
+
+function holderGeometry() {
+  const us = [];
+  for (let u = FERRULE_U; u < FERRULE_U + FERRULE_LEN; u += 1.2) us.push(u);
+  for (let u = FERRULE_U + FERRULE_LEN; u <= HOLDER_END; u += 6) us.push(u);
+  const NT = 36;
+  const faces = [];
+  for (let i = 0; i < us.length - 1; i++) {
+    const u0 = us[i];
+    const u1 = us[i + 1];
+    const um = (u0 + u1) / 2;
+    for (let j = 0; j < NT; j++) {
+      const a = (j / NT) * 2 * Math.PI;
+      const b = ((j + 1) / NT) * 2 * Math.PI;
+      const m = (a + b) / 2;
+      const c = holderPoint(um, m);
+      const n = holderNormal(m);
+      if (dot(n, norm(sub(CAM, c))) < -0.02) continue;
+      const quad = [holderPoint(u0, a), holderPoint(u1, a), holderPoint(u1, b), holderPoint(u0, b)];
+      faces.push({ quad, depth: depthOf(c), color: isFerrule(um) ? shadeMetal(c, n) : shadeLacquer(c, n) });
+    }
+  }
+  faces.sort((x, y) => y.depth - x.depth);
+  // The ferrule's open end, where the nib goes in.
+  // (Seen only when the open end turns toward the camera.)
+  const mouth = [];
+  const open = dot(mul(AXIS, -1), norm(sub(CAM, holderCentre(FERRULE_U)))) > 0;
+  if (open) for (let k = 0; k < 40; k++) mouth.push(project(holderPoint(FERRULE_U, (k / 40) * 2 * Math.PI)));
+  // The outline: the two silhouette lines and the open end.
+  const left = [];
+  const right = [];
+  for (const u of us) {
+    const th = facingAngle(u);
+    left.push(project(holderPoint(u, th + Math.PI / 2)));
+    right.push(project(holderPoint(u, th - Math.PI / 2)));
+  }
+  // Where the ferrule meets the lacquer.
+  const seam = [];
+  const uSeam = FERRULE_U + FERRULE_LEN - 3;
+  const th0 = facingAngle(uSeam);
+  for (let k = 0; k <= 24; k++) seam.push(project(holderPoint(uSeam, th0 - Math.PI / 2 + (k / 24) * Math.PI)));
+  return {
+    faces,
+    mouth: mouth.length ? poly(mouth) : '',
+    outline: poly(clipBox([...left, ...right.reverse()])),
+    seam: line(seam),
+    text: holderLettering(),
+  };
+}
+
+// Pen-stroke capitals, one unit tall, for the lettering on the barrel and
+// the FIN on the page.
+const LETTERS = {
+  P: [[[0, 0], [0, 1], [0.42, 1], [0.56, 0.93], [0.6, 0.78], [0.56, 0.63], [0.42, 0.56], [0, 0.56]]],
+  E: [[[0.56, 1], [0, 1], [0, 0], [0.56, 0]], [[0, 0.52], [0.46, 0.52]]],
+  R: [[[0, 0], [0, 1], [0.42, 1], [0.56, 0.93], [0.6, 0.78], [0.56, 0.63], [0.42, 0.56], [0, 0.56]], [[0.3, 0.56], [0.62, 0]]],
+  F: [[[0.56, 1], [0, 1], [0, 0]], [[0, 0.52], [0.46, 0.52]]],
+  C: [Array.from({ length: 15 }, (_, i) => {
+    const a = (40 + (280 * i) / 14) * (Math.PI / 180);
+    return [0.34 + 0.34 * Math.cos(a), 0.5 + 0.5 * Math.sin(a)];
+  })],
+  T: [[[0, 1], [0.62, 1]], [[0.31, 1], [0.31, 0]]],
+  N: [[[0, 0], [0, 1], [0.58, 0], [0.58, 1]]],
+  I: [[[0.08, 0], [0.08, 1]]],
+  L: [[[0, 1], [0, 0], [0.52, 0]]],
+  ' ': [],
+};
+const LETTER_W = { I: 0.18, ' ': 0.32 };
+/** Strokes of `text` in a plane: x along the line, y up, one unit tall. */
+function lettering(text, gap = 0.26) {
+  const out = [];
+  let x = 0;
+  for (const ch of text) {
+    for (const stroke of LETTERS[ch]) out.push(stroke.map(([a, b]) => [x + a, b]));
+    x += (LETTER_W[ch] ?? 0.62) + gap;
+  }
+  return { strokes: out, width: x - gap };
+}
+
+/** PERFECT PENCIL, in gold along the barrel, facing the camera. */
+function holderLettering() {
+  const size = BARREL_R * 0.5; // letter height, in world units
+  const start = FERRULE_U + FERRULE_LEN + 8;
+  const { strokes } = lettering('PERFECT PENCIL', 0.3);
+  // Which way round the barrel reads as "up" on the screen: toward the top left.
+  const thc = facingAngle(start + 40);
+  const probe = (dth) => project(holderPoint(start + 40, thc + dth));
+  const up = probe(0.3).y - probe(-0.3).y < 0 ? 1 : -1;
+  const out = [];
+  for (const stroke of strokes) {
+    const pts = [];
+    for (let i = 0; i < stroke.length - 1; i++) {
+      const [x0, y0] = stroke[i];
+      const [x1, y1] = stroke[i + 1];
+      for (let k = 0; k < 4; k++) {
+        const t = k / 4;
+        const gx = mix(x0, x1, t);
+        const gy = mix(y0, y1, t);
+        const u = start + gx * size;
+        if (u > HOLDER_END) break;
+        const th = facingAngle(u) + up * ((gy - 0.5) * size) / BARREL_R;
+        pts.push(project(holderPoint(u, th, BARREL_R + 0.3)));
+      }
+    }
+    const [xl, yl] = stroke[stroke.length - 1];
+    const ul = start + xl * size;
+    if (ul <= HOLDER_END) pts.push(project(holderPoint(ul, facingAngle(ul) + up * ((yl - 0.5) * size) / BARREL_R, BARREL_R + 0.3)));
+    if (pts.length > 1) out.push(line(pts));
+  }
+  return out.join(' ');
+}
+
 // ---------------------------------------------------------------- the page
 //
 // The last page of a manga, finished and inked, on the top sheet of a white
-// drawing block that lies on the author's desk. Seen from the author's seat,
-// low and close, the block's lower right corner points at the viewer and its
-// edges show the stack of sheets and the jade backing board. Page
+// drawing block that lies on the author's desk. Seen low and close, at a
+// steep angle, the block's near edges show the stack of sheets and the jade
+// backing board. Page
 // coordinates are the plane's (x, y): the sheet runs from PAGE.left to
 // PAGE.right and from PAGE.bottom to PAGE.top, and the signature sits in the
 // bottom margin, the part nearest the viewer.
 
 const W = (x, y, z = 0) => project(v3(x, y, z));
-const PAGE = { left: -700, right: 62, bottom: -84, top: PAGE_TOP };
+const PAGE = { left: -175, right: 330, bottom: -140, top: PAGE_TOP };
+// The block's side that faces the camera.
+const SIDE_X = CAM.x < PAGE.left ? PAGE.left : PAGE.right;
+// The wall of the room, behind the desk, with its window.
 const STACK = 22; // thickness of the block's sheets
 const BOARD = 4; // the backing board under them
 const DESK = -STACK - BOARD; // height of the desk's surface
@@ -532,16 +810,24 @@ const scaleAt = (x, y) => {
   return (Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(c.x - a.x, c.y - a.y)) / 2;
 };
 
-// Panels of the page, in page coordinates: a wide establishing panel at the
-// top, two beats in the middle and the large closing panel nearest the
-// viewer. Each panel's drawing is written in its own (u, v) units: u to the
-// right, v down from the panel's top left.
+// Panels of the page, in page coordinates, in three rows: a close-up of an
+// eye at the top, then a burst of focus lines beside two faces about to
+// touch, then the closing panel (the two of them under the moon) beside one
+// more burst, nearest the viewer. They are few and bold, so they still read
+// out of focus. `s` scales a panel's drawing to the page, and `ox` moves the
+// drawing right inside its panel, in page units. Each panel's drawing is
+// written in its own (u, v) units: u to the right, v down from the panel's
+// top left.
 const PANELS = {
-  sky: { x0: -560, x1: 40, y0: 455, y1: 580 },
-  eye: { x0: -560, x1: -160, y0: 305, y1: 440 },
-  spark: { x0: -150, x1: 40, y0: 305, y1: 440 },
-  last: { x0: -560, x1: 40, y0: 60, y1: 290 },
+  eye: { x0: -165, x1: 320, y0: 318, y1: 440, s: 0.8, ox: 129 },
+  spark: { x0: -165, x1: -12, y0: 214, y1: 306, s: 0.75, seed: 23 },
+  faces: { x0: 0, x1: 320, y0: 214, y1: 306, s: 0.7 },
+  last: { x0: -165, x1: 190, y0: 88, y1: 203, s: 0.5, ox: 10 },
+  burst: { x0: 202, x1: 320, y0: 88, y1: 203, s: 0.75, seed: 41 },
 };
+
+/** A panel's size in its drawing's own units. */
+const artSize = (p) => [(p.x1 - p.x0 - (p.ox ?? 0)) / (p.s ?? 1), (p.y1 - p.y0) / (p.s ?? 1)];
 
 /** Flattens a path of absolute M, L, H, V, Q, C and Z commands into point lists. */
 function flatten(d) {
@@ -654,7 +940,9 @@ function inkLine(d, w, a = 0.3, b = 0.35) {
  * the white shapes).
  */
 function panelArt(panel, { fills = [], whites = [], over = [], overInks = [], inks = [], whiteInks = [], strokes = [] }) {
-  const map = (p) => W(panel.x0 + p.x, panel.y1 - p.y, 0.4);
+  const k = panel.s ?? 1;
+  const x0 = panel.x0 + (panel.ox ?? 0);
+  const map = (p) => W(x0 + p.x * k, panel.y1 - p.y * k, 0.4);
   const out = { fill: [], white: [], over: [], strokes: [], back: [] };
   const shapes = (list) => list.flatMap((d) => flatten(d).map((s) => s.pts));
   for (const pts of [...shapes(fills), ...inks.flatMap(({ d, w, a, b }) => inkLine(d, w, a, b))]) {
@@ -669,7 +957,7 @@ function panelArt(panel, { fills = [], whites = [], over = [], overInks = [], in
   for (const { d, w, back = false } of strokes) {
     for (const s of flatten(d)) {
       const p0 = s.pts[0];
-      const sw = Math.round(w * scaleAt(panel.x0 + p0.x, panel.y1 - p0.y) * 4) / 4;
+      const sw = Math.round(w * k * scaleAt(x0 + p0.x * k, panel.y1 - p0.y * k) * 4) / 4;
       const pts = s.closed ? [...s.pts, s.pts[0]] : s.pts;
       (back ? out.back : out.strokes).push({ d: line(pts.map(map)), w: Math.max(0.25, sw) });
     }
@@ -677,59 +965,10 @@ function panelArt(panel, { fills = [], whites = [], over = [], overInks = [], in
   return out;
 }
 
-/** Night skyline: a dotted sky, a crescent moon, towers with lit windows. */
-function skyArt() {
-  const fills = [];
-  const whites = [];
-  const strokes = [];
-  const pw = PANELS.sky.x1 - PANELS.sky.x0;
-  const ph = PANELS.sky.y1 - PANELS.sky.y0;
-  // Screentone sky: dots that grow toward the top.
-  const dots = [];
-  const top = ph * 0.55;
-  for (let v = 5; v < top; v += 9) {
-    for (let u = 4 + ((v / 9) % 2) * 4.5; u < pw - 4; u += 9) {
-      const r = 0.5 + 2.4 * Math.pow(1 - v / top, 1.3);
-      if (r > 0.9) dots.push(`M${f(u - r)} ${v} L${u} ${f(v - r)} L${f(u + r)} ${v} L${u} ${f(v + r)} Z`);
-    }
-  }
-  fills.push(dots.join(' '));
-  // Crescent moon.
-  const moon = [];
-  for (let k = 0; k <= 24; k++) {
-    const a = Math.PI / 2 + (k / 24) * Math.PI;
-    moon.push(`${f2(520 + 26 * Math.cos(a))} ${f2(40 + 26 * Math.sin(a))}`);
-  }
-  for (let k = 24; k >= 0; k--) {
-    const a = Math.PI / 2 + (k / 24) * Math.PI;
-    moon.push(`${f2(520 + 14 * Math.cos(a))} ${f2(40 + 26 * Math.sin(a))}`);
-  }
-  whites.push(`M${moon.join(' L')} Z`);
-  // Towers along the bottom, with a few windows lit.
-  const rand = rng(7);
-  let u = 0;
-  const towers = [];
-  const windows = [];
-  while (u < pw - 20) {
-    const w = Math.min(26 + rand() * 40, pw - u);
-    const h = 34 + rand() * 60;
-    towers.push(`M${f(u)} ${ph} L${f(u)} ${f(ph - h)} L${f(u + w)} ${f(ph - h)} L${f(u + w)} ${ph} Z`);
-    for (let wy = ph - h + 8; wy < ph - 10; wy += 11) {
-      for (let wx = u + 5; wx < u + w - 6; wx += 9) {
-        if (rand() < 0.35) windows.push(`M${f(wx)} ${f(wy)} L${f(wx + 4)} ${f(wy)} L${f(wx + 4)} ${f(wy + 5)} L${f(wx)} ${f(wy + 5)} Z`);
-      }
-    }
-    u += w + 3;
-  }
-  fills.push(towers.join(' '));
-  whites.push(windows.join(' '));
-  return panelArt(PANELS.sky, { fills, whites, strokes });
-}
-
 /** Close-up of her eye: a winged lid, a dark iris with highlights, a tear. */
 function eyeArt() {
   const fills = [
-    ellipse(232, 80, 30, 34),
+    ellipse(232, 80, 33, 37),
     // The upper lid, a thick band of lashes.
     'M128 76 C168 34 262 24 334 50 L338 60 C266 38 178 46 138 82 Z',
   ];
@@ -748,8 +987,8 @@ function eyeArt() {
     { d: 'M392 0 C384 50 400 90 392 135', w: 2.6 },
   ];
   const whites = [
-    ellipse(244, 64, 10.5, 8, -0.4),
-    ellipse(220, 98, 4.5, 3.5),
+    ellipse(246, 62, 13, 10, -0.4),
+    ellipse(216, 96, 6, 4.5),
     'M168 116 Q158 134 168 146 Q178 134 168 116 Z',
   ];
   const whiteInks = [{ d: 'M208 98 Q232 112 256 96', w: 3.2 }];
@@ -758,11 +997,10 @@ function eyeArt() {
 }
 
 /** A beat of emotion: focus lines toward a four-point sparkle. */
-function sparkArt() {
+function sparkArt(panel) {
   const fills = [];
-  const rand = rng(23);
-  const pw = PANELS.spark.x1 - PANELS.spark.x0;
-  const ph = PANELS.spark.y1 - PANELS.spark.y0;
+  const rand = rng(panel.seed);
+  const [pw, ph] = artSize(panel);
   const cx = pw / 2;
   const cy = ph / 2;
   // Distance from the centre to the panel's edge along angle t.
@@ -779,7 +1017,115 @@ function sparkArt() {
   const star = (x, y, r) =>
     `M${x} ${y - r} Q${x + r * 0.12} ${y - r * 0.12} ${x + r} ${y} Q${x + r * 0.12} ${y + r * 0.12} ${x} ${y + r} Q${x - r * 0.12} ${y + r * 0.12} ${x - r} ${y} Q${x - r * 0.12} ${y - r * 0.12} ${x} ${y - r} Z`;
   const whites = [star(cx, cy, 28), star(cx + 32, cy - 24, 9), star(cx - 28, cy + 28, 6)];
-  return panelArt(PANELS.spark, { fills, whites });
+  return panelArt(panel, { fills, whites });
+}
+
+/** Mirrors an absolute path left to right around u = `axis`. */
+function mirror(d, axis) {
+  let k = 0;
+  return d.replace(/-?\d*\.?\d+(?:e-?\d+)?/g, (n) => String(f2(k++ % 2 ? Number(n) : 2 * axis - Number(n))));
+}
+
+/**
+ * Sound effect lettering: each stroke drawn as a fat black line with a white
+ * one inside it, as manga letters "ドキッ" (doki, the sound of a heartbeat)
+ * are drawn. `glyphs` are pen paths in the panel's units.
+ */
+function sfx(glyphs, w) {
+  return {
+    inks: glyphs.map((d) => ({ d, w: w * 1.9, a: 0.06, b: 0.06 })),
+    whiteInks: glyphs.map((d) => ({ d, w, a: 0.12, b: 0.12 })),
+  };
+}
+/** ドキッ at (x, y), `h` units tall, as pen paths. */
+function doki(x, y, h) {
+  const k = h / 40;
+  const P = (d) => shift(d.replace(/-?\d*\.?\d+/g, (n) => String(f2(Number(n) * k))), x, y);
+  return [
+    // ド: the stem, its short stroke and the two dakuten ticks.
+    P('M0 0 L1 40'), P('M3 15 L17 24'), P('M13 -3 L16 6'), P('M19 -5 L22 4'),
+    // キ: two crossbars rising to the right, and the slanted stem.
+    P('M30 12 L58 7'), P('M28 25 L61 19'), P('M40 -2 L48 41'),
+    // ッ: two small ticks and the sweep.
+    P('M68 18 L71 25'), P('M75 15 L78 22'), P('M86 14 Q88 32 70 40'),
+  ];
+}
+
+/**
+ * Two faces in profile, close enough to touch, against a screentone that
+ * glows behind them, with soft bubbles (as shoujo manga draws a heartbeat)
+ * and the sound of it, ドキッ, in the corner.
+ */
+function facesArt() {
+  const [pw, ph] = artSize(PANELS.faces);
+  const fills = [];
+  const whites = [];
+  const strokes = [];
+  // Screentone: dots that grow away from the glow between the two faces.
+  const dots = [];
+  const cx = 226;
+  const cy = 58;
+  for (let v = 3; v < ph; v += 7) {
+    for (let u = 3 + ((v / 7) % 2) * 3.5; u < pw - 2; u += 7) {
+      const dist = Math.hypot((u - cx) / 1.6, v - cy);
+      const r = 0.3 + 2.6 * clamp((dist - 30) / 130);
+      if (r > 0.6) dots.push(`M${f(u - r)} ${f(v)} L${f(u)} ${f(v - r)} L${f(u + r)} ${f(v)} L${f(u)} ${f(v + r)} Z`);
+    }
+  }
+  fills.push(dots.join(' '));
+  // Her, facing right: a bun at the back, a fringe, the nose, the lips, the
+  // chin and the neck.
+  const her =
+    'M108 120 L118 92 C96 84 86 46 110 26 C122 8 160 0 182 18 C190 26 190 36 189 44 C190 50 193 54 195 58 L203 70 L196 73 C198 76 199 78 196 80 C199 83 198 86 194 88 C192 95 186 99 178 99 L171 104 L174 120 Z';
+  const bun = circle(100, 30, 17, 18);
+  // Him, facing left: short spiky hair.
+  const him = mirror(
+    'M106 120 L114 90 C96 82 92 46 112 26 L104 12 L124 18 L126 2 L142 14 L154 0 L160 14 L176 6 L176 20 C186 30 189 40 189 46 C190 51 193 55 194 59 L201 70 L195 73 C197 76 198 78 195 80 C198 83 197 86 194 88 C193 96 188 102 180 103 L172 106 L175 120 Z',
+    226,
+  );
+  fills.push(her, bun, him);
+  // Hair blown back from her, and a few strands of his.
+  const inks = [
+    { d: 'M96 40 C70 34 52 50 30 44', w: 3.4 },
+    { d: 'M92 52 C66 54 48 70 22 64', w: 3 },
+    { d: 'M96 64 C78 74 60 88 40 86', w: 2.6 },
+    { d: 'M104 22 C86 12 70 18 52 10', w: 2.4 },
+    { d: 'M348 30 C366 26 380 34 396 28', w: 2 },
+  ];
+  // Light along their profiles, a blush, and the gleam in each eye.
+  const whiteInks = [
+    { d: 'M183 22 C188 32 188 42 189 48 L196 60', w: 1.6 },
+    { d: 'M269 22 C264 32 264 42 263 48 L256 60', w: 1.6 },
+    { d: 'M176 66 L186 64 M172 70 L182 68', w: 1.2, a: 0.2, b: 0.2 },
+    { d: 'M276 66 L266 64 M280 70 L270 68', w: 1.2, a: 0.2, b: 0.2 },
+  ];
+  whites.push(ellipse(181, 52, 3.4, 1.6, 0.2, 10), ellipse(271, 52, 3.4, 1.6, -0.2, 10));
+  // A heart between them, as shoujo manga draws one.
+  const heart = 'M226 44 C212 33 205 24 212 16 C218 10 225 13 226 19 C227 13 234 10 240 16 C247 24 240 33 226 44 Z';
+  whites.push(heart);
+  strokes.push({ d: heart, w: 1.6 });
+  // Bubbles: rings of light drifting up between and around them.
+  const rand = rng(31);
+  const rings = [];
+  for (let k = 0; k < 16; k++) {
+    const u = 150 + rand() * 260;
+    const v = 6 + rand() * 100;
+    if (Math.abs(u - cx) < 40 && v > 30) continue;
+    const r = 2 + rand() * 7;
+    whites.push(circle(f(u), f(v), r, 14));
+    rings.push(circle(f(u), f(v), r, 14));
+  }
+  strokes.push({ d: rings.join(' '), w: 0.5 });
+  // The sound of the heartbeat.
+  const s1 = sfx(doki(318, 14, 40), 4.2);
+  const s2 = sfx(doki(18, 84, 22), 2.6);
+  return panelArt(PANELS.faces, {
+    fills,
+    whites,
+    inks: [...inks, ...s1.inks, ...s2.inks],
+    whiteInks: [...whiteInks, ...s1.whiteInks, ...s2.whiteInks],
+    strokes,
+  });
 }
 
 /** Moves every point of an absolute path (pairs of numbers) by (dx, dy). */
@@ -794,7 +1140,7 @@ function shift(d, dx, dy) {
  * the wind. The sky is pen hatching that opens into a halo around the moon.
  */
 function lastArt() {
-  const pw = PANELS.last.x1 - PANELS.last.x0;
+  const [pw] = artSize(PANELS.last);
   const moon = { x: 430, y: 112, r: 96 };
   const strokes = [];
   // Hatched sky: heavier lines at the top, lighter toward the horizon, each
@@ -866,6 +1212,30 @@ function lastArt() {
   }
   whites.push(petals.join(' '));
   over.push(dark.join(' '));
+  // Stars over the hatching, away from the moon.
+  const stars = [];
+  for (let k = 0; k < 30; k++) {
+    const u = 150 + rand() * 450;
+    const v = 6 + rand() * 120;
+    if (Math.hypot(u - moon.x, v - moon.y) < moon.r + 20) continue;
+    stars.push(circle(f(u), f(v), 0.9 + rand() * 1.4, 8));
+  }
+  whites.push(stars.join(' '));
+  // A speech balloon from her, with the lines of its words.
+  const balloon = 'M222 26 C222 6 330 6 330 26 C330 46 300 52 286 52 L318 86 L270 52 C246 52 222 46 222 26 Z';
+  whites.push(balloon);
+  strokes.push({ d: balloon, w: 1.2 });
+  overInks.push(
+    { d: 'M240 20 L312 20', w: 2.2, a: 0.1, b: 0.1 },
+    { d: 'M236 30 L306 30', w: 2.2, a: 0.1, b: 0.1 },
+    { d: 'M246 40 L292 40', w: 2.2, a: 0.1, b: 0.1 },
+  );
+  // Grass along the crest, bent by the same wind as the petals.
+  for (let u = 8; u < pw - 6; u += 9 + rand() * 8) {
+    const base = u < 260 ? 214 - (u / 260) * 16 : u < 428 ? 198 - ((u - 260) / 168) * 14 : 184 + ((u - 428) / 172) * 12;
+    const h = 6 + rand() * 9;
+    overInks.push({ d: `M${f(u)} ${f(base + 2)} Q${f(u + 2)} ${f(base - h * 0.6)} ${f(u + 5)} ${f(base - h)}`, w: 1.6, a: 0.05, b: 0.9 });
+  }
   // Moonlight along the crest of the hill.
   const whiteInks = [];
   strokes.push({ d: `${circle(376, 62, 10, 14)} ${circle(486, 70, 7, 12)} ${circle(500, 128, 5, 10)}`, w: 0.6 });
@@ -878,11 +1248,13 @@ function pagePaths() {
   // The stack of sheets: the faces seen along the near edges, with the lines
   // between the sheets.
   const front = poly(clipProject([P2(left, bottom, 0), P2(right, bottom, 0), P2(right, bottom, -STACK), P2(left, bottom, -STACK)]));
-  const side = poly(clipProject([P2(right, bottom, 0), P2(right, top, 0), P2(right, top, -STACK), P2(right, bottom, -STACK)]));
+  const sx = SIDE_X;
+  const side = poly(clipProject([P2(sx, bottom, 0), P2(sx, top, 0), P2(sx, top, -STACK), P2(sx, bottom, -STACK)]));
   const leaves = [];
   for (let k = 1; k < 9; k++) {
     const z = -(k / 9) * STACK + Math.sin(k * 2.3) * 0.3;
-    leaves.push(line([W(left, bottom, z), W(right, bottom, z), W(right, top, z)]));
+    const far = sx === left ? right : left;
+    leaves.push(line([W(far, bottom, z), W(sx, bottom, z), W(sx, top, z)]));
   }
   // The backing board, a little larger than the sheets.
   const o = 3;
@@ -892,24 +1264,59 @@ function pagePaths() {
   const bt = top + o;
   const boardTop = poly(clipProject([P2(bl, bt, -STACK), P2(br, bt, -STACK), P2(br, bb, -STACK), P2(bl, bb, -STACK)]));
   const boardFront = poly(clipProject([P2(bl, bb, -STACK), P2(br, bb, -STACK), P2(br, bb, DESK), P2(bl, bb, DESK)]));
-  const boardSide = poly(clipProject([P2(br, bb, -STACK), P2(br, bt, -STACK), P2(br, bt, DESK), P2(br, bb, DESK)]));
-  // The desk, and the block's shadow on it, cast away from the window.
-  const desk = poly(clipProject([P2(-4000, 4000, DESK), P2(3000, 4000, DESK), P2(3000, -3000, DESK), P2(-4000, -3000, DESK)]));
+  const bs = sx === left ? bl : br;
+  const boardSide = poly(clipProject([P2(bs, bb, -STACK), P2(bs, bt, -STACK), P2(bs, bt, DESK), P2(bs, bb, DESK)]));
+  // The desk, and the block's shadow on it, cast away from the window. The
+  // desk runs back to the wall; its back edge is the horizon.
+  const back = (q) => add(q, mul(FH, -6000));
+  const desk = poly(clipProject([onWall(-6000, DESK), onWall(6000, DESK), back(onWall(6000, DESK)), back(onWall(-6000, DESK))]));
+  // The wall is one big window: a low sill that juts out over the desk, the
+  // glass, and the frame's posts and rail, all far out of focus.
+  const SILL = DESK + 26;
+  const LEDGE = 46;
+  const out = (q, k) => add(q, mul(FH, -k));
+  const wall = poly(clipProject([onWall(-6000, DESK), onWall(6000, DESK), onWall(6000, 4000), onWall(-6000, 4000)]));
+  const sillTop = poly(clipProject([out(onWall(-6000, SILL), LEDGE), out(onWall(6000, SILL), LEDGE), onWall(6000, SILL), onWall(-6000, SILL)]));
+  const sillFront = poly(clipProject([out(onWall(-6000, SILL), LEDGE), out(onWall(6000, SILL), LEDGE), out(onWall(6000, SILL - 9), LEDGE), out(onWall(-6000, SILL - 9), LEDGE)]));
+  const GLASS0 = SILL + 16;
+  const glass = poly(clipProject([onWall(-6000, GLASS0), onWall(6000, GLASS0), onWall(6000, 4000), onWall(-6000, 4000)]));
+  const posts = [];
+  for (const x of [-620, -330, -40, 250, 540]) {
+    posts.push(poly(clipProject([onWall(x - 20, GLASS0), onWall(x + 20, GLASS0), onWall(x + 20, 4000), onWall(x - 20, 4000)])));
+  }
+  posts.push(poly(clipProject([onWall(-6000, SILL), onWall(6000, SILL), onWall(6000, GLASS0), onWall(-6000, GLASS0)])));
+  posts.push(poly(clipProject([onWall(-6000, 300), onWall(6000, 300), onWall(6000, 326), onWall(-6000, 326)])));
+  // The strip of wall under the sill, in the sill's shadow, and the dark
+  // seam where the desk meets the wall: together they draw the horizon.
+  const underSill = poly(clipProject([onWall(-6000, DESK), onWall(6000, DESK), onWall(6000, SILL - 9), onWall(-6000, SILL - 9)]));
+  const seam = poly(clipProject([out(onWall(-6000, DESK), 10), out(onWall(6000, DESK), 10), onWall(6000, DESK + 4), onWall(-6000, DESK + 4)]));
+  const horizon = project(onWall(0, DESK)).y;
+  const glassBottom = project(onWall(0, GLASS0)).y;
+  // What shows through the glass, drawn flat on the screen: far roofs and
+  // trees by day, towers with lit windows and a moon by night.
+  const rand = rng(57);
+  const roofs = [];
+  const lit = [];
+  let u = -70;
+  while (u < 590) {
+    const w = 18 + rand() * 34;
+    const h = 10 + rand() * 30;
+    const y0 = glassBottom + 2;
+    roofs.push(`M${f(u)} ${f(y0)} L${f(u)} ${f(y0 - h)} L${f(u + w)} ${f(y0 - h - (rand() < 0.4 ? 6 : 0))} L${f(u + w)} ${f(y0)} Z`);
+    for (let wy = y0 - h + 4; wy < y0 - 3; wy += 6) {
+      for (let wx = u + 3; wx < u + w - 3; wx += 6) if (rand() < 0.3) lit.push(`M${f(wx)} ${f(wy)} h2.6 v2.6 h-2.6 Z`);
+    }
+    u += w + 2 + rand() * 6;
+  }
+  const trees = [];
+  for (let x = -40; x < 580; x += 26 + rand() * 30) {
+    const r = 9 + rand() * 9;
+    trees.push(circle(f(x), f(glassBottom - r * 0.6), r, 14));
+  }
   const d = mul(KEY, -1);
   const onDesk = (p) => add(p, mul(d, (DESK - p.z) / d.z));
   const shadow = poly(clipProject([P2(bl, bt, 0), P2(br, bt, 0), P2(br, bb, 0), P2(bl, bb, 0)].map(onDesk)));
-  const edges = line([W(left, bottom, 0.3), W(right, bottom, 0.3), W(right, top, 0.3)]);
-  // A bottle of ink farther along the desk, out of focus.
-  const bottle = (() => {
-    const at = v3(-560, 820, DESK);
-    const base = project(at);
-    const up = (h) => project(add(at, v3(0, 0, h)));
-    const r = Math.hypot(...(() => {
-      const q = project(add(at, v3(62, 0, 0)));
-      return [q.x - base.x, q.y - base.y];
-    })());
-    return { base, shoulder: up(90), neck: up(118), top: up(142), r };
-  })();
+  const edges = line([W(sx === left ? right : left, bottom, 0.3), W(sx, bottom, 0.3), W(sx, top, 0.3)]);
   const frame = (p) => [
     { x: p.x0, y: p.y0 },
     { x: p.x1, y: p.y0 },
@@ -917,7 +1324,7 @@ function pagePaths() {
     { x: p.x0, y: p.y1 },
   ];
   const frames = Object.values(PANELS).map((p) => planePoly(frame(p))).join(' ');
-  const arts = [skyArt(), eyeArt(), sparkArt(), lastArt()];
+  const arts = [eyeArt(), sparkArt(PANELS.spark), facesArt(), lastArt(), sparkArt(PANELS.burst)];
   const art = { fill: [], white: [], over: [], strokes: [], back: [] };
   for (const x of arts) for (const k of Object.keys(art)) art[k].push(...x[k]);
   // Group the pen lines by width so the file stays small.
@@ -939,11 +1346,22 @@ function pagePaths() {
     boardFront,
     boardSide,
     desk,
+    wall,
+    sillTop,
+    sillFront,
+    glass,
+    posts: posts.join(' '),
+    roofs: roofs.join(' '),
+    trees: trees.join(' '),
+    underSill,
+    seam,
+    lit: lit.join(' '),
+    horizon,
+    glassBottom,
     shadow,
     edges,
-    bottle,
     frames,
-    frameWidth: f2(2.2 * scaleAt(-150, 240)),
+    frameWidth: f2(2.2 * scaleAt(80, 240)),
     fill: art.fill.filter(Boolean).join(' '),
     white: art.white.filter(Boolean).join(' '),
     over: art.over.filter(Boolean).join(' '),
@@ -954,12 +1372,14 @@ function pagePaths() {
 
 // ---------------------------------------------------------------- the signature
 //
-// An invented signature in a romantic hand, in the foreground: a tall curled
-// capital and a few joined small letters, then the line turns into a
-// heartbeat as on a cardiogram (a small bump, a sharp spike up and a deep
-// plunge, a gentle wave) and ends in a heart drawn in one stroke, whose exit
-// hairline rises into the nib. It spells no real name. Drawn like a pointed
-// pen: thick on downstrokes, hairline on upstrokes.
+// An invented signature, as a mangaka signs the last page but in an urban,
+// tagged hand, built from the pulse as in Omar's sketch: a sharp entry, then
+// a cardiogram of three spikes that rise and plunge in hard zigzags, and the
+// hairline into the nib, which is still on the page. Under it the page's
+// FIN in a caption box, and from the box a pulse that ends in an arrow. A
+// jade drop shadow lifts the tag off the paper, as on a wall. It spells no
+// person's name. Drawn like a brush pen: heavy on downstrokes, hairline on
+// upstrokes, slanted forward.
 
 function catmull(points, steps = 10) {
   const out = [];
@@ -990,7 +1410,7 @@ function penWidths(pts) {
     const down = clamp(-dy / len); // page y points up
     const t = i / n;
     const taper = Math.min(1, t / 0.03, (1 - t) / 0.06);
-    return (1.1 + 9.5 * Math.pow(down, 1.4)) * clamp(taper, 0.15, 1);
+    return (1.2 + 7.5 * Math.pow(down, 1.25)) * clamp(taper, 0.15, 1);
   });
 }
 function smoothWidths(w, passes = 3) {
@@ -1015,8 +1435,6 @@ function ribbon(pts, widths) {
   return [...left, ...right.reverse()];
 }
 
-const BASE = -22; // the signature's baseline on the page
-const XH = 24; // its x-height
 
 /**
  * Catmull-Rom through `points`, keeping sharp corners where a point has
@@ -1036,75 +1454,110 @@ function spline(points, steps) {
   return out;
 }
 
-/** The signature's single pen stroke. */
+/**
+ * The signature's main stroke, in one go: the sharp entry, three heartbeats
+ * of falling height, the T wave and the hairline into the nib.
+ */
 function signatureStroke() {
   const P = (x, y, c = false) => ({ x, y, c });
-  // Capital: a curl at the top, a swelling downstroke, a loop at the foot
-  // that sweeps into the small letters.
   const pts = [
-    P(-292, 24), P(-298, 40), P(-314, 48), P(-328, 43), P(-328, 32), P(-316, 26),
-    P(-308, 14), P(-314, -10), P(-328, -34), P(-346, -46), P(-358, -38), P(-352, -24),
-    P(-332, -22), P(-310, -24), P(-296, -20),
+    // The entry: a slash down to a sharp point, and back up to the line.
+    P(-176, 30), P(-166, -40, true), P(-152, 0, true),
+    // The flat line and the small P wave.
+    P(-146, 0, true), P(-140, 9), P(-134, 0, true),
+    // First beat: the dip, the tallest spike, the deepest plunge.
+    P(-128, -10, true), P(-114, 82, true), P(-98, -48, true), P(-88, 0, true),
+    P(-82, 0, true),
+    // Second beat.
+    P(-77, -8, true), P(-66, 60, true), P(-54, -36, true), P(-46, 0, true),
+    // Third beat, the smallest.
+    P(-41, -6, true), P(-33, 38, true), P(-25, -20, true), P(-19, 0, true),
+    // The T wave.
+    P(-17, 0, true), P(-14, 7), P(-10, 7), P(-7, 0, true),
+    // The hairline into the nib.
+    P(-3, 0), P(0, 0),
   ];
-  let x = -292;
-  const loop = (h, w = 24, r = 8) => {
-    for (let k = 1; k <= 12; k++) {
-      const t = (k / 12) * Math.PI * 2;
-      pts.push(P(x + (w * t) / (2 * Math.PI) - r * Math.sin(t), BASE + (h / 2) * (1 - Math.cos(t))));
-    }
-    x += w;
-  };
-  const arch = (h, w = 18) => {
-    for (let k = 1; k <= 8; k++) {
-      const t = k / 8;
-      pts.push(P(x + w * t, BASE + h * Math.sin(Math.PI * Math.pow(t, 0.75))));
-    }
-    x += w;
-  };
-  loop(XH);
-  loop(66, 26, 9);
-  arch(XH);
-  loop(XH);
-  // The heartbeat: flat, a small P bump, the spike (Q, R, S), back to the
-  // line, the T wave.
-  x += 6;
-  pts.push(
-    P(x + 8, BASE - 1), P(x + 16, BASE, true),
-    P(x + 22, BASE + 9), P(x + 28, BASE, true),
-    P(x + 33, BASE, true), P(x + 37, BASE - 7, true),
-    P(x + 45, BASE + 74, true),
-    P(x + 54, BASE - 46, true),
-    P(x + 60, BASE, true), P(x + 66, BASE, true),
-    P(x + 74, BASE + 14), P(x + 84, BASE + 2), P(x + 92, BASE, true),
-  );
-  x += 92;
-  // A heart in one stroke: up the left lobe as a hairline, over the top, a
-  // dip, the right lobe swelling down to the point; then the exit hairline
-  // that rises into the nib at the origin.
-  const hx = x + 22;
-  pts.push(
-    P(hx - 16, BASE + 8), P(hx - 22, BASE + 26), P(hx - 16, BASE + 40), P(hx - 6, BASE + 40),
-    P(hx, BASE + 30, true),
-    P(hx + 6, BASE + 40), P(hx + 17, BASE + 40), P(hx + 22, BASE + 26), P(hx + 14, BASE + 6),
-    P(hx, BASE - 16, true),
-    P(hx + 10, BASE - 18), P(-10, BASE - 10), P(-4, -8), P(0, 0),
-  );
-  // Move the name toward the nib; the exit hairline keeps its end at the tip.
+  // Slant it forward, as a fast hand does; the hairline ends at the nib's tip.
   const n = pts.length;
-  return spline(pts.map((q, i) => (i < n - 3 ? { ...q, x: q.x + 34 } : q)), 7);
+  return spline(pts.map((q, i) => (i < n - 2 ? { ...q, x: q.x + SLANT * q.y } : q)), 8);
 }
+const SLANT = 0.3;
+
+/** A tapered stroke along `pts` (page units), `w` wide. */
+function taperedStroke(pts, w, steps = 6) {
+  const line = spline(pts, steps);
+  const n = line.length - 1;
+  return ribbon(line, line.map((_, i) => w * clamp(Math.min(i / n / 0.06, (n - i) / n / 0.04, 1), 0.25, 1)));
+}
+
+/**
+ * The marks that go with the signature: the FIN caption box, its pulse that
+ * ends in an arrow, and the spatter of a quick pen. Filled shapes and pen
+ * lines, in page units.
+ */
+function signatureExtras() {
+  const shapes = [];
+  const lines = [];
+  // FIN, in a caption box near the page's bottom edge.
+  const box = { x0: -50, x1: 20, y0: -122, y1: -80 };
+  lines.push({ pts: [{ x: box.x0, y: box.y0 }, { x: box.x1, y: box.y0 }, { x: box.x1, y: box.y1 }, { x: box.x0, y: box.y1 }, { x: box.x0, y: box.y0 }], w: 1.6 });
+  const size = 25;
+  const { strokes, width } = lettering('FIN', 0.34);
+  const lx = (box.x0 + box.x1) / 2 - (width * size) / 2;
+  const ly = (box.y0 + box.y1) / 2 - size / 2;
+  for (const st of strokes) {
+    lines.push({ pts: st.map(([gx, gy]) => ({ x: lx + gx * size, y: ly + gy * size })), w: 3.4 });
+  }
+  // From the box, the pulse goes on: a flat line, one beat, then a rise that
+  // ends in an arrowhead.
+  const P = (x, y, c = true) => ({ x, y, c });
+  const arrow = [P(box.x1 + 2, -100), P(44, -100), P(50, -88), P(57, -116), P(63, -100), P(74, -100), P(168, -50)];
+  shapes.push(taperedStroke(arrow, 3.6, 2));
+  const tip = { x: 182, y: -42 };
+  const back = norm(v3(168 - tip.x, -50 - tip.y, 0));
+  const across = { x: -back.y, y: back.x };
+  const base = { x: tip.x + back.x * 22, y: tip.y + back.y * 22 };
+  shapes.push([tip, { x: base.x + across.x * 10, y: base.y + across.y * 10 }, { x: base.x + back.x * -5, y: base.y + back.y * -5 }, { x: base.x - across.x * 10, y: base.y - across.y * 10 }]);
+  // Spatter from the fast plunges.
+  const rand = rng(41);
+  for (const [sx, sy, n] of [[-104, -58, 4], [-60, -46, 3]]) {
+    for (let k = 0; k < n; k++) {
+      const a = rand() * 2 * Math.PI;
+      const d = 5 + rand() * 14;
+      const r = 0.7 + rand() * 1.8;
+      const pts = [];
+      for (let j = 0; j < 10; j++) {
+        const t = (j / 10) * 2 * Math.PI;
+        pts.push({ x: sx + d * Math.cos(a) + r * Math.cos(t), y: sy + d * Math.sin(a) * 0.8 + r * Math.sin(t) });
+      }
+      shapes.push(pts);
+    }
+  }
+  return { shapes, lines };
+}
+
+/** The drop shadow's offset on the page, toward the near right. */
+const TAG_SHADOW = { x: 3.2, y: -4 };
 
 function signaturePaths() {
   const stroke = signatureStroke();
-  const widths = smoothWidths(penWidths(stroke), 2);
+  const widths = smoothWidths(penWidths(stroke), 4);
+  const extras = signatureExtras();
   // Draw the ribbon in short overlapping pieces: one long self-crossing
   // outline would leave holes where the loops cross.
-  const pieces = [];
-  const step = 5;
-  for (let i = 0; i < stroke.length - 1; i += step) {
-    const j = Math.min(stroke.length - 1, i + step + 1);
-    pieces.push(planePoly(ribbon(stroke.slice(i, j + 1), widths.slice(i, j + 1)), 0.5));
-  }
+  const build = (dx, dy) => {
+    const mv = (pts) => pts.map((q) => ({ x: q.x + dx, y: q.y + dy }));
+    const pieces = [];
+    const step = 5;
+    for (let i = 0; i < stroke.length - 1; i += step) {
+      const j = Math.min(stroke.length - 1, i + step + 1);
+      pieces.push(planePoly(mv(ribbon(stroke.slice(i, j + 1), widths.slice(i, j + 1))), 0.5));
+    }
+    for (const pts of extras.shapes) pieces.push(planePoly(mv(pts), 0.5));
+    return pieces.join(' ');
+  };
+  const pens = (dx, dy) =>
+    extras.lines.map(({ pts, w }) => ({ d: planeLine(pts.map((q) => ({ x: q.x + dx, y: q.y + dy })), 0.6), w: f2(w * scaleAt(0, -100)) }));
   // Runs along the thick strokes: a wet gloss, and where the points of light
   // land on the ink.
   const gloss = [];
@@ -1124,7 +1577,15 @@ function signaturePaths() {
       t = [];
     }
   }
-  return { body: pieces.join(' '), gloss: gloss.join(' '), thick, pool: W(0, 0, 0.5) };
+  return {
+    body: build(0, 0),
+    shadow: build(TAG_SHADOW.x, TAG_SHADOW.y),
+    pens: pens(0, 0),
+    shadowPens: pens(TAG_SHADOW.x, TAG_SHADOW.y),
+    gloss: gloss.join(' '),
+    thick,
+    pool: W(0, 0, 0.5),
+  };
 }
 
 // ---------------------------------------------------------------- the hologram
@@ -1135,13 +1596,25 @@ function signaturePaths() {
 // its own pace (whole cycles per loop, so the animation has no seam). They
 // sit at page points and are drawn in screen space.
 const FOCI = [
-  { at: [-130, 175], r: 115, ax: 60, ay: 45, sx: 1, sy: 1, so: 1, ph: 0.1 },
-  { at: [-100, -10], r: 100, ax: 60, ay: 30, sx: 1, sy: 2, so: 1, ph: 0.55 },
-  { at: [-420, 210], r: 95, ax: 70, ay: 40, sx: 1, sy: 1, so: 1, ph: 0.35 },
-  { at: [-330, 380], r: 160, ax: 80, ay: 40, sx: 1, sy: 1, so: 2, ph: 0.8 },
-  { at: [-60, 390], r: 150, ax: 80, ay: 40, sx: 1, sy: 1, so: 1, ph: 0.2 },
-  { at: [-260, -20], r: 100, ax: 50, ay: 30, sx: 2, sy: 1, so: 1, ph: 0.65 },
+  { at: [120, 250], r: 110, ax: 50, ay: 30, sx: 1, sy: 1, so: 1, ph: 0.1 },
+  { at: [250, 140], r: 80, ax: 40, ay: 24, sx: 1, sy: 2, so: 1, ph: 0.55 },
+  { at: [40, 150], r: 100, ax: 50, ay: 30, sx: 1, sy: 1, so: 1, ph: 0.35 },
+  { at: [150, 380], r: 140, ax: 70, ay: 30, sx: 1, sy: 1, so: 2, ph: 0.8 },
+  { at: [260, 300], r: 110, ax: 50, ay: 30, sx: 1, sy: 1, so: 1, ph: 0.2 },
+  { at: [-20, 300], r: 120, ax: 50, ay: 30, sx: 2, sy: 1, so: 1, ph: 0.65 },
 ];
+// Far beyond the block, lights out of focus: soft discs in the hologram's
+// colours (`c` indexes HOLO), placed on the screen, where the background
+// shows, and much brighter at night.
+const BOKEH = [
+  { at: [44, 70], r: 14, c: 3 },
+  { at: [212, 40], r: 20, c: 0 },
+  { at: [290, 78], r: 12, c: 1 },
+  { at: [404, 30], r: 18, c: 4 },
+  { at: [470, 84], r: 11, c: 1 },
+  { at: [130, 26], r: 15, c: 3 },
+];
+
 /** Focus `k` at loop time t: its offset on screen and its strength. */
 function focusAt(k, t) {
   const fo = FOCI[k];
@@ -1156,23 +1629,64 @@ function focusAt(k, t) {
 
 // ---------------------------------------------------------------- SVG parts
 
+/**
+ * The inkwell on the desk, just in front of the window, so it stands up over
+ * the horizon (Omar, 18-12-2026): where its base is on the screen and how
+ * many pixels a unit of height takes there.
+ */
+function inkwellSpot() {
+  const d = sub(unproject(104, 122, 400), CAM);
+  const base = add(CAM, mul(d, (DESK - CAM.z) / d.z));
+  const b = project(base);
+  const t = project(add(base, v3(0, 0, 100)));
+  return { x: b.x, y: b.y, k: (b.y - t.y) / 100 };
+}
+
+/**
+ * The inkwell, drawn on the screen: a round glass bottle seen a little from
+ * above, nearly full of ink, with a gold neck and no cap, so the ink shows.
+ */
+function inkwellSvg(id, M, mode) {
+  const { x, y, k } = SCENE.inkwell;
+  const e = 0.38; // how round the circles look from this angle
+  const X = (u) => f2(x + u * k);
+  const Y = (v) => f2(y - v * k);
+  const R = (r) => `${f2(r * k)} ${f2(r * e * k)}`;
+  const night = mode === 'night';
+  const body = `M${X(-40)} ${Y(46)} L${X(-40)} ${Y(0)} A${R(40)} 0 0 0 ${X(40)} ${Y(0)} L${X(40)} ${Y(46)} C${X(40)} ${Y(60)} ${X(20)} ${Y(60)} ${X(18)} ${Y(66)} L${X(18)} ${Y(76)} A${R(18)} 0 0 0 ${X(-18)} ${Y(76)} L${X(-18)} ${Y(66)} C${X(-20)} ${Y(60)} ${X(-40)} ${Y(60)} ${X(-40)} ${Y(46)} Z`;
+  const ink = `M${X(-37)} ${Y(34)} L${X(-37)} ${Y(3)} A${R(37)} 0 0 0 ${X(37)} ${Y(3)} L${X(37)} ${Y(34)} A${R(37)} 0 0 1 ${X(-37)} ${Y(34)} Z`;
+  const neck = `M${X(-18)} ${Y(66)} A${R(18)} 0 0 0 ${X(18)} ${Y(66)} L${X(18)} ${Y(76)} A${R(18)} 0 0 0 ${X(-18)} ${Y(76)} Z`;
+  return `<g filter="url(#${id}-inkwellsoft)">
+    <ellipse cx="${X(6)}" cy="${Y(-1)}" rx="${f2(50 * k)}" ry="${f2(50 * e * k)}" fill="#000000" opacity="${night ? 0.55 : 0.28}"/>
+    <path d="${body}" fill="${night ? '#1a2a30' : '#e4eef2'}" opacity="${night ? 0.9 : 0.75}"/>
+    <path d="${ink}" fill="${M.ink[0]}"/>
+    <ellipse cx="${X(0)}" cy="${Y(34)}" rx="${f2(37 * k)}" ry="${f2(37 * e * k)}" fill="${M.ink[0]}"/>
+    <ellipse cx="${X(-10)}" cy="${Y(35)}" rx="${f2(16 * k)}" ry="${f2(4 * k)}" fill="${M.ink[1]}" opacity="0.75"/>
+    <path d="${body}" fill="none" stroke="${night ? '#9bb3b8' : '#5a6a70'}" stroke-width="${f2(1.6 * k)}"/>
+    <path d="M${X(-31)} ${Y(8)} L${X(-31)} ${Y(48)}" stroke="#ffffff" stroke-width="${f2(4.5 * k)}" stroke-linecap="round" opacity="${night ? 0.5 : 0.9}"/>
+    <path d="M${X(-25)} ${Y(56)} Q${X(-12)} ${Y(62)} ${X(-6)} ${Y(62)}" fill="none" stroke="#ffffff" stroke-width="${f2(2.5 * k)}" stroke-linecap="round" opacity="0.7"/>
+    <path d="M${X(31)} ${Y(14)} L${X(31)} ${Y(32)}" stroke="#ffffff" stroke-width="${f2(2.4 * k)}" stroke-linecap="round" opacity="0.55"/>
+    <path d="${neck}" fill="url(#${id}-inkwellgold)"/>
+    <ellipse cx="${X(0)}" cy="${Y(76)}" rx="${f2(18 * k)}" ry="${f2(18 * e * k)}" fill="${C.goldLight}"/>
+    <ellipse cx="${X(0)}" cy="${Y(76.5)}" rx="${f2(13 * k)}" ry="${f2(13 * e * k)}" fill="${M.ink[0]}"/>
+    <path d="M${X(-13)} ${Y(73)} L${X(-13)} ${Y(68)}" stroke="${C.goldGlint}" stroke-width="${f2(2.6 * k)}" stroke-linecap="round"/>
+  </g>`;
+}
+
 const SCENE = (() => {
   const nib = nibGeometry();
   const lines = LIGHTS.map((_, i) => lightStreak(i));
   const keyLine = reflectionLine(KEY, 120);
-  // Depth of field: the camera is focused on the nib's tip. Distances along
-  // the desk, straight ahead from the tip, mapped to the screen, say where
-  // the page turns soft and where it is fully out of focus.
-  const g = norm(v3(FWD.x, FWD.y, 0));
-  const along = (s) => W(g.x * s, g.y * s, 0);
-  // The nearest point that is still well in front of the camera.
-  let near = -420;
-  while (depthOf(v3(g.x * near, g.y * near, 0)) < 120) near += 10;
-  const a = along(near);
-  const b = along(1500);
+  // Depth of field, as in a macro photo: the camera is focused on the
+  // signature, at the near margin of the page. The distance along the desk,
+  // away from the camera, mapped to the screen, says where it turns soft and
+  // how soft it gets, so the blur runs level with the horizon.
+  const along = (d) => project(mul(FH, d));
+  const a = along(-300);
+  const b = along(1400);
   const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
-  const at = (s) => {
-    const p = along(s);
+  const at = (y) => {
+    const p = along(y);
     return clamp(((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len2);
   };
   return {
@@ -1183,9 +1697,13 @@ const SCENE = (() => {
     details: nibDetails(),
     outline: nibOutline(),
     shadow: nibShadow(),
+    holder: holderGeometry(),
+    holderShadow: holderShadow(),
     page: pagePaths(),
     sig: signaturePaths(),
+    inkwell: inkwellSpot(),
     tip: project(v3(0, 0, 0)),
+    lamp: W(-40, 20, 0),
     focus: { a, b, at },
   };
 })();
@@ -1216,7 +1734,8 @@ function intensityStrokes(pts, color, width, cls) {
   return `<g class="${cls}" stroke="${color}" stroke-linecap="round" fill="none">${out.join('')}</g>`;
 }
 
-function defs(id) {
+function defs(id, mode = 'day') {
+  const M = MODES[mode];
   // One disc of prism rings per point of light, each starting its rings on
   // a different colour.
   const focusDefs = FOCI.map((_, k) => {
@@ -1233,6 +1752,10 @@ function defs(id) {
   // Depth of field: how much of the soft and the very soft copy of the scene
   // shows, along the line from near to far.
   const { a, b, at } = SCENE.focus;
+  const lamp = SCENE.lamp;
+  const axisGradient = (name, stops) => `<linearGradient id="${id}-${name}" x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" gradientUnits="userSpaceOnUse">
+      ${stops.map(([y, c, o]) => `<stop offset="${f2(at(y))}" stop-color="${c}" stop-opacity="${o}"/>`).join('')}
+    </linearGradient>`;
   const dofMask = (name, stops) => `<linearGradient id="${id}-${name}g" x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" gradientUnits="userSpaceOnUse">
       ${stops.map(([s, o]) => `<stop offset="${f2(at(s))}" stop-color="#ffffff" stop-opacity="${o}"/>`).join('')}
     </linearGradient>
@@ -1242,37 +1765,43 @@ function defs(id) {
   const blur = (name, sd) =>
     `<filter id="${id}-${name}" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640"><feGaussianBlur stdDeviation="${sd}"/></filter>`;
   return `<defs>
-    <linearGradient id="${id}-desk" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#b9b6ad"/>
-      <stop offset="0.45" stop-color="#d3cfc5"/>
-      <stop offset="1" stop-color="#c6c1b6"/>
+    ${axisGradient('desk', [[-200, M.deskNear, 1], [WALL_D, M.deskMid, 1]])}
+    ${axisGradient('fade', [[400, M.far, 0], [600, M.far, 0.12], [900, M.far, 0.2], [1400, M.far, 0.28]])}
+    <linearGradient id="${id}-sky" x1="0" y1="-64" x2="0" y2="${f(SCENE.page.glassBottom)}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="${M.sky[0]}"/>
+      <stop offset="0.6" stop-color="${M.sky[1]}"/>
+      <stop offset="1" stop-color="${M.sky[2]}"/>
     </linearGradient>
-    <radialGradient id="${id}-window" cx="40" cy="20" r="420" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
-      <stop offset="0.5" stop-color="#fffaf0" stop-opacity="0.2"/>
-      <stop offset="1" stop-color="#fffaf0" stop-opacity="0"/>
+    <clipPath id="${id}-glass"><path d="${SCENE.page.glass}"/></clipPath>
+    <radialGradient id="${id}-paper" cx="${f(lamp.x)}" cy="${f(lamp.y)}" r="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="${M.paper[0]}"/>
+      <stop offset="0.45" stop-color="${M.paper[1]}"/>
+      <stop offset="1" stop-color="${M.paper[2]}"/>
     </radialGradient>
-    <linearGradient id="${id}-paper" x1="0" y1="80" x2="460" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.6" stop-color="#fbfaf7"/>
-      <stop offset="1" stop-color="#ecebe6"/>
-    </linearGradient>
-    <radialGradient id="${id}-vignette" cx="230" cy="250" r="380" gradientUnits="userSpaceOnUse">
-      <stop offset="0.55" stop-color="#2a2620" stop-opacity="0"/>
-      <stop offset="1" stop-color="#2a2620" stop-opacity="0.32"/>
+    <radialGradient id="${id}-vignette" cx="${f(lamp.x)}" cy="${f(lamp.y)}" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0.45" stop-color="${M.vignette[0]}" stop-opacity="0"/>
+      <stop offset="1" stop-color="${M.vignette[0]}" stop-opacity="${M.vignette[1]}"/>
+    </radialGradient>
+    <radialGradient id="${id}-bokeh">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="0.7" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
     <mask id="${id}-holomask" maskUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640" >
       <use href="#${id}-art1" fill="#ffffff" stroke="#ffffff"/>
       <use href="#${id}-whites" fill="#000000"/>
       <use href="#${id}-over" fill="#ffffff"/>
       <use href="#${id}-art2" stroke="#ffffff"/>
-      <use href="#${id}-sigpath" fill="#ffffff"/>
     </mask>
     ${focusDefs}
-    ${dofMask('dofm1', [[-420, 0.85], [-160, 0], [330, 0], [560, 1]])}
-    ${dofMask('dofm2', [[480, 0], [900, 1]])}
+    ${dofMask('dofm1', [[-260, 1], [-200, 0], [110, 0], [170, 1]])}
+    ${dofMask('dofm2', [[-300, 1], [-240, 0], [180, 0], [280, 1]])}
+    ${dofMask('dofm3', [[380, 0], [500, 1]])}
+    ${dofMask('dofm4', [[520, 0], [640, 1]])}
     ${blur('dof1', 1.4)}
-    ${blur('dof2', 4)}
+    ${blur('dof2', 2.2)}
+    ${blur('dof3', 4)}
+    ${blur('dof4', 5.5)}
     <filter id="${id}-grain" filterUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640">
       <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="n"/>
       <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.43  0 0 0 0 0.4  0 0 0 0.55 -0.18"/>
@@ -1282,7 +1811,15 @@ function defs(id) {
     ${blur('blur4', 4)}
     ${blur('blur8', 8)}
     ${blur('soft', 1.1)}
+    ${blur('inkwellsoft', 1.6)}
+    <linearGradient id="${id}-inkwellgold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="${C.goldDeep}"/>
+      <stop offset="0.3" stop-color="${C.goldLight}"/>
+      <stop offset="0.65" stop-color="${C.gold}"/>
+      <stop offset="1" stop-color="${C.goldShadow}"/>
+    </linearGradient>
     <clipPath id="${id}-nib"><path d="${SCENE.outline}"/></clipPath>
+    <clipPath id="${id}-holder"><path d="${SCENE.holder.outline}"/></clipPath>
     <path id="${id}-sigpath" d="${SCENE.sig.body}"/>
     <path id="${id}-whites" d="${SCENE.page.white}"/>
     <path id="${id}-over" d="${SCENE.page.over}"/>
@@ -1306,18 +1843,6 @@ function defs(id) {
   </defs>`;
 }
 
-/** The ink bottle on the far side of the desk: dark glass and a black cap. */
-function bottleSvg({ base, shoulder, neck, top, r }) {
-  const e = (c, rx) => `M${f(c.x - rx)} ${f(c.y)} A${f(rx)} ${f(rx * 0.32)} 0 0 0 ${f(c.x + rx)} ${f(c.y)}`;
-  const body = `${e(base, r)} L${f(shoulder.x + r)} ${f(shoulder.y)} Q${f(shoulder.x + r)} ${f(neck.y)} ${f(neck.x + r * 0.42)} ${f(neck.y)} L${f(neck.x - r * 0.42)} ${f(neck.y)} Q${f(shoulder.x - r)} ${f(neck.y)} ${f(shoulder.x - r)} ${f(shoulder.y)} Z`;
-  const cap = `M${f(neck.x - r * 0.46)} ${f(neck.y + 2)} L${f(top.x - r * 0.46)} ${f(top.y)} L${f(top.x + r * 0.46)} ${f(top.y)} L${f(neck.x + r * 0.46)} ${f(neck.y + 2)} Z`;
-  return `<ellipse cx="${f(base.x + r * 0.5)}" cy="${f(base.y + 2)}" rx="${f(r * 1.3)}" ry="${f(r * 0.35)}" fill="#3b352c" opacity="0.35"/>
-    <path d="${body}" fill="#1f2a28"/>
-    <path d="M${f(base.x - r * 0.55)} ${f(base.y - 4)} L${f(shoulder.x - r * 0.6)} ${f(shoulder.y + 2)}" stroke="#ffffff" stroke-width="${f(r * 0.18)}" stroke-linecap="round" opacity="0.55"/>
-    <path d="M${f(base.x + r * 0.7)} ${f(base.y - 4)} L${f(shoulder.x + r * 0.72)} ${f(shoulder.y + 4)}" stroke="${C.jadeLight}" stroke-width="${f(r * 0.08)}" stroke-linecap="round" opacity="0.5"/>
-    <path d="${cap}" fill="#0d0f10"/>`;
-}
-
 /** Light `i`'s brightness (0..1 of its shimmer) at loop time t (0..1). */
 function lightLevel(i, t) {
   const l = LIGHTS[i];
@@ -1331,27 +1856,47 @@ function lightLevel(i, t) {
  * reflections and the sweep across the nib. The animated SVG drives the same
  * groups with CSS instead.
  */
-function art(id, frame) {
+function art(id, frame, mode = 'day') {
   const s = SCENE;
+  const M = MODES[mode];
   const lightOpacity = (i) => (frame ? f2(lightLevel(i, frame.t)) : 1);
   const sweepX = frame ? f(-140 + 520 * ((frame.t * 1) % 1)) : 120;
   const ht = frame ? frame.t : 0;
 
-  // The desk in daylight, and the block: backing board, stack of sheets,
-  // the top sheet with the finished page.
+  // The desk, the block (backing board and stack of sheets) and, far off,
+  // out-of-focus points of light. Then the top sheet with the finished page.
   const p = s.page;
-  const desk = `<rect x="-64" y="-64" width="640" height="640" fill="#cfcabf"/>
+  const bokeh = BOKEH.map(({ at, r, c }) =>
+    `<circle cx="${at[0]}" cy="${at[1]}" r="${r}" fill="${HOLO[c]}" opacity="${f2(M.bokeh * (0.45 + 0.1 * c))}"/>`,
+  ).join('');
+  const moon = M.moon
+    ? `<circle cx="262" cy="${f(p.glassBottom - 58)}" r="30" fill="${M.moon}" opacity="0.18"/>
+    <circle cx="262" cy="${f(p.glassBottom - 58)}" r="13" fill="${M.moon}"/>`
+    : `<ellipse cx="150" cy="${f(p.glassBottom - 52)}" rx="70" ry="16" fill="#ffffff" opacity="0.75"/>
+    <ellipse cx="420" cy="${f(p.glassBottom - 74)}" rx="90" ry="20" fill="#ffffff" opacity="0.6"/>`;
+  const desk = `<rect x="-64" y="-64" width="640" height="640" fill="${M.far}"/>
+    <path d="${p.wall}" fill="${M.wall}"/>
+    <g clip-path="url(#${id}-glass)">
+      <rect x="-64" y="-64" width="640" height="${f(p.glassBottom + 64)}" fill="url(#${id}-sky)"/>
+      ${moon}
+      <path d="${p.roofs}" fill="${M.roofs}"/>
+      <path d="${p.trees}" fill="${M.trees}"/>
+      ${M.lit ? `<path d="${p.lit}" fill="${M.lit}"/>` : ''}
+    </g>
+    <path d="${p.posts}" fill="${M.post}"/>
+    <path d="${p.sillFront}" fill="${M.sill[1]}"/>
+    <path d="${p.underSill}" fill="${M.underSill}"/>
+    <path d="${p.sillTop}" fill="${M.sill[0]}"/>
     <path d="${p.desk}" fill="url(#${id}-desk)"/>
-    <path d="${p.desk}" fill="url(#${id}-window)"/>
-    <path d="${p.desk}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.5"/>
-    <path d="${p.shadow}" fill="#3b352c" opacity="0.3" filter="url(#${id}-blur8)"/>
-    ${bottleSvg(p.bottle)}`;
+    <path d="${p.seam}" fill="${M.seam}" opacity="0.7"/>
+    <path d="${p.desk}" fill="#ffffff" filter="url(#${id}-grain)" opacity="${mode === 'day' ? 0.5 : 0.12}"/>
+    <path d="${p.shadow}" fill="#1c1812" opacity="${M.cast}" filter="url(#${id}-blur8)"/>`;
   const block = `<path d="${p.boardTop}" fill="${C.jade}"/>
     <path d="${p.boardFront}" fill="${C.jadeDeep}"/>
     <path d="${p.boardSide}" fill="#072a23"/>
-    <path d="${p.front}" fill="#efede7"/>
-    <path d="${p.side}" fill="#d9d6ce"/>
-    <path d="${p.leaves}" fill="none" stroke="#b8b3a8" stroke-width="0.5" opacity="0.8"/>`;
+    <path d="${p.front}" fill="${M.front}"/>
+    <path d="${p.side}" fill="${M.side}"/>
+    <path d="${p.leaves}" fill="none" stroke="${M.leaves}" stroke-width="0.5" opacity="0.8"/>`;
   const page = `<path d="${p.sheet}" fill="url(#${id}-paper)"/>
     <g clip-path="url(#${id}-pageclip)">
       <path d="${p.sheet}" fill="#ffffff" filter="url(#${id}-grain)" opacity="0.18"/>
@@ -1363,7 +1908,7 @@ function art(id, frame) {
           </g>
         </g>
       </g>
-      <use href="#${id}-whites" fill="#fbfaf7"/>
+      <use href="#${id}-whites" fill="${M.white}"/>
       <use href="#${id}-over" fill="${INK}"/>
       <g stroke="${INK}">
         <g id="${id}-art2" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -1373,7 +1918,7 @@ function art(id, frame) {
         </g>
       </g>
     </g>
-    <path d="${p.edges}" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9"/>`;
+    <path d="${p.edges}" fill="none" stroke="${M.edge}" stroke-width="1.2" opacity="0.9"/>`;
 
   // The signature: wet black ink, a gloss along its thick strokes and the
   // hologram's colours caught on it.
@@ -1384,15 +1929,20 @@ function art(id, frame) {
     const k = Math.floor(run.length * (0.2 + 0.08 * (i % 3)));
     const seg = run.slice(k, Math.min(run.length, k + 6)).map((q) => ({ x: q.x + 1.2, y: q.y - 0.4 }));
     if (seg.length < 2) return '';
-    return `<g class="pp-l${i}" opacity="${lightOpacity(i)}">
-      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="5.1" stroke-linecap="round" opacity="0.9" filter="url(#${id}-soft)"/>
-      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="1.9" stroke-linecap="round"/>
+    return `<g class="pp-l${i}" opacity="${f2(0.6 * lightOpacity(i))}">
+      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="3" stroke-linecap="round" opacity="0.7" filter="url(#${id}-soft)"/>
+      <path d="${planeLine(seg, 0.6)}" fill="none" stroke="${l.color}" stroke-width="1.1" stroke-linecap="round"/>
       <path d="${planeLine(seg, 0.6)}" fill="none" stroke="#ffffff" stroke-width="0.6" stroke-linecap="round" opacity="0.8"/>
     </g>`;
   }).join('');
-  const inkLayer = `<use href="#${id}-sigpath" fill="#0b0d10"/>
+  const penLines = (list, color) =>
+    list.map((q) => `<path d="${q.d}" fill="none" stroke="${color}" stroke-width="${q.w}" stroke-linecap="square" stroke-linejoin="miter"/>`).join('');
+  const inkLayer = `<path d="${sig.shadow}" fill="${M.tag}"/>
+    ${penLines(sig.shadowPens, M.tag)}
+    <use href="#${id}-sigpath" fill="#0b0d10"/>
+    ${penLines(sig.pens, '#0b0d10')}
     <g clip-path="url(#${id}-sig)">
-      <path d="${sig.gloss}" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.55"/>
+      <path d="${sig.gloss}" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.35"/>
       ${sigLights}
     </g>
     <ellipse cx="${f(sig.pool.x - 1)}" cy="${f(sig.pool.y + 1)}" rx="5.5" ry="2.6" fill="#0b0d10"/>
@@ -1408,8 +1958,8 @@ function art(id, frame) {
       </g>`;
   }).join('');
   const holo = `<g clip-path="url(#${id}-pageclip)">
-      <g opacity="0.07" style="isolation:isolate">${foci((k) => `url(#${id}-focus${k})`)}</g>
-      <g mask="url(#${id}-holomask)"><g opacity="0.6" style="isolation:isolate">${foci((k) => `url(#${id}-focus${k})`)}</g></g>
+      <g opacity="${M.glow}" style="isolation:isolate">${foci((k) => `url(#${id}-focus${k})`)}</g>
+      <g mask="url(#${id}-holomask)"><g opacity="${M.holo}" style="isolation:isolate">${foci((k) => `url(#${id}-focus${k})`)}</g></g>
     </g>`;
 
   // The nib: shadow on the page, the metal, engraving, reflections.
@@ -1426,10 +1976,28 @@ function art(id, frame) {
     .join('');
   const key = intensityStrokes(s.keyLine, '#ffffff', 3.4, 'pp-key');
   const d = s.details;
-  const shadow = `<path d="${s.shadow}" fill="#3b352c" opacity="0.32" filter="url(#${id}-blur8)"/>
+  const shadow = `<path d="${s.shadow}" fill="#1c1812" opacity="${M.cast}" filter="url(#${id}-blur8)"/>
+    <path d="${s.holderShadow}" fill="#1c1812" opacity="${f2(M.cast * 0.8)}" filter="url(#${id}-blur8)"/>
     <ellipse cx="${f(s.tip.x + 4)}" cy="${f(s.tip.y + 2)}" rx="8" ry="3.5" fill="#000000" opacity="0.4" filter="url(#${id}-blur2)"/>`;
+  const h = s.holder;
+  const holderLayer = `<g stroke-width="0.6" stroke-linejoin="round">${h.faces
+    .map((q) => `<path fill="${q.color}" stroke="${q.color}" d="${poly(clipProject(q.quad))}"/>`)
+    .join('')}</g>
+    <path d="${h.mouth}" fill="#0b0f12"/>
+    <g clip-path="url(#${id}-holder)">
+      ${M.nibTint ? `<path d="${h.outline}" fill="#0b1220" opacity="${M.nibTint}"/>` : ''}
+      <path d="${h.seam}" fill="none" stroke="#05090a" stroke-width="1.2" opacity="0.6"/>
+      <path d="${h.text}" fill="none" stroke="#2a1606" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" transform="translate(0.8 1)"/>
+      <path d="${h.text}" fill="none" stroke="${C.gold}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${h.text}" fill="none" stroke="${C.goldGlint}" stroke-width="0.6" stroke-linecap="round" opacity="0.8" transform="translate(-0.3 -0.4)"/>
+      <g class="pp-sweep" transform="translate(${sweepX} 0)">
+        <rect x="0" y="-40" width="90" height="600" fill="url(#${id}-sweep)" transform="skewX(-30)" opacity="0.6"/>
+      </g>
+    </g>
+    <path d="${h.outline}" fill="none" stroke="#05090a" stroke-width="1" stroke-linejoin="round" opacity="0.6"/>`;
   const nibLayer = `<g filter="url(#${id}-soft)" clip-path="url(#${id}-nib)" stroke-width="0.6" stroke-linejoin="round">${faces}</g>
     <g clip-path="url(#${id}-nib)">
+      ${M.nibTint ? `<path d="${s.outline}" fill="#0b1220" opacity="${M.nibTint}"/>` : ''}
       <path d="${s.engraving}" fill="none" stroke="#0b1013" stroke-width="0.9" opacity="0.7"/>
       <path d="${s.engraving}" fill="none" stroke="#ffffff" stroke-width="0.5" opacity="0.45" transform="translate(0.6 0.7)"/>
       ${key}
@@ -1445,25 +2013,35 @@ function art(id, frame) {
     <path d="${s.outline}" fill="none" stroke="#05090a" stroke-width="1" stroke-linejoin="round" opacity="0.7"/>
     <circle cx="${f(s.tip.x)}" cy="${f(s.tip.y)}" r="1.6" fill="#ffffff" opacity="0.9"/>`;
 
-  // Everything but the nib is drawn once sharp, then twice more, softer and
-  // softer, where it lies farther from the tip (or nearer than it).
-  const scene = `<g id="${id}-scene">${desk}${block}${page}${inkLayer}${holo}${shadow}</g>`;
-  const dof = `<use href="#${id}-scene" filter="url(#${id}-dof1)" mask="url(#${id}-dofm1)"/>
-    <use href="#${id}-scene" filter="url(#${id}-dof2)" mask="url(#${id}-dofm2)"/>`;
-  return `${scene}${dof}${nibLayer}<rect width="512" height="512" fill="url(#${id}-vignette)"/>`;
+  // The desk, the block and the page are drawn once sharp, then four times
+  // more, softer and softer with distance from the signature, as through a
+  // macro lens; the far side fades into the light (Day) or the dark (Night).
+  // The signature and the nib stay sharp in front of it all.
+  const scene = `<g id="${id}-scene">${desk}${block}${page}${holo}${shadow}
+    <rect x="-64" y="-64" width="640" height="640" fill="url(#${id}-fade)"/>
+    <g style="mix-blend-mode:${mode === 'day' ? 'normal' : 'screen'}">${bokeh}</g></g>`;
+  const dof = [1, 2, 3, 4].map((k) => `<use href="#${id}-scene" filter="url(#${id}-dof${k})" mask="url(#${id}-dofm${k})"/>`).join('');
+  return `${scene}${dof}${inkwellSvg(id, M, mode)}${inkLayer}${holderLayer}${nibLayer}<rect width="512" height="512" fill="url(#${id}-vignette)"/>`;
 }
 
-// The rounded square and its gold border.
+// The rounded square and its double gold border, as in Omar's sketch: an
+// outer and an inner gold ring with a dark groove between them.
 const R_OUT = 112;
+const INSET = 20; // where the picture starts inside the border
 function frameDefs(id) {
   return `<clipPath id="${id}-tipshade"><circle cx="${f(SCENE.tip.x)}" cy="${f(SCENE.tip.y)}" r="70"/></clipPath>
-    <clipPath id="${id}-square"><rect x="14" y="14" width="484" height="484" rx="${R_OUT - 12}"/></clipPath>`;
+    <clipPath id="${id}-square"><rect x="${INSET - 1}" y="${INSET - 1}" width="${514 - 2 * INSET}" height="${514 - 2 * INSET}" rx="${R_OUT - INSET + 1}"/></clipPath>`;
 }
 function goldBorder(id) {
-  return `<rect x="6" y="6" width="500" height="500" rx="${R_OUT - 4}" fill="none" stroke="url(#${id}-gold)" stroke-width="12"/>
-  <rect x="0.75" y="0.75" width="510.5" height="510.5" rx="${R_OUT}" fill="none" stroke="${C.goldShadow}" stroke-width="1.5" opacity="0.9"/>
-  <rect x="12.5" y="12.5" width="487" height="487" rx="${R_OUT - 11}" fill="none" stroke="${C.goldShadow}" stroke-width="1.5"/>
-  <rect x="2.6" y="2.6" width="506.8" height="506.8" rx="${R_OUT - 2}" fill="none" stroke="${C.goldGlint}" stroke-width="0.8" opacity="0.6"/>`;
+  const ring = (inset, width, stroke, extra = '') =>
+    `<rect x="${inset}" y="${inset}" width="${512 - 2 * inset}" height="${512 - 2 * inset}" rx="${R_OUT - inset}" fill="none" stroke="${stroke}" stroke-width="${width}"${extra}/>`;
+  return `${ring(10, 20, C.goldShadow)}
+  ${ring(5, 9, `url(#${id}-gold)`)}
+  ${ring(16.5, 6, `url(#${id}-gold)`)}
+  ${ring(0.75, 1.5, C.goldShadow, ' opacity="0.9"')}
+  ${ring(19.6, 1.2, C.goldShadow)}
+  ${ring(2.4, 0.8, C.goldGlint, ' opacity="0.6"')}
+  ${ring(14.2, 0.7, C.goldGlint, ' opacity="0.5"')}`;
 }
 
 const ANIMATION_CSS = (() => {
@@ -1499,11 +2077,11 @@ const ANIMATION_CSS = (() => {
 const STILL = { t: 0.62 };
 
 /** Icon with the gold rounded-square frame ("any" purpose, favicon, in-app logo). */
-export function roundSvg({ id = 'pp', frame = STILL, animated = false } = {}) {
+export function roundSvg({ id = 'pp', frame = STILL, animated = false, mode = 'day' } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   ${animated ? ANIMATION_CSS : ''}
-  ${defs(id).replace('</defs>', `${frameDefs(id)}</defs>`)}
-  <g clip-path="url(#${id}-square)">${art(id, animated ? null : frame)}</g>
+  ${defs(id, mode).replace('</defs>', `${frameDefs(id)}</defs>`)}
+  <g clip-path="url(#${id}-square)">${art(id, animated ? null : frame, mode)}</g>
   ${goldBorder(id)}
 </svg>
 `;
@@ -1513,10 +2091,10 @@ export function roundSvg({ id = 'pp', frame = STILL, animated = false } = {}) {
  * Full-bleed square for maskable icons: the platform crops it to its own
  * shape, so it carries no border and the nib tip sits inside the safe zone.
  */
-export function squareSvg({ id = 'ppm', frame = STILL } = {}) {
+export function squareSvg({ id = 'ppm', frame = STILL, mode = 'day' } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  ${defs(id).replace('</defs>', `${frameDefs(id)}</defs>`)}
-  <g transform="translate(256 256) scale(1.04) translate(-256 -256)">${art(id, frame)}</g>
+  ${defs(id, mode).replace('</defs>', `${frameDefs(id)}</defs>`)}
+  <g transform="translate(256 256) scale(1.04) translate(-256 -256)">${art(id, frame, mode)}</g>
 </svg>
 `;
 }
@@ -1525,11 +2103,11 @@ export function squareSvg({ id = 'ppm', frame = STILL } = {}) {
  * Apple touch icon: iOS rounds the corners itself, so the gold border runs
  * along that curve and the corners are filled with gold instead of left clear.
  */
-export function appleSvg({ id = 'ppa', frame = STILL } = {}) {
+export function appleSvg({ id = 'ppa', frame = STILL, mode = 'day' } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  ${defs(id).replace('</defs>', `${frameDefs(id)}</defs>`)}
+  ${defs(id, mode).replace('</defs>', `${frameDefs(id)}</defs>`)}
   <rect width="512" height="512" fill="${C.goldDeep}"/>
-  <g clip-path="url(#${id}-square)">${art(id, frame)}</g>
+  <g clip-path="url(#${id}-square)">${art(id, frame, mode)}</g>
   ${goldBorder(id)}
 </svg>
 `;
@@ -1540,12 +2118,16 @@ const loopFrame = (i, n) => ({ t: i / n });
 
 async function main() {
   const round = roundSvg();
+  const roundNight = roundSvg({ id: 'ppn', mode: 'night' });
   const square = squareSvg();
   const apple = appleSvg();
   writeFileSync('public/icon.svg', round);
+  writeFileSync('public/icon-night.svg', roundNight);
   writeFileSync('public/favicon.svg', round);
+  writeFileSync('public/favicon-night.svg', roundNight);
   writeFileSync('public/icon-maskable.svg', square);
   writeFileSync('public/icon-animated.svg', roundSvg({ id: 'ppx', animated: true }));
+  writeFileSync('public/icon-animated-night.svg', roundSvg({ id: 'ppy', animated: true, mode: 'night' }));
 
   let Resvg;
   try {
@@ -1567,17 +2149,25 @@ async function main() {
   ];
   for (const [svg, size, name] of out) writeFileSync(`public/${name}`, render(svg, size));
   writeFileSync('docs/identidad-visual/icono-512.png', render(round, 512));
+  writeFileSync('docs/identidad-visual/icono-512-noche.png', render(roundNight, 512));
   console.log('Icons written to public/');
 
   if (!process.argv.includes('--gif')) return;
+  for (const [mode, name] of [['day', 'icono-animado.gif'], ['night', 'icono-animado-noche.gif']]) {
+    writeGif(mode, `docs/identidad-visual/${name}`, render);
+  }
+}
+
+/** The animated icon as a looping GIF (needs ImageMagick's `convert`). */
+function writeGif(mode, file, render) {
   const n = 40;
   const dir = mkdtempSync(join(tmpdir(), 'pp-gif-'));
   try {
     const files = [];
     for (let i = 0; i < n; i++) {
-      const file = join(dir, `f${String(i).padStart(3, '0')}.png`);
-      writeFileSync(file, render(roundSvg({ id: `g${i}`, frame: loopFrame(i, n) }), 384, '#0a1412'));
-      files.push(file);
+      const frameFile = join(dir, `f${String(i).padStart(3, '0')}.png`);
+      writeFileSync(frameFile, render(roundSvg({ id: `g${i}`, frame: loopFrame(i, n), mode }), 384, '#0a1412'));
+      files.push(frameFile);
     }
     const delay = String(Math.round((LOOP_SECONDS * 100) / n)); // centiseconds
     // One shared 256-colour palette for every frame keeps the metal smooth;
@@ -1587,9 +2177,9 @@ async function main() {
     execFileSync('convert', [
       '-delay', delay, '-loop', '0', ...files,
       '-ordered-dither', 'o8x8,32', '-remap', palette,
-      '-layers', 'OptimizeTransparency', 'docs/identidad-visual/icono-animado.gif',
+      '-layers', 'OptimizeTransparency', file,
     ]);
-    console.log('GIF written to docs/identidad-visual/icono-animado.gif');
+    console.log(`GIF written to ${file}`);
   } catch (err) {
     console.log('Could not write the GIF (needs ImageMagick `convert`):', err.message);
   } finally {
