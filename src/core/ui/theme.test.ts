@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isThemeChoice, nextTheme, resolveTheme } from './theme';
+import { isThemeChoice, nextTheme, resolveTheme, THEME_ICON } from './theme';
 
 describe('theme', () => {
   it('follows the device when automatic', () => {
@@ -22,5 +22,12 @@ describe('theme', () => {
     expect(isThemeChoice('night')).toBe(true);
     expect(isThemeChoice('dark')).toBe(false);
     expect(isThemeChoice(null)).toBe(false);
+  });
+
+  it('has a night icon apart from the day one', () => {
+    expect(THEME_ICON.day.still).not.toBe(THEME_ICON.night.still);
+    expect(THEME_ICON.day.animated).not.toBe(THEME_ICON.night.animated);
+    expect(THEME_ICON.night.still).toMatch(/-night\.svg$/);
+    expect(THEME_ICON.night.animated).toMatch(/-night\.svg$/);
   });
 });

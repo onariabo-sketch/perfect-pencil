@@ -42,7 +42,7 @@ Estado: ✅ lista · ⏳ esperando una decisión · 🟢 se puede empezar.
 ## Bloque 3 — Pulido
 | # | Tarea | Tamaño | Origen | Estado |
 |---|---|---|---|---|
-| 3.1 | **Dirección de arte**: proponer 3 estilos (paleta y tipografías libres), Omar elige y se aplica con un sistema de estilos único | M | N (Maestro 1) | 🟡 en `main` desde el 17-12-2026: Omar eligió jade, dorado anaranjado y prisma de recompensas, con ícono nuevo, versión Noche y herramientas con símbolos y etiquetas (`docs/identidad-visual.md`); falta su prueba a mano |
+| 3.1 | **Dirección de arte**: proponer 3 estilos (paleta y tipografías libres), Omar elige y se aplica con un sistema de estilos único | M | N (Maestro 1) | 🟡 en `main` desde el 17-12-2026: Omar eligió jade, dorado anaranjado y prisma de recompensas, con ícono nuevo, versión Noche y herramientas con símbolos y etiquetas (`docs/identidad-visual.md`); falta su prueba a mano. 18-12-2026: ícono nuevo en toma macro, con firma urbana de mangaka y versión Noche, en un PR aparte sin unir |
 | 3.2 | **Carga inicial más rápida**: dividir el archivo principal (hoy ~530 KB) | S | C | 🟢 |
 | 3.3 | **Revisión de textos**: erratas, tono chileno, nada de "la autora" (hoy no aparece) | S | N | 🟢 |
 | 3.4 | **Prueba en tablet real** (lápiz, tacto, instalación como app) | S | E | ⏳ 12-12-2026: lo hacen ustedes con una guía mía |
@@ -60,11 +60,11 @@ GitHub privado · Microsoft for Startups (cuando Tantō use la nube) · cofundad
 
 ## Orden recomendado
 Revisado el 11-12-2026 con las decisiones de esa fecha: primero lo que se ve en el video y en la postulación.
-0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → 1.6 ✅ → 4.1a ✅ → 3.1 🟡 (en `main`; falta prueba a mano) → 4.2 ✅ → 2.2 → **4.1b grabación** → 2.4 → 1.4 → 1.5 → 0.3 → 3.2 → 3.3. La 3.4 (tablet) se hace el 12-12-2026; la 0.4 la hacen ustedes cuando hablen con Omar.
+0.1 ✅ → 0.2 ✅ → 1.1 ✅ → 2.3 ✅ → 1.2 ✅ → 1.3 ✅ → 2.1 ✅ → 1.6 ✅ → 4.1a ✅ → 3.1 🟡 (en `main`; ícono del 18-12-2026 en un PR aparte; falta prueba a mano) → 4.2 ✅ → 2.2 → **4.1b grabación** → 2.4 → 1.4 → 1.5 → 0.3 → 3.2 → 3.3. La 3.4 (tablet) se hace el 12-12-2026; la 0.4 la hacen ustedes cuando hablen con Omar.
 
 ## Decisiones pendientes de ustedes
 1. **0.4 Preguntas para Omar:** Tamagotchi en Configuración, repositorio en GitHub y nombres de los pinceles de entintado.
-2. **3.1 Estilo visual:** Omar eligió su propia dirección (jade, dorado y prisma) el 17-12-2026; está en `main` y en `docs/identidad-visual.md`, junto con el Tamagotchi (2.5) en este estilo. Falta probarlos a mano.
+2. **3.1 Estilo visual:** Omar eligió su propia dirección (jade, dorado y prisma) el 17-12-2026; está en `main` y en `docs/identidad-visual.md`, junto con el Tamagotchi (2.5) en este estilo. Falta probarlos a mano. El ícono del 18-12-2026 (toma macro, firma urbana de mangaka, Día y Noche) espera su revisión en un PR aparte.
 3. **3.4 Prueba en tablet:** el 12-12-2026, con una guía que preparo antes.
 
 Aprobado el 11-12-2026: onboarding (2.2) y arquitectura de Tantō (2.4).

@@ -3,9 +3,10 @@ import type { Project } from '../core/project';
 import { SCREENS, type Screen } from '../core/screens';
 import { t } from '../i18n';
 import { fill } from '../i18n/format';
-import { nextTheme, type ThemeChoice } from '../core/ui/theme';
+import { nextTheme, THEME_ICON, type ThemeChoice } from '../core/ui/theme';
 import { Glyph } from '../ui/Glyph';
 import { ModeSelector } from './ModeSelector';
+import { useTheme } from './theme';
 import styles from './TopBar.module.css';
 
 interface Props {
@@ -39,6 +40,7 @@ export function TopBar({
   theme,
   onThemeChange,
 }: Props) {
+  const icon = THEME_ICON[useTheme()];
   const screenName = { vault: t.app.screenVault, studio: t.app.screenStudio };
   const screenShort = { vault: t.app.screenVaultShort, studio: t.app.screenStudioShort };
   const indicatorLabel =
@@ -46,7 +48,7 @@ export function TopBar({
   return (
     <header className={styles.bar}>
       <span className={project ? `${styles.brand} ${styles.brandInProject}` : styles.brand}>
-        <img className={styles.logo} src={project ? '/favicon.svg' : '/icon-animated.svg'} alt="" />
+        <img className={styles.logo} src={project ? icon.still : icon.animated} alt="" />
         {t.app.name}
       </span>
       {project && (

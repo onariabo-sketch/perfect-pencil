@@ -30,3 +30,12 @@ export const THEME_BAR_COLOR: Record<Theme, string> = {
   day: '#f4f3ef',
   night: '#1f2123',
 };
+
+/**
+ * The icon for each version, still and animated (files in public/). The
+ * installed app's icon stays the day one: the manifest can't follow the theme.
+ */
+export const THEME_ICON: Record<Theme, { still: string; animated: string }> = {
+  day: { still: '/favicon.svg', animated: '/icon-animated.svg' },
+  night: { still: '/favicon-night.svg', animated: '/icon-animated-night.svg' },
+};

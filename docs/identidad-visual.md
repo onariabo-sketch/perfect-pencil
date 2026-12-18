@@ -1,11 +1,14 @@
 # Identidad visual de Perfect Pencil (tarea 3.1)
 
-Fecha: 17-12-2026. Estado: **en `main` desde el 17-12-2026 (unida con los PR 8 y 9); falta la prueba a mano de Omar.** Omar eligió
+Fecha: 17-12-2026. Estado: **en `main` desde el 17-12-2026 (unida con los PR 8 y 9); falta la prueba a mano de Omar.**
+El ícono nuevo del 18-12-2026 (firma urbana de mangaka, toma macro, versión Día y Noche) está en un PR
+aparte, **sin unir a `main`** hasta que Omar lo apruebe. Omar eligió
 una dirección propia el 17-12-2026, en vez de las tres de `docs/estilo-propuesta.md`.
 
 Vista previa: `docs/identidad-visual/vista-previa.png` (maqueta del ícono, la paleta y su
-proporción en la interfaz; no es una captura de la app). Ícono: `docs/identidad-visual/icono-512.png`.
-Animación: `docs/identidad-visual/icono-animado.gif`. Pantalla del Estudio en sus dos versiones:
+proporción en la interfaz; no es una captura de la app; muestra el ícono anterior). Ícono:
+`docs/identidad-visual/icono-512.png` (Día) y `docs/identidad-visual/icono-512-noche.png` (Noche).
+Animación: `docs/identidad-visual/icono-animado.gif` y `docs/identidad-visual/icono-animado-noche.gif`. Pantalla del Estudio en sus dos versiones:
 `docs/identidad-visual/pantalla-estudio-dia.png` y `docs/identidad-visual/pantalla-estudio-noche.png`
 (maquetas, no capturas; los dibujos de los paneles son de ejemplo).
 
@@ -28,7 +31,12 @@ Animación: `docs/identidad-visual/icono-animado.gif`. Pantalla del Estudio en s
   bajo): **quitar el fondo oscuro con luces**, **mejorar la composición** de los dibujos y de la
   imagen completa, sobre **un block blanco** (las líneas de la foto eran solo referencia), y que el
   holograma tenga **varios focos de luz** cuyos degradados de color **se cruzan, chocan y se
-  deshacen**, **sin exagerar**.
+  deshacen**, **sin exagerar**. Sexta corrección, 18-12-2026, «como diseñador gráfico experto»:
+  **dibujos más elaborados y desenfocados**, para que la **firma** quede nítida en primer plano;
+  la firma **más urbana, pero con estilo de firma de manga**, **tomando como referencia el pulso**;
+  la hoja del block con **una perspectiva más angular**, y el fondo **desvaneciéndose en un fondo
+  borroso, como en las fotos con lente macro**; y el fondo que se **funde a luz o a oscuridad según
+  el modo Día o Noche**.
 - **Jade oscuro y reflectante:** la mayoría de las herramientas y el contorno.
 - **Dorado anaranjado, también con efecto prisma:** las partes importantes y lo que señala el
   asistente (Tantō).
@@ -164,41 +172,52 @@ Omar lo eligió el 17-12-2026, después de la versión Noche. Maquetas (no captu
 ## Ícono
 - **Forma:** cuadrado de esquinas redondeadas con un borde dorado metálico (brillo arriba a la
   izquierda, sombra fina adentro y afuera), como los íconos de apps de hoy.
-- **Escena en perspectiva real, como la foto de referencia:** el script arma la escena en 3D y la
-  proyecta con una cámara baja y muy cerca, al lado de quien dibuja. La esquina de un block de
-  dibujo blanco, sin líneas, cruza el cuadro en diagonal; se ve el canto de las hojas apiladas y el
-  cartón jade de abajo. Es de día: una mesa clara con luz de ventana, sin fondo oscuro ni luces de
-  ciudad. Lo cercano está nítido y lo lejano se desenfoca de a poco (la página del fondo, la mesa y
-  un frasco de tinta), como en una foto de poca profundidad de campo.
-- **Última página de un manga, terminada:** cuatro viñetas entintadas, inventadas, sin copiar ningún
-  manga: arriba una ciudad con tramado de puntos y ventanas; al medio un primer plano de un ojo con
-  pestañas, brillo y una lágrima, y una viñeta de líneas de foco hacia un destello; abajo, la
-  última viñeta, la más grande: una pareja de la mano, en silueta, sobre una colina contra una luna
-  enorme, con un árbol, un cielo tramado que se abre alrededor de la luna y pétalos que caen. Los
-  trazos son de plumilla, más gruesos al centro y finos en las puntas.
-- **Firma en primerísimo primer plano:** una firma inventada, que no corresponde a ningún nombre
-  real, en el margen inferior, lo más cerca de quien mira. Es caligrafía de plumilla, gruesa al
-  bajar y fina como un cabello al subir: una mayúscula alta con rizo, unas letras unidas, y luego el
-  trazo se vuelve un **latido de corazón** como en un electrocardiograma (una onda pequeña, un pico
-  agudo hacia arriba, una caída honda y gruesa, una onda suave) que termina en **un corazón** hecho de
-  un solo trazo, del que sale la línea fina que sube hasta la punta de la plumilla. La tinta está
-  mojada: negra, con un brillo blanco en los trazos gruesos.
+- **Toma macro en ángulo (18-12-2026):** el script arma la escena en 3D y la proyecta con una
+  cámara muy baja y cerca de la firma, girada (ángulo holandés), así que la hoja del block sube por
+  el cuadro en una diagonal marcada; abajo a la derecha se ve el canto de las hojas apiladas y el
+  cartón jade. Como con un lente macro, la cámara enfoca la firma: lo demás se desenfoca en cuatro
+  grados según la distancia (las viñetas cercanas apenas, las lejanas mucho), y el borde cercano de
+  la hoja también se ablanda un poco. Más allá de la hoja, la mesa se pierde en un fondo liso.
+- **Día y Noche:** en **Día** el fondo se funde **a luz** (un blanco cálido, como una ventana
+  sobreexpuesta) con luces desenfocadas color pastel. En **Noche** la hoja está bajo una lámpara
+  (papel crema con caída de luz), el fondo se funde **a oscuridad** y las luces desenfocadas
+  brillan en los colores del holograma; el cromo de la plumilla se oscurece y la viñeta es más
+  marcada. Dentro de la app, el ícono de la pestaña, el de la barra superior y el de la bienvenida
+  siguen el modo elegido. El ícono **instalado** (pantalla de inicio) queda en Día: el manifiesto de
+  una app web no puede cambiar de ícono según el modo.
+- **Última página de un manga, más elaborada y desenfocada:** cinco viñetas entintadas, inventadas,
+  sin copiar ningún manga, en una página vertical: arriba una ciudad con tramado de puntos y
+  ventanas; luego un primer plano de un ojo con pestañas, brillo y una lágrima, junto a una viñeta
+  de líneas de foco hacia un destello; después una viñeta nueva con **dos rostros de perfil a punto
+  de tocarse**, sobre una trama que brilla entre ellos, con burbujas de luz y el sonido del latido
+  **«ドキッ»** (doki, como se dibuja en el manga); abajo, la última viñeta: la pareja de la mano en
+  silueta sobre una colina contra la luna, con un árbol, pétalos, **estrellas, pasto movido por el
+  viento y un globo de diálogo**. Todo queda fuera de foco detrás de la firma.
+- **Firma urbana de mangaka, hecha del pulso:** una firma inventada, que no corresponde al nombre de
+  ninguna persona. Es el trazo de un **electrocardiograma** (una entrada rápida, una onda pequeña,
+  un pico alto, una caída honda, una onda suave) hecho con pincel: grueso al bajar, fino como un
+  cabello al subir, inclinado hacia adelante y con esquinas en ángulo, como un tag. Los **dos picos
+  cierran una curva arriba antes de caer**, así que el latido también se lee como **dos P**
+  (Perfect Pencil). Termina en un **corazón relleno de tinta** del que sale la línea fina que sube
+  hasta la punta de la plumilla. Como en las firmas de mangaka, lleva un **subrayado rápido** que se
+  abre en cerdas secas, un **destello de cuatro puntas** y **salpicaduras** de tinta. Es lo único
+  nítido junto a la plumilla; la tinta está mojada, con brillo y los colores del holograma.
 - **Plumilla G plateada:** una lámina de metal curvada (el lomo redondo de la plumilla G), con punta
   larga, ranura, orificio de respiración, el grosor del metal en los bordes y sombreado de cromo
-  (refleja la página blanca, la mesa y la luz de la ventana). Lleva
+  (refleja la página, la mesa y la luz). Lleva
   grabado un guilloché (líneas entrelazadas, como en los billetes y relojes finos) y volutas junto
-  al orificio. Entra desde fuera del cuadro, arriba a la derecha, y el marco la corta, así que solo
-  se ve la parte delantera. Toca la página con la punta y proyecta sombra.
+  al orificio. Baja desde la esquina superior derecha, en diagonal contra la de la hoja, y el
+  marco la corta, así que solo se ve la parte delantera. Toca la página con la punta y proyecta sombra.
 - **Holograma de varios focos, sin exagerar:** seis puntos de luz, cada uno con su propio degradado
   de prisma (rosa, ámbar, verde, azul y violeta, en distinto orden), se mueven despacio sobre lo
-  dibujado. Donde se cruzan, sus colores se suman y chocan, y al separarse se deshacen. Solo tiñen
-  la tinta de las viñetas, la pareja y la firma; el papel queda blanco, con apenas un resplandor.
+  dibujado. Donde se cruzan, sus colores se suman y chocan, y al separarse se deshacen. Tiñen la
+  tinta de las viñetas (y se desenfocan con ellas); el papel queda claro, con apenas un resplandor.
   Los blancos de los dibujos (luna, ventanas, pétalos) quedan blancos.
 - **Reflejos de color:** los mismos colores se reflejan como líneas finas sobre el cromo de la
   plumilla y como brillos sobre la tinta mojada de la firma.
 - **Estático y animado:** las pantallas de inicio de iPad, Android y PC no animan los íconos, así
   que el ícono instalado es estático. La animación se ve dentro de la app, en la bienvenida y en la
-  barra superior de la biblioteca (`public/icon-animated.svg`, con CSS): los focos del holograma
+  barra superior de la biblioteca (`public/icon-animated.svg` y `-night`, con CSS): los focos del holograma
   se mueven y se cruzan sobre los dibujos, los reflejos de la plumilla y la firma titilan con ellos,
   y un destello recorre el metal, en un ciclo de 4 s. Se detiene si el equipo pide menos movimiento. Dentro de un proyecto la barra usa el
   ícono quieto, para no distraer.
@@ -206,9 +225,10 @@ Omar lo eligió el 17-12-2026, después de la versión Noche. Maquetas (no captu
   forma; la punta y la plumilla quedan dentro de la zona segura. El de Apple llena las esquinas de
   dorado, porque iOS redondea por su cuenta.
 
-`npm run icons` escribe `public/icon.svg`, `public/favicon.svg`, `public/icon-maskable.svg` y
-`public/icon-animated.svg`, y genera los PNG (64, 192 y 512; «maskable» de 192 y 512; Apple de
-180). Con `npm run icons -- --gif` también escribe el GIF (necesita ImageMagick). Para los PNG usa el
+`npm run icons` escribe `public/icon.svg`, `public/favicon.svg` y `public/icon-animated.svg`, cada
+uno también en versión Noche (`-night`), y `public/icon-maskable.svg`, y genera los PNG en Día (64,
+192 y 512; «maskable» de 192 y 512; Apple de 180). Con `npm run icons -- --gif` también escribe los
+dos GIF, Día y Noche (necesita ImageMagick). Para los PNG usa el
 renderizador `@resvg/resvg-js` si está instalado; **no es dependencia del proyecto**: el script
 dice cómo instalarlo sin guardarlo. Los PNG ya van en el repositorio.
 
