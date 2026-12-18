@@ -4,6 +4,7 @@ import {
   PLEASED_MS,
   TEASE_COOLDOWN_MS,
   TEASE_VISIBLE_MS,
+  THINKING_MIN_MS,
   canTease,
   moodFor,
   pruneUndos,
@@ -37,12 +38,15 @@ interface Input {
   register: Register;
   silenced: boolean;
   observations: readonly Observation[];
+  /** Tantō is reviewing the latest change. */
+  reviewing?: boolean;
 }
 
 /** Mood and occasional joke of Tantō's companion. Session-only; nothing is saved. */
-export function useCompanion({ enabled, register, silenced, observations }: Input) {
+export function useCompanion({ enabled, register, silenced, observations, reviewing = false }: Input) {
   const [now, setNow] = useState(() => Date.now());
   const [pleasedUntil, setPleasedUntil] = useState(0);
+  const [thinkingUntil, setThinkingUntil] = useState(0);
   const [tease, setTease] = useState<Tease | null>(null);
   const lastTeaseAt = useRef<number>(Date.now() - TEASE_COOLDOWN_MS + FIRST_TEASE_AFTER_MS);
   const lastStrokeAt = useRef<number | null>(null);
@@ -80,6 +84,18 @@ export function useCompanion({ enabled, register, silenced, observations }: Inpu
     previousCount.current = count;
     return undefined;
   }, [observations.length, enabled]);
+
+  // While Tantō reviews: the thinking face, held long enough to be seen.
+  useEffect(() => {
+    if (enabled && reviewing) setThinkingUntil(Date.now() + THINKING_MIN_MS);
+  }, [enabled, reviewing]);
+
+  useEffect(() => {
+    const wait = thinkingUntil - Date.now();
+    if (wait <= 0) return undefined;
+    const timer = setTimeout(() => setNow(Date.now()), wait + 50);
+    return () => clearTimeout(timer);
+  }, [thinkingUntil]);
 
   // Studio routine: strokes mark flow; a long run of undos may earn a joke.
   useEffect(() => {
@@ -128,6 +144,7 @@ export function useCompanion({ enabled, register, silenced, observations }: Inpu
     teasing: tease !== null,
     pleasedUntil,
     now: Date.now(),
+    thinking: reviewing || Date.now() < thinkingUntil,
   });
 
   return { mood, tease: tease ? formatTease(tease) : null, hideTease: () => setTease(null) };

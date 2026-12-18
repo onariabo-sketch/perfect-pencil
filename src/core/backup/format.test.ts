@@ -98,6 +98,29 @@ describe('backup format', () => {
     expect(bad).toEqual({ ok: false, error: 'invalid' });
   });
 
+  it("keeps Tantō's muted kinds and usage, and reads states without them", () => {
+    const withPrefs = bundle('a', {
+      copilot: {
+        dismissed: [],
+        consecutiveDismissals: 0,
+        silenced: false,
+        muted: ['flatTension'],
+        usage: { missingBeats: { used: 2, dismissed: 1 } },
+      },
+    });
+    const parsed = parseBackup(serializeBackup(createBackup([withPrefs, bundle('b')], now)), FIRST);
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.backup.projects[0]!.copilot.muted).toEqual(['flatTension']);
+    expect(parsed.backup.projects[0]!.copilot.usage).toEqual({ missingBeats: { used: 2, dismissed: 1 } });
+    expect(parsed.backup.projects[1]!.copilot.muted).toBeUndefined();
+    const bad = JSON.parse(JSON.stringify(withPrefs));
+    bad.copilot.usage = { missingBeats: { used: 'x', dismissed: 1 } };
+    expect(parseBackup(JSON.stringify({ ...createBackup([withPrefs], now), projects: [bad] }), FIRST)).toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+  });
+
   it('rejects unknown versions', () => {
     const file = { ...createBackup([bundle('a')], now), formatVersion: 4 };
     expect(parseBackup(JSON.stringify(file), FIRST)).toEqual({ ok: false, error: 'unknownVersion' });

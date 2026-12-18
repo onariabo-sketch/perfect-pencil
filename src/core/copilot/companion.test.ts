@@ -47,6 +47,11 @@ describe('moodFor', () => {
   it('Stealth Mode wins over everything', () => {
     expect(moodFor({ ...base, silenced: true, teasing: true, pleasedUntil: NOW + 1 })).toBe('quiet');
   });
+  it('thinks while reviewing, below a fix, a joke and Stealth Mode', () => {
+    expect(moodFor({ ...base, visibleCount: 2, thinking: true })).toBe('thinking');
+    expect(moodFor({ ...base, thinking: true, pleasedUntil: NOW + 1 })).toBe('pleased');
+    expect(moodFor({ ...base, thinking: true, silenced: true })).toBe('quiet');
+  });
   it('shows the teasing face while a joke is on screen', () => {
     expect(moodFor({ ...base, teasing: true, visibleCount: 1 })).toBe('teasing');
   });

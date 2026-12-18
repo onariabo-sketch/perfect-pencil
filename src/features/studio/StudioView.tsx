@@ -68,6 +68,8 @@ interface Props {
 }
 
 const TOAST_MS = 3500;
+/** A toast with a button stays longer, so there is time to press it. */
+const TOAST_ACTION_MS = 8000;
 
 /** Single-key shortcuts for the edit tools. */
 const TOOL_KEYS: Partial<Record<string, Brush['tool']>> = {
@@ -117,6 +119,8 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
   const layer0Mode = paneling && layer0On;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  /** The last «Ajustar muñecos» result and its message: the toast offers to undo it while the page is untouched. */
+  const [fitUndo, setFitUndo] = useState<{ drawing: unknown; message: string } | null>(null);
   const direction: ReadingDirection = discipline === 'manga' ? 'rtl' : 'ltr';
   const current = activeLayer(state.drawing);
   const layer0 = state.drawing.layer0;
@@ -140,9 +144,9 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
 
   useEffect(() => {
     if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), TOAST_MS);
+    const id = window.setTimeout(() => setToast(null), fitUndo?.message === toast ? TOAST_ACTION_MS : TOAST_MS);
     return () => window.clearTimeout(id);
-  }, [toast]);
+  }, [toast, fitUndo]);
 
   const toggleLayer0 = () => {
     setLayer0On((on) => !on);
@@ -378,8 +382,10 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
           next = noteUse(next, id, Date.now());
         }
         setFavorites(next);
-        if (r.skipped > 0) setToast(fill(S.tooMany, { n: String(n) }));
-        else setToast(n === 1 ? S.fitted.one : fill(S.fitted.other, { n: String(n) }));
+        const message =
+          r.skipped > 0 ? fill(S.tooMany, { n: String(n) }) : n === 1 ? S.fitted.one : fill(S.fitted.other, { n: String(n) });
+        setToast(message);
+        setFitUndo({ drawing: r.drawing, message });
       } finally {
         setFitting(false);
       }
@@ -627,6 +633,21 @@ export function StudioView({ projectId, mode, discipline, scenes, sheet }: Props
         {toast && (
           <div className={styles.toast} role="status">
             {toast}
+            {fitUndo && fitUndo.message === toast && fitUndo.drawing === state.drawing && (
+              <button
+                type="button"
+                className={styles.toastAction}
+                onClick={() => {
+                  state.undo();
+                  setFitUndo(null);
+                  setToast(null);
+                }}
+                aria-label={S.undoFitLabel}
+                data-canvas-ui
+              >
+                {S.undoFit}
+              </button>
+            )}
           </div>
         )}
         {showLatency() && <LatencyPanel meter={meter} />}

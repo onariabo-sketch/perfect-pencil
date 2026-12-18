@@ -504,6 +504,19 @@
   pointer-events: none;
 }
 
+.toastAction {
+  margin-left: 10px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 /* Colour picker button (opens ColorPicker) */
 
 .colorOpen {

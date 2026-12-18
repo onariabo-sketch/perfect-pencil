@@ -126,6 +126,8 @@ export const esCL = {
       remove: 'Quitar de favoritos',
       fit: 'Ajustar muñecos al boceto',
       fitting: 'Ajustando…',
+      undoFit: 'Deshacer',
+      undoFitLabel: 'Deshacer el ajuste de muñecos',
       fitHint: 'Pone el muñeco de cada color sobre su boceto, con su pose y su giro. Se puede deshacer.',
       gestureHint: 'En tablet también puedes dejar dos dedos quietos sobre el lienzo un momento para ajustar.',
       fitted: { one: 'Ajusté 1 muñeco. Revisa la pose en «Muñecos».', other: 'Ajusté {n} muñecos. Revisa las poses en «Muñecos».' },
@@ -613,6 +615,16 @@ export const esCL = {
     reviewedShots: '{n} planos',
     reviewedShotsOne: '1 plano',
     reviewedBoth: '{scenes} y {shots}',
+    mute: 'No avisar esto aquí',
+    muteLabel: 'No avisar más de {rule} en este proyecto',
+    mutedList: 'No aviso de {rules} en este proyecto.',
+    unmute: 'Volver a avisar de {rule}',
+    ruleNames: {
+      flatTension: 'tensión plana',
+      missingBeats: 'beats que faltan',
+      dialogueOverflow: 'diálogo que no cabe',
+      characterGap: 'personaje ausente',
+    },
     companion: {
       label: 'Tantō, compañero de taller',
       moods: {
@@ -621,6 +633,7 @@ export const esCL = {
         pleased: 'conforme: resolviste una observación',
         teasing: 'bromeando sobre la obra',
         quiet: 'en silencio',
+        thinking: 'pensando: revisando tu último cambio',
       },
       closeTease: 'Ocultar la broma',
       teases: {

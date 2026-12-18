@@ -38,7 +38,7 @@ Revisión completa con Pepe el 11-12-2026: ya no queda ninguna fila en "¿?". Lo
 |---|---|
 | Asertivo y con criterio propio. No adula, no finge cariño y no se mete en la vida personal; critica la obra, no a la persona (une "sobrio, directo, no complaciente" y "asistente con rol y criterio propios" del 10-12-2026) | A (rev. 11-12-2026) |
 | Tres registros: Formal, Intermedio, Informal. La jerga sale de la preferencia de idioma (por defecto o por proyecto) | A (rev. 11-12-2026) |
-| Modo Sigilo: silencio tras 3 descartes seguidos, señal mínima, reactivación manual | B (rev. 11-12-2026) |
+| Modo Sigilo: silencio tras 3 descartes seguidos, señal mínima, reactivación manual. Desde el 18-12-2026 además se puede callar un solo tipo de aviso por proyecto («No avisar esto aquí», con «Volver a avisar»); eso no cuenta como descarte. Los avisos salen por importancia (beats que faltan, tensión plana, diálogo que no cabe, personaje ausente) y lo que usas sube y lo que descartas baja, como máximo un puesto (`docs/revision-ux.md`) | B (rev. 18-12-2026, aprobado por Omar) |
 | Modo Sigilo por cansancio o concentración (lo pide la especificación) | C — después de la demo (rev. 11-12-2026) |
 | Las reglas fijas siguen siendo la base: deciden qué decir. La IA pequeña solo ayuda a redactar y a conversar. Todo pasa por `CopilotProvider`; si la IA no carga, Tantō funciona igual con las reglas (antes decía solo "reglas deterministas") | A (regla no negociable; rev. 11-12-2026) |
 | Onboarding obligatorio de 6 preguntas, editable en Configuración; preguntas de `docs/onboarding-propuesta.md` (tarea 2.2) | A el onboarding obligatorio · B las preguntas (aprobadas por Pepe el 11-12-2026) |
@@ -91,7 +91,7 @@ Revisión completa con Pepe el 11-12-2026: ya no queda ninguna fila en "¿?". Lo
 | Onboarding reformulado según `docs/onboarding-propuesta.md` (6 preguntas; idioma y Tamagotchi pasan a Configuración). Mover el Tamagotchi fuera del cuestionario cambia la especificación: avisar a Omar | B |
 | Arquitectura de Tantō en 4 capas según `docs/tanto-ia-pequena.md` (video: capas 1, 2 y 4; demo: capa 3 con IA pequeña en PC). Agregar un modelo o librería sigue pidiendo permiso | B |
 | La dirección de arte del Tamagotchi (2.5) se decide junto con el estilo visual (3.1) | B |
-| Tamagotchi (17-12-2026, elegido por Omar): la plumilla G del ícono con cara de tinta y 5 estados en el panel de Tantō. Bromas solo con Tamagotchi + registro informal, sobre la obra o la rutina del estudio, máximo una cada 10 min, nunca mientras dibujas ni en Modo Sigilo. Sin gestos de cariño. Se activa en el cuestionario y en Configuración | B |
+| Tamagotchi (17-12-2026, elegido por Omar): la plumilla G del ícono con cara de tinta y 6 estados en el panel de Tantō (el sexto, «pensando», desde el 18-12-2026). Bromas solo con Tamagotchi + registro informal, sobre la obra o la rutina del estudio, máximo una cada 10 min, nunca mientras dibujas ni en Modo Sigilo. Sin gestos de cariño. Se activa en el cuestionario y en Configuración | B |
 | Prueba en tablet real (3.4): se hace el 12-12-2026 | Instrucción de trabajo |
 
 ## Negocio
