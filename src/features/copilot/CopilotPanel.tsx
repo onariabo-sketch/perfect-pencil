@@ -1,6 +1,7 @@
 import { REGISTERS, type Observation, type Register } from '../../core/copilot/types';
 import { t } from '../../i18n';
 import { formatObservation } from './formatObservation';
+import { formatReview } from './formatReview';
 import type { CopilotHandle } from './useCopilot';
 import { CompanionFace } from './CompanionFace';
 import { useCompanion } from './useCompanion';
@@ -61,6 +62,14 @@ export function CopilotPanel({ copilot, register, onRegisterChange, onGoTo, comp
         >
           {buddy.tease}
         </button>
+      )}
+
+      <p className={styles.scope}>{t.copilot.scope}</p>
+
+      {copilot.hasWork && !copilot.silenced && (
+        <p className={styles.review}>
+          {copilot.reviewing ? t.copilot.reviewing : formatReview(copilot.scope)}
+        </p>
       )}
 
       {copilot.silenced ? (

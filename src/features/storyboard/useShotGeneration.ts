@@ -16,6 +16,8 @@ export type GenerationNotice =
 export function useShotGeneration(state: StoryboardState, text: string) {
   const [notice, setNotice] = useState<GenerationNotice | null>(null);
   const [confirming, setConfirming] = useState(false);
+  /** What the last generation put in place; undo is offered while it is still there untouched. */
+  const [generated, setGenerated] = useState<unknown>(null);
   const hasShots = state.storyboard !== undefined && shotCount(state.storyboard) > 0;
 
   const run = (source: string = text) => {
@@ -26,6 +28,7 @@ export function useShotGeneration(state: StoryboardState, text: string) {
       return;
     }
     state.apply(result.storyboard);
+    setGenerated(result.storyboard);
     setNotice({
       kind: 'generated',
       shots: shotCount(result.storyboard),
@@ -53,9 +56,18 @@ export function useShotGeneration(state: StoryboardState, text: string) {
     byParagraphs: () => {
       const sb = storyboardByParagraphs(text);
       state.apply(sb);
+      setGenerated(sb);
       setNotice({ kind: 'generated', shots: shotCount(sb), ignored: 0 });
     },
     dismiss: () => setNotice(null),
+    /** The generated result is still on screen as it came out, so one undo takes it back. */
+    canUndoGeneration: notice?.kind === 'generated' && generated !== null && state.storyboard === generated && state.canUndo,
+    undoGeneration: () => {
+      if (state.storyboard !== generated) return;
+      state.undo();
+      setGenerated(null);
+      setNotice(null);
+    },
   };
 }
 

@@ -15,6 +15,8 @@ export type SceneNotice =
 export function useSceneGeneration(state: NarrativeState, text: string) {
   const [notice, setNotice] = useState<SceneNotice | null>(null);
   const [confirming, setConfirming] = useState(false);
+  /** What the last generation put in place; undo is offered while it is still there untouched. */
+  const [generated, setGenerated] = useState<unknown>(null);
   const hasScenes = (state.narrative?.scenes.length ?? 0) > 0;
 
   const run = (source: string = text) => {
@@ -25,6 +27,7 @@ export function useSceneGeneration(state: NarrativeState, text: string) {
       return;
     }
     state.apply(built.narrative);
+    setGenerated(built.narrative);
     setNotice({
       kind: 'generated',
       scenes: built.narrative.scenes.length,
@@ -49,6 +52,14 @@ export function useSceneGeneration(state: NarrativeState, text: string) {
       else run(newText);
     },
     dismiss: () => setNotice(null),
+    /** The generated result is still on screen as it came out, so one undo takes it back. */
+    canUndoGeneration: notice?.kind === 'generated' && generated !== null && state.narrative === generated && state.canUndo,
+    undoGeneration: () => {
+      if (state.narrative !== generated) return;
+      state.undo();
+      setGenerated(null);
+      setNotice(null);
+    },
   };
 }
 
